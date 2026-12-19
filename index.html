@@ -41,7 +41,7 @@ const shadow=new THREE.Mesh(new THREE.CircleGeometry(.65,32),new THREE.MeshBasic
 const portal=new THREE.Group();portal.position.set(.55,2.05,-2.65);scene.add(portal);
 const portalMat=new THREE.MeshBasicMaterial({color:0x65d9ff,transparent:true,opacity:.0, blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
 const rings=[];
-for(let i=0;i<4;i++){const ring=new THREE.Mesh(new THREE.TorusGeometry(1.05+i*.13,.012+(i%2)*.012,8,120),portalMat.clone());ring.material.opacity=0;ring.rotation.x=Math.PI/2+(i-1.5)*.12;ring.rotation.y=i*.5;portal.add(ring);rings.push(ring)}
+for(let i=0;i<4;i++){const ring=new THREE.Mesh(new THREE.TorusGeometry(1.05+i*.13,.012+(i%2)*.012,8,120),portalMat.clone());ring.material.opacity=0;ring.rotation.x=(i-1.5)*.06;ring.rotation.y=i*.5;portal.add(ring);rings.push(ring)}
 const core=new THREE.Mesh(new THREE.IcosahedronGeometry(.48,2),new THREE.MeshBasicMaterial({color:0x9beaff,wireframe:true,transparent:true,opacity:0,blending:THREE.AdditiveBlending}));portal.add(core);
 const coreGlow=new THREE.Mesh(new THREE.SphereGeometry(.32,24,18),new THREE.MeshBasicMaterial({color:0x287dff,transparent:true,opacity:0,blending:THREE.AdditiveBlending}));portal.add(coreGlow);
 const pCount=520,pGeo=new THREE.BufferGeometry(),pPos=new Float32Array(pCount*3),pSeed=[];
@@ -60,7 +60,7 @@ torso.position.y=1.35+Math.sin(t*1.7)*.018;head.rotation.y=Math.sin(t*.45)*.09;h
 if(action==='walk'){phase+=dt*5;human.position.x=.55+Math.sin(phase)*.42;legs[0].rotation.x=Math.sin(phase)*.48;legs[1].rotation.x=-Math.sin(phase)*.48;arms[0].rotation.x=-Math.sin(phase)*.3;arms[1].rotation.x=Math.sin(phase)*.3;human.position.y=Math.abs(Math.sin(phase*2))*.04}else{human.position.x=THREE.MathUtils.damp(human.position.x,.55,2,dt);human.position.y=0;legs.forEach(g=>g.rotation.x=THREE.MathUtils.damp(g.rotation.x,0,5,dt));arms.forEach(g=>g.rotation.x=THREE.MathUtils.damp(g.rotation.x,0,5,dt))}
 if(action==='wave'){arms[1].rotation.z=-1.7+Math.sin(t*9)*.18}else arms[1].rotation.z=THREE.MathUtils.damp(arms[1].rotation.z,0,4,dt);head.rotation.z=action==='think'?.1:THREE.MathUtils.damp(head.rotation.z,0,4,dt);
 const target=awakened?1:0;awakening=THREE.MathUtils.damp(awakening,target,awakened?1.8:3.2,dt);portal.scale.setScalar(.72+awakening*.28);portal.rotation.y=t*.18;portal.rotation.z=Math.sin(t*.35)*.08;
-rings.forEach((r,i)=>{r.material.opacity=awakening*(.35+i*.09);r.rotation.z=t*(i%2?-.24:.18)*(i+1);r.rotation.x=Math.PI/2+Math.sin(t*.5+i)*.08});
+rings.forEach((r,i)=>{r.material.opacity=awakening*(.35+i*.09);r.rotation.z=t*(i%2?-.24:.18)*(i+1);r.rotation.x=(i-1.5)*.06+Math.sin(t*.5+i)*.035});
 core.rotation.set(t*.28,t*.42,t*.2);core.material.opacity=awakening*.72;coreGlow.material.opacity=awakening*.32;coreGlow.scale.setScalar(1+Math.sin(t*2.5)*.16);
 sparks.material.opacity=awakening*.9;const arr=sparks.geometry.attributes.position.array;for(let i=0;i<pCount;i++){const q=pSeed[i],a=q.a+t*q.speed*.22;arr[i*3]=Math.cos(a)*q.r;arr[i*3+1]=q.y+Math.sin(t*q.speed+q.a)*.12;arr[i*3+2]=Math.sin(a)*q.r}sparks.geometry.attributes.position.needsUpdate=true;
 if(awakening>.05){rim.color.setHex(0x39bfff);rim.intensity=8+awakening*45;key.intensity=3-awakening*.8;scene.fog.color.setHex(0x071426)}else{rim.color.setHex(0x6c9bd7);rim.intensity=lights?24:8;key.intensity=3;scene.fog.color.setHex(0x111b29)}
