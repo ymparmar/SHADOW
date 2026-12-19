@@ -24,9 +24,7 @@ class MainActivity : Activity() {
         web.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean {
                 val uri = Uri.parse(url)
-                return if (uri.host == "ymparmar.github.io") {
-                    false
-                } else {
+                return if (uri.host == "ymparmar.github.io") false else {
                     try { startActivity(Intent(Intent.ACTION_VIEW, uri)) } catch (_: Exception) {}
                     true
                 }
@@ -42,7 +40,8 @@ class MainActivity : Activity() {
             "whatsapp" to "com.whatsapp",
             "instagram" to "com.instagram.android",
             "youtube" to "com.google.android.youtube",
-            "chrome" to "com.android.chrome"
+            "chrome" to "com.android.chrome",
+            "spotify" to "com.spotify.music"
         )
 
         @JavascriptInterface fun openApp(appKey: String): String {
@@ -52,6 +51,26 @@ class MainActivity : Activity() {
                 startActivity(launch)
                 "Opened $appKey"
             } catch (_: Exception) { "Could not open $appKey" }
+        }
+
+        @JavascriptInterface fun searchSpotify(query: String): String {
+            val safe = query.trim()
+            if (safe.isEmpty()) return "Tell me which song or artist to search for."
+            return try {
+                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://open.spotify.com/search/" + Uri.encode(safe)))
+                startActivity(intent)
+                "Opening Spotify search for $safe"
+            } catch (_: Exception) { "Could not open Spotify search." }
+        }
+
+        @JavascriptInterface fun searchYouTube(query: String): String {
+            val safe = query.trim()
+            if (safe.isEmpty()) return "Tell me what to search for."
+            return try {
+                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/results?search_query=" + Uri.encode(safe)))
+                startActivity(intent)
+                "Opening YouTube search for $safe"
+            } catch (_: Exception) { "Could not open YouTube." }
         }
 
         @JavascriptInterface fun openSettings(section: String): String {
@@ -65,18 +84,14 @@ class MainActivity : Activity() {
                 "main" -> Settings.ACTION_SETTINGS
                 else -> return "Unknown settings section."
             }
-            return try {
-                startActivity(Intent(action))
-                "Opening $section settings"
-            } catch (_: Exception) { "Could not open settings." }
+            return try { startActivity(Intent(action)); "Opening $section settings" }
+            catch (_: Exception) { "Could not open settings." }
         }
 
         @JavascriptInterface fun openDialer(number: String): String {
             val safeNumber = number.filter { it.isDigit() || it == '+' }
-            return try {
-                startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$safeNumber")))
-                "Opening dialer"
-            } catch (_: Exception) { "Could not open dialer." }
+            return try { startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$safeNumber"))); "Opening dialer" }
+            catch (_: Exception) { "Could not open dialer." }
         }
 
         @JavascriptInterface fun openWhatsApp(number: String, message: String) {
