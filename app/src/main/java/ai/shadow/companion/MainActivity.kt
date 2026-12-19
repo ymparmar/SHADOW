@@ -13,35 +13,78 @@ import android.widget.Toast
 
 class MainActivity : Activity() {
     private lateinit var web: WebView
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         web = WebView(this)
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
         web.settings.mediaPlaybackRequiresUserGesture = false
-        web.webViewClient = WebViewClient()
         web.webChromeClient = WebChromeClient()
+        web.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean {
+                val uri = Uri.parse(url)
+                return if (uri.host == "ymparmar.github.io") {
+                    false
+                } else {
+                    try { startActivity(Intent(Intent.ACTION_VIEW, uri)) } catch (_: Exception) {}
+                    true
+                }
+            }
+        }
         web.addJavascriptInterface(DeviceBridge(), "ShadowDevice")
         setContentView(web)
         web.loadUrl("https://ymparmar.github.io/SHADOW/")
     }
+
     inner class DeviceBridge {
-        @JavascriptInterface fun openApp(packageName: String): String {
+        private val allowedApps = mapOf(
+            "whatsapp" to "com.whatsapp",
+            "instagram" to "com.instagram.android",
+            "youtube" to "com.google.android.youtube",
+            "chrome" to "com.android.chrome"
+        )
+
+        @JavascriptInterface fun openApp(appKey: String): String {
+            val packageName = allowedApps[appKey.lowercase()] ?: return "This app is not on SHADOW's approved list."
             return try {
-                val launch = packageManager.getLaunchIntentForPackage(packageName) ?: return "App not found"
-                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                val launch = packageManager.getLaunchIntentForPackage(packageName) ?: return "App not installed."
                 startActivity(launch)
-                "Opened"
-            } catch (e: Exception) { "Could not open app" }
+                "Opened $appKey"
+            } catch (_: Exception) { "Could not open $appKey" }
         }
-        @JavascriptInterface fun openAccessibilitySettings() {
-            runOnUiThread { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+
+        @JavascriptInterface fun openSettings(section: String): String {
+            val action = when (section.lowercase()) {
+                "wifi" -> Settings.ACTION_WIFI_SETTINGS
+                "bluetooth" -> Settings.ACTION_BLUETOOTH_SETTINGS
+                "display" -> Settings.ACTION_DISPLAY_SETTINGS
+                "sound" -> Settings.ACTION_SOUND_SETTINGS
+                "accessibility" -> Settings.ACTION_ACCESSIBILITY_SETTINGS
+                "app" -> Settings.ACTION_APPLICATION_SETTINGS
+                "main" -> Settings.ACTION_SETTINGS
+                else -> return "Unknown settings section."
+            }
+            return try {
+                startActivity(Intent(action))
+                "Opening $section settings"
+            } catch (_: Exception) { "Could not open settings." }
         }
+
+        @JavascriptInterface fun openDialer(number: String): String {
+            val safeNumber = number.filter { it.isDigit() || it == '+' }
+            return try {
+                startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$safeNumber")))
+                "Opening dialer"
+            } catch (_: Exception) { "Could not open dialer." }
+        }
+
         @JavascriptInterface fun openWhatsApp(number: String, message: String) {
             val digits = number.filter { it.isDigit() }
             val url = "https://wa.me/$digits?text=" + Uri.encode(message)
             runOnUiThread { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
         }
+
         @JavascriptInterface fun toast(message: String) {
             runOnUiThread { Toast.makeText(this@MainActivity, message.take(120), Toast.LENGTH_SHORT).show() }
         }
