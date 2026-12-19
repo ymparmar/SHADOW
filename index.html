@@ -16,7 +16,25 @@
 <section class="card notes"><strong>Life Radar · His memory</strong><button id="add">+ Save memory</button><p id="noteText">No memories saved yet.</p><div style="margin-top:8px;display:flex;gap:6px"><button id="taskAdd">+ Task</button><button id="notify">Notifications</button><button id="clearMemory">Clear memory</button></div><p id="taskText"></p></section></aside></div><div class="foot">Browser-based prototype · Notes stay on this device · Live AI and background autonomy are not connected yet</div></div>
 <div class="modal" id="modal"><div class="modalbox"><h3 id="modalTitle">A memory for Shadow</h3><p id="modalHint">Saved privately in this browser on this device.</p><textarea id="note" placeholder="Something Shadow should remember…"></textarea><div id="waFields" style="display:none;margin-top:10px"><label style="display:block;font-size:10px;color:#aab5c5;margin:6px 0">Your WhatsApp number (with country code)</label><input id="waNumber" inputmode="numeric" placeholder="91XXXXXXXXXX" style="width:100%;background:#080e18;color:white;border:1px solid #ffffff22;border-radius:8px;padding:10px"></div><div id="dueFields" style="display:none;margin-top:10px"><label style="display:block;font-size:10px;color:#aab5c5;margin:6px 0">When should I remind you?</label><input id="dueDate" type="date" style="width:100%;background:#080e18;color:white;border:1px solid #ffffff22;border-radius:8px;padding:10px;margin-bottom:7px"><input id="dueTime" type="time" style="width:100%;background:#080e18;color:white;border:1px solid #ffffff22;border-radius:8px;padding:10px"></div><button id="save" class="primary">Save</button><button id="cancel">Cancel</button></div></div>
 <script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+let THREE;
+try {
+  THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
+} catch (primaryError) {
+  console.warn('SHADOW: primary Three.js CDN failed; trying fallback.', primaryError);
+  try {
+    THREE = await import('https://unpkg.com/three@0.160.0/build/three.module.js');
+  } catch (fallbackError) {
+    console.error('SHADOW: both 3D engine CDNs failed.', fallbackError);
+    const stage = document.querySelector('.stage');
+    if (stage) {
+      const message = document.createElement('div');
+      message.textContent = '3D room is temporarily unavailable. Check your internet connection and reload.';
+      message.style.cssText = 'position:absolute;inset:35% 18px auto;text-align:center;color:#cbd3df;font:14px sans-serif';
+      stage.append(message);
+    }
+    throw fallbackError;
+  }
+}
 const canvas=document.querySelector('#world'),stage=document.querySelector('.stage'),scene=new THREE.Scene();scene.background=new THREE.Color(0x111b29);scene.fog=new THREE.Fog(0x111b29,10,24);
 const camera=new THREE.PerspectiveCamera(35,1,.1,100);camera.position.set(0,3,10);camera.lookAt(0,1.5,0);
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
