@@ -57,10 +57,15 @@ class MainActivity : Activity() {
             val safe = query.trim()
             if (safe.isEmpty()) return "Tell me which song or artist to search for."
             return try {
-                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://open.spotify.com/search/" + Uri.encode(safe)))
-                startActivity(intent)
+                val spotifyIntent = Intent(Intent.ACTION_VIEW, Uri.parse("spotify:search:" + Uri.encode(safe)))
+                startActivity(spotifyIntent)
                 "Opening Spotify search for $safe"
-            } catch (_: Exception) { "Could not open Spotify search." }
+            } catch (_: Exception) {
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://open.spotify.com/search/" + Uri.encode(safe))))
+                    "Opening Spotify web search for $safe"
+                } catch (_: Exception) { "Could not open Spotify search." }
+            }
         }
 
         @JavascriptInterface fun searchYouTube(query: String): String {
