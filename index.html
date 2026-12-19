@@ -93,30 +93,56 @@ function speak(text){
 document.querySelector('#voiceToggle').onclick=()=>{voiceEnabled=!voiceEnabled;document.querySelector('#voiceToggle').textContent=voiceEnabled?'🔊 Voice: On':'🔇 Voice: Off';if(!voiceEnabled&&'speechSynthesis' in window)window.speechSynthesis.cancel()};
 const API_URL='https://shadow-brain.yashrajsinhparmar113.workers.dev/chat';
 function handleDeviceCommand(command){
- const text=command.trim();
- const lower=text.toLowerCase();
+ const raw=command.trim();
+ const text=raw.toLowerCase().replace(/[.!?]+$/,'').trim();
  if(!window.ShadowDevice)return false;
- const openMatch=lower.match(/^(?:please\\s+)?(?:open|launch|start)\\s+(?:my\\s+)?(instagram|insta|whatsapp|youtube|spotify|chrome)(?:\\s+app)?[.!]?$/i);
- if(openMatch){
-   const app=openMatch[1].toLowerCase()==='insta'?'instagram':openMatch[1].toLowerCase();
+ const appNames={instagram:'instagram',insta:'instagram',whatsapp:'whatsapp',wa:'whatsapp',youtube:'youtube',yt:'youtube',spotify:'spotify',chrome:'chrome'};
+ const openPatterns=[
+  /^(?:please\s+)?(?:open|launch|start)\s+(?:(?:my|the)\s+)?(instagram|insta|whatsapp|wa|youtube|yt|spotify|chrome)(?:\s+app)?(?:\s+please)?$/,
+  /^(?:(?:please\s+)?(?:open|launch|start)\s+)?(instagram|insta|whatsapp|wa|youtube|yt|spotify|chrome)\s+(?:kholo|khol|open\s+karo|chalao)(?:\s+please)?$/,
+  /^(?:mera|meri|my)\s+(instagram|insta|whatsapp|wa|youtube|yt|spotify|chrome)\s+(?:open\s+karo|kholo|khol\s+do)$/
+ ];
+ for(const pattern of openPatterns){
+  const match=text.match(pattern);
+  if(match){
+   const app=appNames[match[1]];
    const result=window.ShadowDevice.openApp(app);
    say('SHADOW',result);speak(result);return true;
+  }
  }
- const spotifyMatch=text.match(/^(?:please\\s+)?(?:play|search)\\s+(.+?)\\s+(?:on|in)\\s+spotify[.!]?$/i);
- if(spotifyMatch){
-   const result=window.ShadowDevice.searchSpotify(spotifyMatch[1]);
-   say('SHADOW',result+'. Choose the correct result in Spotify to start playback.');speak(result);return true;
+ const spotifyPatterns=[
+  /^(?:please\s+)?(?:play|search|find)\s+(.+?)\s+(?:on|in)\s+spotify$/,
+  /^spotify\s+(?:par|pe|mein|me)\s+(.+?)\s+(?:chalao|play\s+karo|bajao|search\s+karo)$/
+ ];
+ for(const pattern of spotifyPatterns){
+  const match=raw.match(pattern);
+  if(match){
+   const result=window.ShadowDevice.searchSpotify(match[1].trim());
+   say('SHADOW',result+'. Select a result in Spotify; playback may require your tap.');speak(result);return true;
+  }
  }
- const youtubeMatch=text.match(/^(?:please\\s+)?(?:play|search)\\s+(.+?)\\s+(?:on|in)\\s+youtube[.!]?$/i);
- if(youtubeMatch){
-   const result=window.ShadowDevice.searchYouTube(youtubeMatch[1]);
-   say('SHADOW',result+'. Choose a video to play.');speak(result);return true;
+ const youtubePatterns=[
+  /^(?:please\s+)?(?:play|search|find)\s+(.+?)\s+(?:on|in)\s+youtube$/,
+  /^youtube\s+(?:par|pe|mein|me)\s+(.+?)\s+(?:chalao|play\s+karo|bajao|search\s+karo)$/
+ ];
+ for(const pattern of youtubePatterns){
+  const match=raw.match(pattern);
+  if(match){
+   const result=window.ShadowDevice.searchYouTube(match[1].trim());
+   say('SHADOW',result+'. Select a video to start playback.');speak(result);return true;
+  }
  }
- const settingMatch=lower.match(/^(?:open|show)\\s+(wifi|wi-fi|bluetooth|display|sound|accessibility|settings)[.!]?$/i);
- if(settingMatch){
-   const section=settingMatch[1].replace('wi-fi','wifi');
+ const settingPatterns=[
+  /^(?:open|show)\s+(wifi|wi-fi|bluetooth|display|sound|accessibility|settings)$/,
+  /^(wifi|wi-fi|bluetooth|display|sound|accessibility|settings)\s+(?:settings\s+)?(?:kholo|open\s+karo)$/
+ ];
+ for(const pattern of settingPatterns){
+  const match=text.match(pattern);
+  if(match){
+   const section=match[1].replace('wi-fi','wifi');
    const result=window.ShadowDevice.openSettings(section==='settings'?'main':section);
    say('SHADOW',result);speak(result);return true;
+  }
  }
  return false;
 }
