@@ -1,0 +1,88 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SHADOW — Digital Companion</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% 35%,#263449,#090d16 65%,#05070b);color:#eee;font-family:Arial,sans-serif;min-height:100vh}
+main{max-width:650px;margin:auto;padding:24px 18px;text-align:center}
+header{display:flex;justify-content:space-between;color:#c7aa75;letter-spacing:4px;font-size:13px}
+.status{color:#8a9b9b;font-size:10px;letter-spacing:1px}
+.room{height:390px;display:grid;place-items:center;position:relative;overflow:hidden}
+.glow{position:absolute;width:280px;height:280px;border-radius:50%;background:#8ba9d022;box-shadow:0 0 100px #829dc033}
+.human{position:relative;width:160px;height:270px;animation:float 4s ease-in-out infinite}
+.head{position:absolute;top:15px;left:43px;width:74px;height:92px;border-radius:48%;background:linear-gradient(110deg,#d2a68b,#795b51 70%,#382c30);box-shadow:inset -12px -8px 15px #241d22}
+.hair{position:absolute;z-index:2;top:7px;left:40px;width:80px;height:45px;border-radius:60% 50% 25% 30%;background:linear-gradient(120deg,#080b10,#34313a)}
+.eyes{position:absolute;z-index:3;top:59px;left:59px;width:9px;height:4px;background:#17141a;border-radius:50%;box-shadow:35px 0 #17141a;animation:blink 5s infinite}
+.nose{position:absolute;z-index:3;top:63px;left:79px;width:8px;height:16px;border-right:1px solid #513b36}
+.mouth{position:absolute;z-index:3;top:89px;left:73px;width:17px;height:4px;border-bottom:1px solid #432a2b;border-radius:50%}
+.neck{position:absolute;top:99px;left:68px;width:27px;height:33px;background:#986e5c}
+.body{position:absolute;top:120px;left:20px;width:120px;height:145px;border-radius:45px 45px 15px 15px;background:linear-gradient(100deg,#111722,#485263,#10151d);clip-path:polygon(25% 0,75% 0,100% 100%,0 100%)}
+h2{font-family:Georgia,serif;font-weight:normal;font-size:25px}
+.sub{color:#929baa;font-size:12px;margin-bottom:25px}
+.panel{background:#111722dd;border:1px solid #ffffff20;border-radius:18px;padding:15px;text-align:left}
+#chat{height:115px;overflow:auto;font-size:13px;color:#d2d6df}
+#chat p{margin:8px 0}
+form{display:flex;gap:8px;margin-top:12px}
+input{flex:1;min-width:0;background:#080d15;border:1px solid #ffffff25;border-radius:10px;padding:13px;color:white}
+button{background:#c4a36b;color:#10131a;border:0;border-radius:10px;padding:12px 17px;font-weight:bold}
+.actions{display:flex;justify-content:center;gap:9px;margin:15px 0;flex-wrap:wrap}
+.actions button{background:#182131;color:#d9c49c;border:1px solid #ffffff20;font-size:12px}
+footer{color:#697586;font-size:10px;margin-top:20px}
+@keyframes float{50%{transform:translateY(-9px)}}
+@keyframes blink{0%,46%,49%,100%{transform:scaleY(1)}47%,48%{transform:scaleY(.1)}}
+</style>
+</head>
+<body>
+<main>
+<header><b>SHADOW</b><span class="status">● DEMO ACTIVE</span></header>
+<section class="room">
+<div class="glow"></div>
+<div class="human">
+<div class="hair"></div><div class="head"></div>
+<div class="eyes"></div><div class="nose"></div><div class="mouth"></div>
+<div class="neck"></div><div class="body"></div>
+</div>
+</section>
+<h2>“I'm here. What's on your mind?”</h2>
+<div class="sub">Your private digital companion · First prototype</div>
+<section class="panel">
+<div id="chat">
+<p><b>SHADOW:</b> Hello. Welcome to my little world. Let's begin.</p>
+</div>
+<form id="form">
+<input id="message" placeholder="Talk to SHADOW..." autocomplete="off">
+<button>Send</button>
+</form>
+</section>
+<div class="actions">
+<button onclick="reply('I am observing my world.')">Observe</button>
+<button onclick="reply('I am thinking quietly.')">Think</button>
+<button onclick="reply('Let us explore something new.')">Explore</button>
+</div>
+<footer>SHADOW PROTOTYPE · DEMO REPLIES ONLY · NOT LIVE AI</footer>
+</main>
+<script>
+const chat=document.getElementById('chat');
+function add(name,msg){
+const p=document.createElement('p');
+const b=document.createElement('b');
+b.textContent=name+': ';
+p.append(b,document.createTextNode(msg));
+chat.appendChild(p);chat.scrollTop=chat.scrollHeight;
+}
+function reply(msg){
+add('YOU',msg);
+setTimeout(()=>add('SHADOW',"I hear you. I'm still learning. My live AI connection will come next."),500);
+}
+document.getElementById('form').addEventListener('submit',e=>{
+e.preventDefault();
+const input=document.getElementById('message');
+if(input.value.trim()){reply(input.value.trim());input.value='';}
+});
+</script>
+</body>
+</html>
