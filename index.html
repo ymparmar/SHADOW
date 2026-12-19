@@ -1,88 +1,57 @@
-
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SHADOW — Digital Companion</title>
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090e18"><title>SHADOW — A little world of his own</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:radial-gradient(ellipse at 50% 35%,#263449,#090d16 65%,#05070b);color:#eee;font-family:Arial,sans-serif;min-height:100vh}
-main{max-width:650px;margin:auto;padding:24px 18px;text-align:center}
-header{display:flex;justify-content:space-between;color:#c7aa75;letter-spacing:4px;font-size:13px}
-.status{color:#8a9b9b;font-size:10px;letter-spacing:1px}
-.room{height:390px;display:grid;place-items:center;position:relative;overflow:hidden}
-.glow{position:absolute;width:280px;height:280px;border-radius:50%;background:#8ba9d022;box-shadow:0 0 100px #829dc033}
-.human{position:relative;width:160px;height:270px;animation:float 4s ease-in-out infinite}
-.head{position:absolute;top:15px;left:43px;width:74px;height:92px;border-radius:48%;background:linear-gradient(110deg,#d2a68b,#795b51 70%,#382c30);box-shadow:inset -12px -8px 15px #241d22}
-.hair{position:absolute;z-index:2;top:7px;left:40px;width:80px;height:45px;border-radius:60% 50% 25% 30%;background:linear-gradient(120deg,#080b10,#34313a)}
-.eyes{position:absolute;z-index:3;top:59px;left:59px;width:9px;height:4px;background:#17141a;border-radius:50%;box-shadow:35px 0 #17141a;animation:blink 5s infinite}
-.nose{position:absolute;z-index:3;top:63px;left:79px;width:8px;height:16px;border-right:1px solid #513b36}
-.mouth{position:absolute;z-index:3;top:89px;left:73px;width:17px;height:4px;border-bottom:1px solid #432a2b;border-radius:50%}
-.neck{position:absolute;top:99px;left:68px;width:27px;height:33px;background:#986e5c}
-.body{position:absolute;top:120px;left:20px;width:120px;height:145px;border-radius:45px 45px 15px 15px;background:linear-gradient(100deg,#111722,#485263,#10151d);clip-path:polygon(25% 0,75% 0,100% 100%,0 100%)}
-h2{font-family:Georgia,serif;font-weight:normal;font-size:25px}
-.sub{color:#929baa;font-size:12px;margin-bottom:25px}
-.panel{background:#111722dd;border:1px solid #ffffff20;border-radius:18px;padding:15px;text-align:left}
-#chat{height:115px;overflow:auto;font-size:13px;color:#d2d6df}
-#chat p{margin:8px 0}
-form{display:flex;gap:8px;margin-top:12px}
-input{flex:1;min-width:0;background:#080d15;border:1px solid #ffffff25;border-radius:10px;padding:13px;color:white}
-button{background:#c4a36b;color:#10131a;border:0;border-radius:10px;padding:12px 17px;font-weight:bold}
-.actions{display:flex;justify-content:center;gap:9px;margin:15px 0;flex-wrap:wrap}
-.actions button{background:#182131;color:#d9c49c;border:1px solid #ffffff20;font-size:12px}
-footer{color:#697586;font-size:10px;margin-top:20px}
-@keyframes float{50%{transform:translateY(-9px)}}
-@keyframes blink{0%,46%,49%,100%{transform:scaleY(1)}47%,48%{transform:scaleY(.1)}}
-</style>
-</head>
-<body>
-<main>
-<header><b>SHADOW</b><span class="status">● DEMO ACTIVE</span></header>
-<section class="room">
-<div class="glow"></div>
-<div class="human">
-<div class="hair"></div><div class="head"></div>
-<div class="eyes"></div><div class="nose"></div><div class="mouth"></div>
-<div class="neck"></div><div class="body"></div>
-</div>
-</section>
-<h2>“I'm here. What's on your mind?”</h2>
-<div class="sub">Your private digital companion · First prototype</div>
-<section class="panel">
-<div id="chat">
-<p><b>SHADOW:</b> Hello. Welcome to my little world. Let's begin.</p>
-</div>
-<form id="form">
-<input id="message" placeholder="Talk to SHADOW..." autocomplete="off">
-<button>Send</button>
-</form>
-</section>
-<div class="actions">
-<button onclick="reply('I am observing my world.')">Observe</button>
-<button onclick="reply('I am thinking quietly.')">Think</button>
-<button onclick="reply('Let us explore something new.')">Explore</button>
-</div>
-<footer>SHADOW PROTOTYPE · DEMO REPLIES ONLY · NOT LIVE AI</footer>
-</main>
-<script>
-const chat=document.getElementById('chat');
-function add(name,msg){
-const p=document.createElement('p');
-const b=document.createElement('b');
-b.textContent=name+': ';
-p.append(b,document.createTextNode(msg));
-chat.appendChild(p);chat.scrollTop=chat.scrollHeight;
-}
-function reply(msg){
-add('YOU',msg);
-setTimeout(()=>add('SHADOW',"I hear you. I'm still learning. My live AI connection will come next."),500);
-}
-document.getElementById('form').addEventListener('submit',e=>{
-e.preventDefault();
-const input=document.getElementById('message');
-if(input.value.trim()){reply(input.value.trim());input.value='';}
-});
-</script>
-</body>
-</html>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+*{box-sizing:border-box}body{margin:0;background:#090e18;color:#f1f0ec;font-family:'DM Sans',sans-serif}#app{min-height:100svh;background:radial-gradient(ellipse at 45% 15%,#1d2b40,#090e18 65%);display:grid;grid-template-rows:60px 1fr}.top{display:flex;align-items:center;justify-content:space-between;padding:0 22px;border-bottom:1px solid #ffffff18;background:#090e18bb;letter-spacing:3px;font:700 13px Manrope}.top small{letter-spacing:1px;color:#9ba8ba;font:10px 'DM Sans'}.dot{color:#8ed0a5}.layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;padding:14px;min-height:0}.stage{position:relative;min-height:430px;border:1px solid #ffffff1c;border-radius:22px;overflow:hidden;background:linear-gradient(#19283b,#0b111d);box-shadow:0 20px 70px #0005}canvas{width:100%;height:100%;display:block}.overlay{position:absolute;top:20px;left:22px;pointer-events:none}.eyebrow{color:#d8b77c;letter-spacing:2.5px;font-size:9px;text-transform:uppercase}.overlay h1{font:500 clamp(23px,3vw,36px) Manrope;margin:9px 0 4px;letter-spacing:-1px}.overlay p{font-size:11px;color:#aab5c5;margin:0}.chip{position:absolute;right:16px;top:16px;padding:8px 11px;border:1px solid #ffffff25;border-radius:30px;background:#080e18aa;color:#b8c2d0;font-size:9px;letter-spacing:1px}.bottom{position:absolute;bottom:15px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:center}.mood{font-size:10px;color:#c8d0db;background:#080e18c9;padding:9px 12px;border:1px solid #ffffff20;border-radius:10px}.mood b{color:#d8b77c;font-weight:500}.actions{display:flex;gap:7px}.actions button,.quick button{background:#111c2cdd;color:#d5dce6;border:1px solid #ffffff22;border-radius:10px;padding:9px 12px;font-size:10px}.side{display:grid;grid-template-rows:auto minmax(190px,1fr) auto auto;gap:10px;min-height:0}.card{background:#111925d9;border:1px solid #ffffff19;border-radius:17px;overflow:hidden}.identity{padding:15px}.identity h2{font:600 17px Manrope;margin:0}.identity p{font-size:10px;line-height:1.55;color:#96a2b5;margin:8px 0 12px}.tag{float:right;color:#d8b77c;border:1px solid #d8b77c55;border-radius:20px;padding:5px 8px;font-size:8px;letter-spacing:1px}.stats{display:flex;gap:7px}.stat{flex:1;background:#ffffff08;padding:8px;border-radius:9px}.stat small{display:block;color:#8e9aad;font-size:8px}.stat strong{display:block;font-size:10px;margin-top:4px;font-weight:500}.chat{display:flex;flex-direction:column;min-height:0}.chathead{padding:12px 14px;border-bottom:1px solid #ffffff16;display:flex;justify-content:space-between;font:600 11px Manrope}.chathead small{font:9px 'DM Sans';color:#8d9aae}#messages{padding:12px;overflow:auto;flex:1;font-size:11px;line-height:1.55}.msg{padding:9px 10px;border-radius:10px;margin-bottom:9px;white-space:pre-wrap;overflow-wrap:anywhere}.bot{background:#ffffff09;color:#cbd3df;border-radius:3px 10px 10px}.you{background:#26354a;color:#f2f3f5;margin-left:18px}.who{display:block;color:#d8b77c;font-size:8px;letter-spacing:1px;margin-bottom:3px}.composer{display:flex;gap:7px;padding:9px;border-top:1px solid #ffffff16}.composer input{flex:1;min-width:0;background:#080e18;border:1px solid #ffffff22;border-radius:9px;padding:11px;color:white;font-size:11px}.composer button,.primary{border:0;border-radius:9px;background:linear-gradient(135deg,#e2c48d,#b68d55);color:#17130d;padding:0 14px;font-weight:700;font-size:10px}.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;padding:9px}.quick button{padding:10px 3px}.notes{padding:12px 14px}.notes strong{font:600 11px Manrope}.notes button{float:right;background:none;border:0;color:#d8b77c;font-size:10px}.notes p{font-size:10px;line-height:1.5;color:#97a3b5;margin:8px 0 0}.foot{text-align:center;color:#728095;font-size:9px;padding:0 10px 10px}.modal{display:none;position:fixed;inset:0;background:#000b;z-index:5;place-items:center;padding:18px}.modal.open{display:grid}.modalbox{width:min(420px,100%);background:#121c2a;border:1px solid #ffffff22;border-radius:16px;padding:18px}.modalbox h3{font:600 16px Manrope;margin:0}.modalbox p{font-size:10px;color:#9ba8ba;line-height:1.5}.modalbox textarea{width:100%;min-height:100px;background:#080e18;border:1px solid #ffffff22;border-radius:9px;padding:10px;color:white}.modalbox button{padding:9px 12px;margin:8px 0 0 7px;float:right;border-radius:8px;border:1px solid #ffffff22;background:#1b293b;color:white}.modalbox .primary{background:#d8b77c;color:#17130d;border:0}
+@media(max-width:800px){#app{grid-template-rows:53px 1fr}.top{padding:0 14px}.layout{grid-template-columns:1fr;grid-template-rows:minmax(270px,43svh) minmax(0,1fr);padding:8px;gap:8px}.stage{min-height:0;border-radius:16px}.side{grid-template-columns:1fr 1fr;grid-template-rows:auto minmax(150px,1fr) auto;gap:8px}.identity{padding:11px}.identity p{margin:6px 0 8px}.stat{padding:6px}.chat{grid-column:1/-1;grid-row:2}.quick{padding:7px}.notes{padding:10px}.overlay{top:14px;left:14px}.overlay h1{font-size:23px}.chip{top:12px;right:10px}.bottom{left:9px;right:9px;bottom:9px}.actions button{padding:8px}.foot{display:none}}
+</style></head><body><div id="app">
+<header class="top">✦ SHADOW <small><span class="dot">●</span> WORLD ONLINE &nbsp; <span id="time"></span></small></header>
+<div class="layout"><section class="stage"><canvas id="world"></canvas><div class="overlay"><div class="eyebrow">His private space</div><h1>A quiet place to exist.</h1><p>A small world, slowly taking shape.</p></div><div class="chip">ROOM 01 · NIGHT MODE</div><div class="bottom"><div class="mood">MOOD &nbsp; <b id="mood">Calm · Curious</b></div><div class="actions"><button id="walk">↗ Walk</button><button id="wave">✳ Wave</button><button id="light">☼ Lights</button></div></div></section>
+<aside class="side"><section class="card identity"><span class="tag">PROTOTYPE 02</span><h2>SHADOW</h2><p>A thoughtful digital character with a room to explore. He can move, listen through supported browsers, and keep notes on this device.</p><div class="stats"><div class="stat"><small>STATE</small><strong id="state">Awake</strong></div><div class="stat"><small>ENERGY</small><strong>Steady</strong></div><div class="stat"><small>WORLD</small><strong>Growing</strong></div></div></section>
+<section class="card chat"><div class="chathead">Talk with Shadow <small>LOCAL DEMO · NO AI API</small></div><div id="messages"><div class="msg bot"><span class="who">SHADOW</span>Hey. I can move around this room, listen if your browser supports it, and keep notes here. My live AI mind isn't connected yet — I won't pretend otherwise.</div></div><form class="composer" id="form"><input id="input" placeholder="Say something to him…" autocomplete="off"><button class="primary">Send</button></form></section>
+<section class="card quick"><button id="listen">🎙 Listen</button><button id="think">✧ Think</button><button id="explore">⌁ Explore</button></section>
+<section class="card notes"><strong>His notebook</strong><button id="add">+ Add a note</button><p id="noteText">No notes yet. Add something worth remembering.</p></section></aside></div><div class="foot">Browser-based prototype · Notes stay on this device · Live AI and background autonomy are not connected yet</div></div>
+<div class="modal" id="modal"><div class="modalbox"><h3>A note for Shadow</h3><p>Saved only in this browser on this device. Nothing is sent to a server.</p><textarea id="note" placeholder="Something he should remember…"></textarea><button id="save" class="primary">Save note</button><button id="cancel">Cancel</button></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const canvas=document.querySelector('#world'),stage=document.querySelector('.stage'),scene=new THREE.Scene();scene.background=new THREE.Color(0x111b29);scene.fog=new THREE.Fog(0x111b29,10,24);
+const camera=new THREE.PerspectiveCamera(35,1,.1,100);camera.position.set(0,3,10);camera.lookAt(0,1.5,0);
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
+scene.add(new THREE.HemisphereLight(0xbad4f5,0x30232b,2));const key=new THREE.DirectionalLight(0xffd9b0,3);key.position.set(-3,7,5);key.castShadow=true;scene.add(key);const rim=new THREE.PointLight(0x6c9bd7,24,10);rim.position.set(3,3,-2);scene.add(rim);const lamp=new THREE.PointLight(0xffbd72,13,5);lamp.position.set(-2.5,2,-1.5);scene.add(lamp);
+const material=(c,r=.75,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+function block(parent,w,h,d,mat,x,y,z){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+function ball(parent,r,mat,x,y,z,sx=1,sy=1,sz=1){let o=new THREE.Mesh(new THREE.SphereGeometry(r,24,18),mat);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;parent.add(o);return o}
+function limb(parent,r,len,mat,x,y,z){let o=new THREE.Mesh(new THREE.CapsuleGeometry(r,len,6,12),mat);o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o}
+block(scene,14,.2,12,material(0x202c3a),0,-.12,-1);block(scene,14,6,.18,material(0x182538),0,2.9,-3.5);block(scene,.18,6,7,material(0x182538),-6.9,2.9,0);
+block(scene,2.3,2.8,.08,material(0x101722),3.1,3,-3.35);block(scene,2.12,2.62,.04,material(0x2b4562,.35),3.1,3,-3.29);block(scene,.04,2.65,.05,material(0xc49b61,.35,.6),3.1,3,-3.22);block(scene,2.15,.04,.05,material(0xc49b61,.35,.6),3.1,3,-3.22);
+for(let i=0;i<15;i++){let h=.2+Math.random()*1;block(scene,.1,h,.035,material(0x91b4d9),2.2+i*.13,1.8+h/2,-3.23)}
+const wood=material(0x604832);block(scene,2.6,.13,1,wood,-2.8,1.2,-1.9);block(scene,.12,1.2,.12,material(0x141b26),-3.9,.6,-1.9);block(scene,.12,1.2,.12,material(0x141b26),-1.7,.6,-1.9);
+for(let i=0;i<4;i++)block(scene,.5,.06,.35,material([0x8a6245,0x344a60,0x9a825d,0x40584b][i]),-3.4+i*.06,1.32+i*.07,-2);
+const plant=material(0x426b56);for(let i=0;i<6;i++){let leaf=ball(scene,.1,plant,-4+Math.sin(i)*.16,1.8+Math.cos(i)*.12,-1.8+Math.cos(i)*.1,.55,2,.5);leaf.rotation.z=(i-2)*.25}
+const human=new THREE.Group();scene.add(human);human.position.set(.55,0,.1);const skin=material(0xc58f72),hair=material(0x17191f),shirt=material(0x263448),pants=material(0x151d29),shoe=material(0x090d14),white=material(0xe8e3dc),iris=material(0x493a30);
+const torso=new THREE.Group();torso.position.y=1.35;human.add(torso);let chest=new THREE.Mesh(new THREE.CapsuleGeometry(.36,.6,8,20),shirt);chest.scale.set(1,.95,.65);chest.position.y=.05;chest.castShadow=true;torso.add(chest);
+const head=new THREE.Group();head.position.set(0,2.18,0);human.add(head);ball(head,.34,skin,0,.08,0,.84,1.12,.82);ball(head,.29,hair,0,.34,-.035,1.08,.48,1);for(let i=0;i<9;i++)ball(head,.07,hair,(i-4)*.055,.43-Math.abs(i-3)*.012,.12,.8,1.4,.8);
+let eyes=[];for(let s of [-1,1]){ball(head,.07,skin,s*.28,.04,0,.7,1,.8);ball(head,.05,white,s*.115,.11,.27,1.2,.7,.5);ball(head,.025,iris,s*.115,.11,.3);ball(head,.012,material(0x100e10),s*.115,.11,.32);ball(head,.075,hair,s*.12,.2,.25,1,.22,.4)}
+ball(head,.05,material(0x70443e),0,-.12,.28,1,.18,.4);limb(human,.1,.22,skin,0,1.87,0);
+let arms=[];for(let s of [-1,1]){let g=new THREE.Group();g.position.set(s*.39,1.65,0);human.add(g);limb(g,.105,.38,shirt,0,-.25,0);ball(g,.09,skin,-s*.05,-.49,.02);limb(g,.075,.34,skin,-s*.08,-.72,.02);ball(g,.085,skin,-s*.09,-.94,.04,.85,.75,.65);arms.push(g)}
+let legs=[];for(let s of [-1,1]){let g=new THREE.Group();g.position.set(s*.19,.98,0);human.add(g);limb(g,.14,.58,pants,0,-.34,0);ball(g,.13,pants,0,-.68,.02);limb(g,.075,.2,shoe,0,-.79,.08);ball(g,.1,shoe,0,-.87,.18,1,.55,1.5);legs.push(g)}
+const shadow=new THREE.Mesh(new THREE.CircleGeometry(.65,32),new THREE.MeshBasicMaterial({color:0x03070d,transparent:true,opacity:.45}));shadow.rotation.x=-Math.PI/2;shadow.position.set(.55,.005,.1);scene.add(shadow);
+let action='idle',until=0,phase=0,lights=true;const timer=new THREE.Clock();
+function act(a){action=a;until=performance.now()+2600;document.querySelector('#state').textContent=a==='walk'?'Walking':a==='wave'?'Waving':'Thinking';document.querySelector('#mood').textContent=a==='walk'?'Restless · Exploring':a==='wave'?'Friendly · Present':'Quiet · Reflective'}
+function resize(){let w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(stage);resize();
+function animate(){requestAnimationFrame(animate);let t=timer.getElapsedTime(),dt=timer.getDelta();if(performance.now()>until&&action!=='idle'){action='idle';document.querySelector('#state').textContent='Awake';document.querySelector('#mood').textContent='Calm · Curious'}
+torso.position.y=1.35+Math.sin(t*1.7)*.018;head.rotation.y=Math.sin(t*.45)*.09;head.rotation.x=Math.sin(t*.7)*.018;
+if(action==='walk'){phase+=dt*5;human.position.x=.55+Math.sin(phase)*.42;legs[0].rotation.x=Math.sin(phase)*.48;legs[1].rotation.x=-Math.sin(phase)*.48;arms[0].rotation.x=-Math.sin(phase)*.3;arms[1].rotation.x=Math.sin(phase)*.3;human.position.y=Math.abs(Math.sin(phase*2))*.04}else{human.position.x=THREE.MathUtils.damp(human.position.x,.55,2,dt);human.position.y=0;legs.forEach(g=>g.rotation.x=THREE.MathUtils.damp(g.rotation.x,0,5,dt));arms.forEach(g=>g.rotation.x=THREE.MathUtils.damp(g.rotation.x,0,5,dt))}
+if(action==='wave'){arms[1].rotation.z=-1.7+Math.sin(t*9)*.18}else arms[1].rotation.z=THREE.MathUtils.damp(arms[1].rotation.z,0,4,dt);head.rotation.z=action==='think'?.1:THREE.MathUtils.damp(head.rotation.z,0,4,dt);
+renderer.render(scene,camera)}animate();
+document.querySelector('#walk').onclick=()=>act('walk');document.querySelector('#wave').onclick=()=>act('wave');document.querySelector('#think').onclick=()=>act('think');document.querySelector('#explore').onclick=()=>{act('walk');say('SHADOW','Let me look around. This room is still small, but it is mine to explore.')};document.querySelector('#light').onclick=()=>{lights=!lights;lamp.intensity=lights?13:0;rim.intensity=lights?24:8;document.querySelector('#light').textContent=lights?'☼ Lights':'☾ Lights'};
+function say(who,text){let el=document.createElement('div');el.className='msg '+(who==='YOU'?'you':'bot');if(who!=='YOU'){let s=document.createElement('span');s.className='who';s.textContent=who;el.append(s)}el.append(document.createTextNode(text));document.querySelector('#messages').append(el);document.querySelector('#messages').scrollTop=99999}
+const replies=['I’m listening. Tell me a little more.','That gives me something to think about. What matters most to you?','I can keep a note of that in my notebook, if you want.','I can’t research the live world yet; my AI connection isn’t set up.','Interesting. Let’s explore that idea one step at a time.'];
+function send(t){if(!t.trim())return;say('YOU',t.trim());document.querySelector('#input').value='';act('think');let r=/hello|hi|hey/i.test(t)?'Hey. Good to see you. What are we thinking about today?':/walk|move|explore/i.test(t)?'Sure. Let me stretch my legs a little.':replies[Math.floor(Math.random()*replies.length)];setTimeout(()=>say('SHADOW',r),450)}
+document.querySelector('#form').onsubmit=e=>{e.preventDefault();send(document.querySelector('#input').value)};
+document.querySelector('#listen').onclick=()=>{let SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){say('SHADOW','Voice input is not supported by this browser.');return}let rec=new SR();rec.lang='en-IN';rec.onresult=e=>send(e.results[0][0].transcript);rec.onerror=()=>say('SHADOW','Microphone permission is unavailable.');rec.start()};
+const modal=document.querySelector('#modal'),note=document.querySelector('#note'),noteText=document.querySelector('#noteText');function load(){let n=JSON.parse(localStorage.getItem('shadow_notes')||'[]');noteText.textContent=n.length?n.slice(-3).map(x=>'• '+x).join('   '):'No notes yet. Add something worth remembering.'}document.querySelector('#add').onclick=()=>modal.classList.add('open');document.querySelector('#cancel').onclick=()=>modal.classList.remove('open');document.querySelector('#save').onclick=()=>{let v=note.value.trim();if(!v)return;let n=JSON.parse(localStorage.getItem('shadow_notes')||'[]');n.push(v);localStorage.setItem('shadow_notes',JSON.stringify(n));note.value='';modal.classList.remove('open');load()};load();
+function tick(){document.querySelector('#time').textContent=new Intl.DateTimeFormat('en-IN',{hour:'2-digit',minute:'2-digit'}).format(new Date())}tick();setInterval(tick,30000);
+</script></body></html>
