@@ -92,11 +92,39 @@ function speak(text){
 }
 document.querySelector('#voiceToggle').onclick=()=>{voiceEnabled=!voiceEnabled;document.querySelector('#voiceToggle').textContent=voiceEnabled?'🔊 Voice: On':'🔇 Voice: Off';if(!voiceEnabled&&'speechSynthesis' in window)window.speechSynthesis.cancel()};
 const API_URL='https://shadow-brain.yashrajsinhparmar113.workers.dev/chat';
+function handleDeviceCommand(command){
+ const text=command.trim();
+ const lower=text.toLowerCase();
+ if(!window.ShadowDevice)return false;
+ const openMatch=lower.match(/^(?:please\\s+)?(?:open|launch|start)\\s+(?:my\\s+)?(instagram|insta|whatsapp|youtube|spotify|chrome)(?:\\s+app)?[.!]?$/i);
+ if(openMatch){
+   const app=openMatch[1].toLowerCase()==='insta'?'instagram':openMatch[1].toLowerCase();
+   const result=window.ShadowDevice.openApp(app);
+   say('SHADOW',result);speak(result);return true;
+ }
+ const spotifyMatch=text.match(/^(?:please\\s+)?(?:play|search)\\s+(.+?)\\s+(?:on|in)\\s+spotify[.!]?$/i);
+ if(spotifyMatch){
+   const result=window.ShadowDevice.searchSpotify(spotifyMatch[1]);
+   say('SHADOW',result+'. Choose the correct result in Spotify to start playback.');speak(result);return true;
+ }
+ const youtubeMatch=text.match(/^(?:please\\s+)?(?:play|search)\\s+(.+?)\\s+(?:on|in)\\s+youtube[.!]?$/i);
+ if(youtubeMatch){
+   const result=window.ShadowDevice.searchYouTube(youtubeMatch[1]);
+   say('SHADOW',result+'. Choose a video to play.');speak(result);return true;
+ }
+ const settingMatch=lower.match(/^(?:open|show)\\s+(wifi|wi-fi|bluetooth|display|sound|accessibility|settings)[.!]?$/i);
+ if(settingMatch){
+   const section=settingMatch[1].replace('wi-fi','wifi');
+   const result=window.ShadowDevice.openSettings(section==='settings'?'main':section);
+   say('SHADOW',result);speak(result);return true;
+ }
+ return false;
+}
 async function send(t){
   if(!t.trim())return;
   const clean=t.trim();
   say('YOU',clean);
-  document.querySelector('#input').value='';
+  document.querySelector('#input').value='';\n  if(handleDeviceCommand(clean)){act('think');return;}
   const input=document.querySelector('#input');
   input.disabled=true;
   act('think');
