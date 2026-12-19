@@ -177,19 +177,34 @@ async function send(t){
   const pending=document.querySelector('#messages').lastElementChild;
   try{
     conversation.push({role:'user',text:clean});
-    const response=await fetch(API_URL,{
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({messages:conversation})
-    });
-    const data=await response.json();
-    if(!response.ok)throw new Error(data.error||'AI request failed');
+    const askShadow=async(messages)=>{
+      const response=await fetch(API_URL,{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({messages})
+      });
+      const data=await response.json();
+      if(!response.ok)throw new Error(data.error||'AI request failed');
+      if(typeof data.reply!=='string'||!data.reply.trim())throw new Error('SHADOW returned an empty reply.');
+      return data.reply.trim();
+    };
+    let fullReply=await askShadow(conversation);
+    // Safety net: if the model visibly stops mid-sentence, ask it to continue.
+    // Keep continuation prompts out of saved chat history and cap retries.
+    for(let attempt=0;attempt<3&&!/[.!?…]["')\]]?$/.test(fullReply);attempt++){
+      const continuation=await askShadow([
+        ...conversation,
+        {role:'model',text:fullReply},
+        {role:'user',text:'Continue exactly from the last word. Do not repeat anything. Finish the answer completely.'}
+      ]);
+      fullReply+=' '+continuation;
+    }
     pending.remove();
-    say('SHADOW',data.reply||'I could not form a reply.');
-    conversation.push({role:'model',text:data.reply||''});
+    say('SHADOW',fullReply);
+    conversation.push({role:'model',text:fullReply});
     if(conversation.length>40)conversation.splice(0,conversation.length-40);
     localStorage.setItem(MEMORY_KEY,JSON.stringify(conversation));
-    speak(data.reply||'');
+    speak(fullReply);
   }catch(error){
     pending.remove();
     say('SHADOW','I could not connect just now: '+error.message);
