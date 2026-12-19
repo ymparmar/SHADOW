@@ -150,7 +150,8 @@ async function send(t){
   if(!t.trim())return;
   const clean=t.trim();
   say('YOU',clean);
-  document.querySelector('#input').value='';\n  if(handleDeviceCommand(clean)){act('think');return;}
+  document.querySelector('#input').value='';
+  if(handleDeviceCommand(clean)){act('think');return;}
   const input=document.querySelector('#input');
   input.disabled=true;
   act('think');
