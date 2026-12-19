@@ -1,0 +1,10 @@
+{
+  "name": "SHADOW",
+  "short_name": "SHADOW",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#090e18",
+  "theme_color": "#090e18",
+  "description": "Your private AI companion"
+}
