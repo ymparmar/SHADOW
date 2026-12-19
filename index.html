@@ -48,8 +48,37 @@ if(action==='wave'){arms[1].rotation.z=-1.7+Math.sin(t*9)*.18}else arms[1].rotat
 renderer.render(scene,camera)}animate();
 document.querySelector('#walk').onclick=()=>act('walk');document.querySelector('#wave').onclick=()=>act('wave');document.querySelector('#think').onclick=()=>act('think');document.querySelector('#explore').onclick=()=>{act('walk');say('SHADOW','Let me look around. This room is still small, but it is mine to explore.')};document.querySelector('#light').onclick=()=>{lights=!lights;lamp.intensity=lights?13:0;rim.intensity=lights?24:8;document.querySelector('#light').textContent=lights?'☼ Lights':'☾ Lights'};
 function say(who,text){let el=document.createElement('div');el.className='msg '+(who==='YOU'?'you':'bot');if(who!=='YOU'){let s=document.createElement('span');s.className='who';s.textContent=who;el.append(s)}el.append(document.createTextNode(text));document.querySelector('#messages').append(el);document.querySelector('#messages').scrollTop=99999}
-const replies=['I’m listening. Tell me a little more.','That gives me something to think about. What matters most to you?','I can keep a note of that in my notebook, if you want.','I can’t research the live world yet; my AI connection isn’t set up.','Interesting. Let’s explore that idea one step at a time.'];
-function send(t){if(!t.trim())return;say('YOU',t.trim());document.querySelector('#input').value='';act('think');let r=/hello|hi|hey/i.test(t)?'Hey. Good to see you. What are we thinking about today?':/walk|move|explore/i.test(t)?'Sure. Let me stretch my legs a little.':replies[Math.floor(Math.random()*replies.length)];setTimeout(()=>say('SHADOW',r),450)}
+const conversation=[];
+const API_URL='https://shadow-brain.yashrajsinhparmar113.workers.dev/chat';
+async function send(t){
+  if(!t.trim())return;
+  const clean=t.trim();
+  say('YOU',clean);
+  document.querySelector('#input').value='';
+  const input=document.querySelector('#input');
+  input.disabled=true;
+  act('think');
+  say('SHADOW','One moment…');
+  const pending=document.querySelector('#messages').lastElementChild;
+  try{
+    conversation.push({role:'user',text:clean});
+    const response=await fetch(API_URL,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({messages:conversation})
+    });
+    const data=await response.json();
+    if(!response.ok)throw new Error(data.error||'AI request failed');
+    pending.remove();
+    say('SHADOW',data.reply||'I could not form a reply.');
+    conversation.push({role:'model',text:data.reply||''});
+    if(conversation.length>12)conversation.splice(0,conversation.length-12);
+  }catch(error){
+    pending.remove();
+    say('SHADOW','I could not connect just now: '+error.message);
+    conversation.pop();
+  }finally{input.disabled=false;input.focus()}
+}
 document.querySelector('#form').onsubmit=e=>{e.preventDefault();send(document.querySelector('#input').value)};
 document.querySelector('#listen').onclick=()=>{let SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){say('SHADOW','Voice input is not supported by this browser.');return}let rec=new SR();rec.lang='en-IN';rec.onresult=e=>send(e.results[0][0].transcript);rec.onerror=()=>say('SHADOW','Microphone permission is unavailable.');rec.start()};
 const modal=document.querySelector('#modal'),note=document.querySelector('#note'),noteText=document.querySelector('#noteText');function load(){let n=JSON.parse(localStorage.getItem('shadow_notes')||'[]');noteText.textContent=n.length?n.slice(-3).map(x=>'• '+x).join('   '):'No notes yet. Add something worth remembering.'}document.querySelector('#add').onclick=()=>modal.classList.add('open');document.querySelector('#cancel').onclick=()=>modal.classList.remove('open');document.querySelector('#save').onclick=()=>{let v=note.value.trim();if(!v)return;let n=JSON.parse(localStorage.getItem('shadow_notes')||'[]');n.push(v);localStorage.setItem('shadow_notes',JSON.stringify(n));note.value='';modal.classList.remove('open');load()};load();
