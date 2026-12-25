@@ -1,0 +1,10 @@
+node_modules/
+.env
+.DS_Store
+data/
+data/store.json
+data/*.tmp
+*.log
+.gradle/
+**/build/
+local.properties

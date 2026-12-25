@@ -1,0 +1,11 @@
+node_modules
+.env
+data
+*.log
+index.html
+manifest.json
+sw.js
+.nojekyll
+app
+.github
+*.gradle.kts

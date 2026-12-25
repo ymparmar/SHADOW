@@ -1,0 +1,19 @@
+{
+  "name": "shadow-digital-companion",
+  "version": "3.0.0",
+  "description": "SHADOW v3.0 — Monetizable digital companion workspace with personas, daily focus & Pomodoro, BYOK, and atmospheric virtual room",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "openai": "^4.77.0"
+  }
+}

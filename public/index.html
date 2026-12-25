@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="en" data-theme="midnight">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+  <meta name="theme-color" content="#050913">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="manifest.json">
+  <title>SHADOW v3.0 — Digital Companion Workspace</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="icon-btn mobile-only" id="btnToggleThreads" title="Conversations" aria-label="Toggle conversations">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+        </button>
+        <div class="brand-wrap">
+          <div class="brand">SHADOW <span class="ver">v3.0</span></div>
+          <div class="brand-sub" id="brandSub">DIGITAL COMPANION · PRIVATE ROOM</div>
+        </div>
+      </div>
+
+      <div class="topbar-center">
+        <button type="button" class="status-pill status-pill-btn" id="statusPill" title="AI connection status — click to configure your OpenAI API key">
+          <span class="status-dot" id="statusDot"></span>
+          <span id="statusLabel">Connecting…</span>
+        </button>
+      </div>
+
+      <div class="topbar-right">
+        <div class="control-group" title="Room lighting">
+          <label class="sr-only" for="themeSelect">Room Lighting</label>
+          <select id="themeSelect" class="pill-select" aria-label="Room Lighting">
+            <option value="auto">Auto Light</option>
+            <option value="dawn">Dawn</option>
+            <option value="day">Day</option>
+            <option value="dusk">Dusk</option>
+            <option value="midnight" selected>Midnight</option>
+          </select>
+        </div>
+
+        <div class="sound-wrap">
+          <button class="pill-btn" id="btnSound" title="Toggle ambient room soundscape" aria-label="Ambient soundscape">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path id="soundWave" d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+            <span id="soundLabel">Sound: Off</span>
+          </button>
+          <input type="range" id="soundVolume" class="volume-slider" min="0" max="100" value="35" title="Soundscape volume" aria-label="Soundscape volume" hidden>
+        </div>
+
+        <button class="pill-btn" id="btnTts" title="Toggle spoken replies (SpeechSynthesis)" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+          <span id="ttsLabel">Voice: Off</span>
+        </button>
+
+        <button class="pill-btn focus-btn" id="btnFocusDrawer" title="Daily Focus & Pomodoro Timer" aria-label="Daily Focus and Pomodoro Timer">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+          <span id="focusBtnLabel">Focus</span>
+          <span class="badge" id="focusCountBadge">0/3</span>
+        </button>
+
+        <button class="pill-btn accent-btn" id="btnMemoryDrawer" title="Open Owner Memory Drawer" aria-label="Open Memory">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a7 7 0 0 1 7 7c0 2.6-1.4 4.9-3.5 6.1V17a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2v-1.9C6.4 13.9 5 11.6 5 9a7 7 0 0 1 7-7z"/><line x1="9" y1="22" x2="15" y2="22"/></svg>
+          <span>Memory</span>
+          <span class="badge" id="memoryCountBadge">0</span>
+        </button>
+
+        <button class="icon-btn settings-btn" id="btnSettings" title="AI Key (BYOK) & Shortcuts" aria-label="Settings and AI Key">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+
+        <button class="pill-btn pro-btn" id="btnPro" title="Explore SHADOW Pro" aria-label="Explore SHADOW Pro">
+          <span>✦ Pro</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <div class="workspace">
+      <!-- Left Sidebar: Multi-Thread Conversations -->
+      <aside class="sidebar" id="threadsSidebar" aria-label="Conversation threads">
+        <div class="sidebar-head">
+          <div class="sidebar-mobile-head mobile-sheet-only">
+            <span class="sidebar-mobile-title">Conversations</span>
+            <button type="button" class="icon-btn" id="btnCloseThreads" aria-label="Close conversations">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+          <button class="primary-btn full-width" id="btnNewThread">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>New Thread</span>
+          </button>
+          <input type="search" id="threadSearch" class="search-input" placeholder="Search threads…" aria-label="Search threads">
+        </div>
+
+        <div class="thread-list" id="threadList" role="list"></div>
+
+        <div class="sidebar-foot">
+          <button class="ghost-btn danger-text" id="btnClearThreads" title="Clear all conversations">Clear all threads</button>
+        </div>
+      </aside>
+
+      <!-- Center: Atmospheric Virtual Room + Chat -->
+      <main class="main-grid">
+        <!-- Mobile view switcher -->
+        <div class="mobile-tabs">
+          <button class="mobile-tab active" data-view="chat">Chat</button>
+          <button class="mobile-tab" data-view="room">Virtual Room</button>
+        </div>
+
+        <!-- Virtual Room Stage -->
+        <section class="room-stage" id="roomStage" data-state="idle" aria-label="SHADOW's Virtual Room">
+          <canvas id="roomCanvas" class="room-canvas"></canvas>
+
+          <!-- Arched Window -->
+          <div class="room-window">
+            <div class="window-sky"></div>
+            <div class="window-celestial"></div>
+            <div class="window-stars"></div>
+            <div class="window-frame-line"></div>
+          </div>
+
+          <!-- Room Aura & Floor -->
+          <div class="room-aura-outer"></div>
+          <div class="room-aura-inner"></div>
+          <div class="room-floor"></div>
+
+          <!-- State HUD -->
+          <div class="room-hud">
+            <div class="hud-title" id="hudPersonaTitle">SHADOW · CALM COMPANION</div>
+            <div class="hud-row"><span class="hud-dot"></span><strong id="roomStateName">Observing</strong></div>
+            <p class="hud-detail" id="roomStateDetail">Quietly observing the room and ready to think with you.</p>
+          </div>
+
+          <!-- Thought / Speech Preview Bubble -->
+          <div class="room-bubble" id="roomBubble" aria-live="polite"></div>
+
+          <!-- Expressive SVG Character -->
+          <div class="character-wrap" id="characterWrap">
+            <svg class="shadow-svg" id="shadowSvg" viewBox="0 0 280 410" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SHADOW digital companion character">
+              <defs>
+                <radialGradient id="skinGrad" cx="40%" cy="28%" r="72%">
+                  <stop offset="0%" stop-color="var(--char-skin-hi)"/>
+                  <stop offset="38%" stop-color="var(--char-skin-mid)"/>
+                  <stop offset="78%" stop-color="var(--char-skin-low)"/>
+                  <stop offset="100%" stop-color="var(--char-skin-deep)"/>
+                </radialGradient>
+                <linearGradient id="hairGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#040914"/>
+                  <stop offset="55%" stop-color="#0a1e36"/>
+                  <stop offset="100%" stop-color="#174470"/>
+                </linearGradient>
+                <linearGradient id="coatGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#07182d"/>
+                  <stop offset="50%" stop-color="#123a66"/>
+                  <stop offset="100%" stop-color="#061426"/>
+                </linearGradient>
+                <linearGradient id="collarGlow" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="var(--accent-soft)" stop-opacity="0.1"/>
+                  <stop offset="50%" stop-color="var(--accent)" stop-opacity="0.85"/>
+                  <stop offset="100%" stop-color="var(--accent-soft)" stop-opacity="0.1"/>
+                </linearGradient>
+                <filter id="softGlow" x="-40%" y="-40%" width="180%" height="180%">
+                  <feGaussianBlur stdDeviation="4" result="blur"/>
+                  <feMerge>
+                    <feMergeNode in="blur"/>
+                    <feMergeNode in="SourceGraphic"/>
+                  </feMerge>
+                </filter>
+              </defs>
+
+              <!-- Listening Sound Waves (visible in listening state) -->
+              <g class="fx-listening" opacity="0">
+                <circle cx="140" cy="120" r="78" fill="none" stroke="var(--accent)" stroke-width="1.4" stroke-dasharray="6 6"/>
+                <circle cx="140" cy="120" r="96" fill="none" stroke="var(--accent)" stroke-width="1" stroke-opacity="0.45"/>
+              </g>
+
+              <!-- Thinking Orbiting Sparks (visible in thinking state) -->
+              <g class="fx-thinking" opacity="0">
+                <ellipse cx="140" cy="95" rx="88" ry="26" fill="none" stroke="var(--accent)" stroke-width="1" stroke-opacity="0.35"/>
+                <circle class="orbit-dot d1" cx="52" cy="95" r="3.5" fill="var(--accent)" filter="url(#softGlow)"/>
+                <circle class="orbit-dot d2" cx="228" cy="95" r="2.8" fill="#c7f0ff" filter="url(#softGlow)"/>
+              </g>
+
+              <!-- Character Body Group -->
+              <g class="char-body">
+                <!-- Arms -->
+                <path class="arm-left" d="M84 218 C64 252 56 304 54 358 C66 364 80 364 90 356 C94 312 100 268 106 232 Z" fill="url(#coatGrad)" stroke="var(--accent-soft)" stroke-opacity="0.35"/>
+                <path class="arm-right" d="M196 218 C216 252 224 304 226 358 C214 364 200 364 190 356 C186 312 180 268 174 232 Z" fill="url(#coatGrad)" stroke="var(--accent-soft)" stroke-opacity="0.35"/>
+
+                <!-- Torso / Structured Coat -->
+                <path d="M98 198 L182 198 C202 204 214 224 218 256 L224 388 C196 398 168 402 140 402 C112 402 84 398 56 388 L62 256 C66 224 78 204 98 198 Z" fill="url(#coatGrad)" stroke="var(--accent-soft)" stroke-opacity="0.4"/>
+                <!-- Luminous Collar Trim & Core Line -->
+                <path d="M108 198 L140 236 L172 198" fill="none" stroke="url(#collarGlow)" stroke-width="2.2" stroke-linecap="round"/>
+                <line x1="140" y1="236" x2="140" y2="390" stroke="var(--accent)" stroke-opacity="0.22" stroke-width="1.2"/>
+                <circle class="core-pulse" cx="140" cy="264" r="5" fill="var(--accent)" fill-opacity="0.7" filter="url(#softGlow)"/>
+
+                <!-- Neck -->
+                <rect x="121" y="160" width="38" height="46" rx="14" fill="url(#skinGrad)"/>
+
+                <!-- Head Group -->
+                <g class="char-head">
+                  <!-- Ears -->
+                  <ellipse cx="87" cy="118" rx="9" ry="15" fill="var(--char-skin-low)"/>
+                  <ellipse cx="193" cy="118" rx="9" ry="15" fill="var(--char-skin-low)"/>
+
+                  <!-- Face -->
+                  <path d="M90 88 C90 52 114 40 140 40 C166 40 190 52 190 88 L188 124 C186 154 166 174 140 174 C114 174 94 154 92 124 Z" fill="url(#skinGrad)"/>
+
+                  <!-- Stylized Hair -->
+                  <path d="M82 92 C80 54 102 28 140 26 C178 28 200 54 198 92 C192 78 184 70 174 84 C166 68 156 64 146 82 C138 64 126 64 116 82 C106 66 96 72 88 86 Z" fill="url(#hairGrad)"/>
+
+                  <!-- Eyebrows -->
+                  <path class="brow-l" d="M108 100 Q118 96 128 99" fill="none" stroke="#0c2640" stroke-width="2.4" stroke-linecap="round"/>
+                  <path class="brow-r" d="M152 99 Q162 96 172 100" fill="none" stroke="#0c2640" stroke-width="2.4" stroke-linecap="round"/>
+
+                  <!-- Eyes -->
+                  <g class="eyes-group" id="eyesGroup">
+                    <g class="eye eye-l">
+                      <ellipse cx="118" cy="112" rx="10" ry="5.2" fill="#061628"/>
+                      <circle class="pupil" cx="118" cy="112" r="3.4" fill="var(--accent)" filter="url(#softGlow)"/>
+                      <circle cx="119.5" cy="110.5" r="1.2" fill="#ffffff"/>
+                    </g>
+                    <g class="eye eye-r">
+                      <ellipse cx="162" cy="112" rx="10" ry="5.2" fill="#061628"/>
+                      <circle class="pupil" cx="162" cy="112" r="3.4" fill="var(--accent)" filter="url(#softGlow)"/>
+                      <circle cx="163.5" cy="110.5" r="1.2" fill="#ffffff"/>
+                    </g>
+                  </g>
+
+                  <!-- Closed eyelids (shown during resting) -->
+                  <g class="eyelids-closed" opacity="0">
+                    <path d="M108 113 Q118 119 128 113" fill="none" stroke="#0b243d" stroke-width="2.2" stroke-linecap="round"/>
+                    <path d="M152 113 Q162 119 172 113" fill="none" stroke="#0b243d" stroke-width="2.2" stroke-linecap="round"/>
+                  </g>
+
+                  <!-- Nose -->
+                  <path d="M140 116 L137 134 Q140 137 144 135" fill="none" stroke="#183f62" stroke-width="1.6" stroke-linecap="round"/>
+
+                  <!-- Mouth -->
+                  <path class="mouth-idle" d="M128 151 Q140 156 152 151" fill="none" stroke="#153756" stroke-width="2" stroke-linecap="round"/>
+                  <ellipse class="mouth-speak" cx="140" cy="152" rx="9" ry="3.8" fill="#0b2540" stroke="var(--accent)" stroke-opacity="0.6" stroke-width="1" opacity="0"/>
+                </g>
+
+                <!-- Floating Holographic Book (visible in reading state) -->
+                <g class="fx-reading" opacity="0">
+                  <path d="M98 282 L140 292 L182 282 L176 314 L140 322 L104 314 Z" fill="var(--accent)" fill-opacity="0.16" stroke="var(--accent)" stroke-opacity="0.7" stroke-width="1.3" filter="url(#softGlow)"/>
+                  <line x1="140" y1="292" x2="140" y2="322" stroke="var(--accent)" stroke-opacity="0.7" stroke-width="1.2"/>
+                  <line x1="108" y1="294" x2="132" y2="299" stroke="#d8f4ff" stroke-opacity="0.7" stroke-width="1.2"/>
+                  <line x1="108" y1="302" x2="132" y2="307" stroke="#d8f4ff" stroke-opacity="0.5" stroke-width="1.2"/>
+                  <line x1="148" y1="299" x2="172" y2="294" stroke="#d8f4ff" stroke-opacity="0.7" stroke-width="1.2"/>
+                  <line x1="148" y1="307" x2="172" y2="302" stroke="#d8f4ff" stroke-opacity="0.5" stroke-width="1.2"/>
+                </g>
+              </g>
+            </svg>
+          </div>
+
+          <!-- Room State Controls -->
+          <div class="room-controls" role="group" aria-label="SHADOW room state controls">
+            <button class="state-chip active" data-state="idle">Observe</button>
+            <button class="state-chip" data-state="listening">Listen</button>
+            <button class="state-chip" data-state="thinking">Think</button>
+            <button class="state-chip" data-state="speaking">Speak</button>
+            <button class="state-chip" data-state="reading">Read</button>
+            <button class="state-chip" data-state="resting">Rest</button>
+          </div>
+        </section>
+
+        <!-- Conversation Panel -->
+        <section class="chat-panel active-mobile" id="chatPanel" aria-label="Conversation">
+          <div class="chat-header">
+            <div class="chat-title-wrap">
+              <h1 class="chat-title" id="activeThreadTitle">Welcome to SHADOW's Room</h1>
+              <button class="icon-btn subtle" id="btnRenameThread" title="Rename thread" aria-label="Rename thread">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              </button>
+            </div>
+            <div class="chat-header-actions">
+              <span class="context-pill" id="activeMemoryHint" title="Active memories injected as context">0 active memories</span>
+              <button class="ghost-btn small" id="btnExportMd" title="Export thread as Markdown">MD</button>
+              <button class="ghost-btn small" id="btnExportJson" title="Export thread as JSON">JSON</button>
+            </div>
+          </div>
+
+          <!-- Companion Mode / Persona Switcher -->
+          <div class="persona-bar" id="personaBar" role="tablist" aria-label="Companion mode">
+            <button type="button" class="persona-pill active" data-persona="calm" role="tab" aria-selected="true">Calm Companion</button>
+            <button type="button" class="persona-pill" data-persona="deep_work" role="tab" aria-selected="false">Deep Work Coach</button>
+            <button type="button" class="persona-pill" data-persona="creative" role="tab" aria-selected="false">Creative Partner</button>
+            <button type="button" class="persona-pill" data-persona="strategist" role="tab" aria-selected="false">Daily Strategist</button>
+          </div>
+
+          <div class="messages" id="messagesList" role="log" aria-live="polite"></div>
+
+          <div class="starter-prompts" id="starterPrompts" hidden>
+            <button class="prompt-chip" data-prompt="Help me plan my top 3 priorities for today.">Plan today's priorities</button>
+            <button class="prompt-chip" data-prompt="Who are you and what can we do in SHADOW v2.0?">Explore SHADOW v2.0</button>
+            <button class="prompt-chip" data-prompt="I have a project idea I want to think through calmly.">Brainstorm a project</button>
+            <button class="prompt-chip" data-prompt="What do you currently have in my active memory?">Check active memory</button>
+          </div>
+
+          <form class="composer" id="chatForm">
+            <button type="button" class="icon-btn mic-btn" id="btnMic" title="Voice input (Web Speech API)" aria-label="Voice input">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+            </button>
+            <textarea id="chatInput" rows="1" placeholder="Talk to SHADOW…" autocomplete="off"></textarea>
+            <button type="button" class="stop-btn" id="btnStop" hidden>Stop</button>
+            <button type="submit" class="send-btn" id="btnSend">Send</button>
+          </form>
+
+          <div class="disclaimer">
+            SHADOW is an AI companion—not human or conscious. Shortcuts: <kbd>⌘/Ctrl+K</kbd> new thread · <kbd>⌘/Ctrl+/</kbd> focus input · <kbd>Esc</kbd> close panels.
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Right Slide-over Drawer: Structured Owner-Approved Memory -->
+    <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+    <aside class="memory-drawer" id="memoryDrawer" aria-label="Structured Memory" aria-hidden="true">
+      <div class="drawer-head">
+        <div>
+          <h2>Owner Memory</h2>
+          <p class="drawer-sub">Active items are shared with SHADOW as helpful context.</p>
+        </div>
+        <button class="icon-btn" id="btnCloseMemory" aria-label="Close Memory Drawer">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <form class="memory-form" id="memoryForm">
+        <input type="hidden" id="memoryEditId" value="">
+        <div class="memory-form-row">
+          <label class="sr-only" for="memoryCategory">Category</label>
+          <select id="memoryCategory" class="pill-select">
+            <option value="preference">Preference</option>
+            <option value="goal">Goal</option>
+            <option value="project">Project</option>
+            <option value="context">Context</option>
+            <option value="note" selected>Note</option>
+          </select>
+          <label class="checkbox-label">
+            <input type="checkbox" id="memoryActive" checked>
+            <span>Active</span>
+          </label>
+        </div>
+        <textarea id="memoryContent" rows="3" maxlength="1000" placeholder="Add a preference, goal, project detail, or context note…" required></textarea>
+        <div class="memory-form-actions">
+          <button type="button" class="ghost-btn small" id="btnCancelMemoryEdit" hidden>Cancel</button>
+          <button type="submit" class="primary-btn small" id="btnSaveMemory">Add Memory</button>
+        </div>
+      </form>
+
+      <div class="memory-list" id="memoryList"></div>
+
+      <div class="drawer-foot">
+        <button class="ghost-btn small" id="btnExportMemory">Export JSON</button>
+        <button class="ghost-btn small danger-text" id="btnClearMemory">Clear All</button>
+      </div>
+    </aside>
+
+    <!-- Right Slide-over Drawer: Daily Focus & Pomodoro Timer -->
+    <aside class="memory-drawer focus-drawer" id="focusDrawer" aria-label="Daily Focus and Goals" aria-hidden="true">
+      <div class="drawer-head">
+        <div>
+          <h2>Daily Focus &amp; Goals</h2>
+          <p class="drawer-sub">Set up to 3 priorities and run a Pomodoro focus block.</p>
+        </div>
+        <button class="icon-btn" id="btnCloseFocus" aria-label="Close Focus Drawer">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="focus-body">
+        <!-- Pomodoro Timer Card -->
+        <section class="focus-card timer-card">
+          <div class="focus-card-head">
+            <span class="focus-kicker">POMODORO FOCUS TIMER</span>
+            <span class="timer-status-pill" id="timerStatusPill">Ready</span>
+          </div>
+          <div class="timer-display" id="timerDisplay">25:00</div>
+          <div class="timer-presets">
+            <button type="button" class="preset-chip active" data-mins="25">25m</button>
+            <button type="button" class="preset-chip" data-mins="50">50m</button>
+            <div class="custom-min-wrap">
+              <input type="number" id="customTimerMins" class="custom-min-input" min="1" max="120" placeholder="Custom" aria-label="Custom minutes">
+              <button type="button" class="ghost-btn small" id="btnApplyCustomMins">Set</button>
+            </div>
+          </div>
+          <div class="timer-actions">
+            <button type="button" class="primary-btn small" id="btnTimerToggle">Start Focus</button>
+            <button type="button" class="ghost-btn small" id="btnTimerReset">Reset</button>
+          </div>
+        </section>
+
+        <!-- Daily Priorities Card -->
+        <section class="focus-card">
+          <div class="focus-card-head">
+            <span class="focus-kicker">TODAY'S TOP 3 PRIORITIES</span>
+            <span class="goals-progress-text" id="goalsProgressText">0 / 3 done</span>
+          </div>
+          <div class="goals-progress-track">
+            <div class="goals-progress-fill" id="goalsProgressFill" style="width: 0%"></div>
+          </div>
+
+          <form class="goal-form" id="goalForm">
+            <input type="text" id="goalInput" class="search-input" maxlength="160" placeholder="Add a priority (max 3)…" aria-label="Add daily priority">
+            <button type="submit" class="primary-btn small" id="btnAddGoal">Add</button>
+          </form>
+
+          <div class="goal-list" id="goalList"></div>
+
+          <div class="goal-footer">
+            <label class="checkbox-label">
+              <input type="checkbox" id="goalsInjectToggle" checked>
+              <span>Share active priorities with SHADOW</span>
+            </label>
+            <button type="button" class="ghost-btn small danger-text" id="btnResetGoals">Reset</button>
+          </div>
+        </section>
+      </div>
+    </aside>
+
+    <!-- Modal: BYOK Settings & Keyboard Shortcuts -->
+    <div class="modal-backdrop" id="modalBackdrop" hidden></div>
+
+    <section class="modal-card" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle" hidden>
+      <div class="modal-head">
+        <div>
+          <h2 id="settingsModalTitle">Settings &amp; AI Key (BYOK)</h2>
+          <p class="drawer-sub">Unlock live OpenAI responses instantly with your own key.</p>
+        </div>
+        <button class="icon-btn" id="btnCloseSettings" aria-label="Close Settings">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="privacy-callout">
+        <strong>Zero-server-storage privacy:</strong> Your OpenAI API key is stored <em>only</em> in this browser's <code>localStorage</code> and sent via the <code>X-OpenAI-Key</code> header. It is never logged or saved on the server. Clear it anytime to return to Interactive Demo Mode.
+      </div>
+
+      <div class="mobile-room-tools" id="mobileRoomTools">
+        <div class="focus-kicker">ROOM &amp; VOICE</div>
+        <div class="mobile-room-tools-row" id="mobileRoomToolsRow"></div>
+      </div>
+
+      <form class="settings-form" id="byokForm">
+        <label class="field-label" for="byokKeyInput">OpenAI API Key</label>
+        <div class="key-input-row">
+          <input type="password" id="byokKeyInput" class="search-input" placeholder="sk-…" autocomplete="off" spellcheck="false">
+          <button type="button" class="ghost-btn small" id="btnToggleKeyVis">Show</button>
+        </div>
+
+        <label class="field-label" for="byokModelSelect">Preferred Model</label>
+        <select id="byokModelSelect" class="pill-select full-select">
+          <option value="gpt-4o-mini">gpt-4o-mini (Fast &amp; low cost)</option>
+          <option value="gpt-4o">gpt-4o (Balanced flagship)</option>
+          <option value="gpt-4.1-mini">gpt-4.1-mini (Sharp reasoning)</option>
+          <option value="gpt-5">gpt-5 (Frontier model)</option>
+        </select>
+
+        <div class="modal-actions">
+          <button type="button" class="ghost-btn small danger-text" id="btnClearByok">Clear Key (Demo Mode)</button>
+          <button type="submit" class="primary-btn small">Save Key</button>
+        </div>
+      </form>
+
+      <div class="shortcuts-box">
+        <div class="focus-kicker">KEYBOARD SHORTCUTS</div>
+        <div class="shortcut-row"><span>New conversation thread</span><kbd>⌘ / Ctrl + K</kbd></div>
+        <div class="shortcut-row"><span>Focus chat composer</span><kbd>⌘ / Ctrl + /</kbd></div>
+        <div class="shortcut-row"><span>Close drawers &amp; modals</span><kbd>Esc</kbd></div>
+      </div>
+    </section>
+
+    <!-- Modal: SHADOW Pro Tier & Early Access Waitlist -->
+    <section class="modal-card modal-wide" id="proModal" role="dialog" aria-modal="true" aria-labelledby="proModalTitle" hidden>
+      <div class="modal-head">
+        <div>
+          <span class="pro-kicker">✦ SHADOW PRO · EARLY ACCESS</span>
+          <h2 id="proModalTitle">Upgrade Your Private Companion Workspace</h2>
+          <p class="drawer-sub">Keep SHADOW free forever with Demo + BYOK, or unlock managed Pro.</p>
+        </div>
+        <button class="icon-btn" id="btnClosePro" aria-label="Close SHADOW Pro">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="tier-grid">
+        <div class="tier-card">
+          <div class="tier-name">Free</div>
+          <div class="tier-price">$0 <span>/ forever</span></div>
+          <ul class="tier-list">
+            <li>Atmospheric Virtual Room &amp; 4 Companion Modes</li>
+            <li>Daily Top-3 Focus Goals &amp; Pomodoro Timer</li>
+            <li>Interactive Demo Mode + Bring Your Own OpenAI Key</li>
+            <li>Local threads, Memory drawer &amp; MD/JSON export</li>
+          </ul>
+          <div class="tier-badge-muted">Current Plan</div>
+        </div>
+
+        <div class="tier-card tier-pro">
+          <div class="tier-name">SHADOW Pro <span class="pro-pill-mini">Most Popular</span></div>
+          <div class="tier-price">$12 <span>/ month</span></div>
+          <ul class="tier-list">
+            <li><strong>Encrypted Cloud Sync</strong> across desktop &amp; mobile</li>
+            <li><strong>Unlimited Persistent Memory</strong> with semantic recall</li>
+            <li><strong>Custom Neural Voices</strong> &amp; studio soundscapes</li>
+            <li><strong>Priority Frontier Models</strong> included — zero API key setup</li>
+          </ul>
+          <div class="tier-badge-pro">Stripe &amp; Razorpay billing launching soon</div>
+        </div>
+      </div>
+
+      <form class="waitlist-form" id="waitlistForm">
+        <label class="field-label" for="waitlistEmail">Join the SHADOW Pro Early-Access Waitlist (50% founder discount)</label>
+        <div class="key-input-row">
+          <input type="email" id="waitlistEmail" class="search-input" placeholder="you@domain.com" required>
+          <button type="submit" class="primary-btn small" id="btnJoinWaitlist">Reserve Early Access</button>
+        </div>
+        <p class="waitlist-feedback" id="waitlistFeedback" hidden></p>
+      </form>
+    </section>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

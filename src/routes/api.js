@@ -1,0 +1,362 @@
+import { Router } from "express";
+import { COMPANION_MODES, config, MEMORY_CATEGORIES, resolveCompanionMode } from "../config.js";
+import { store } from "../store.js";
+import { generateReply, isAiConnected, sanitizeByokKey, sanitizeModelName, streamReply } from "../services/ai.js";
+import { createRateLimiter, isValidId } from "../middleware/security.js";
+
+export const apiRouter = Router();
+const chatRateLimiter = createRateLimiter();
+const waitlistRateLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 10 });
+
+apiRouter.get("/status", async (req, res) => {
+  const stats = await store.getStats();
+  const serverConnected = isAiConnected();
+  const hasByok = Boolean(sanitizeByokKey(req.get("x-openai-key") || ""));
+  const byokModel = sanitizeModelName(req.get("x-openai-model") || "", config.defaultByokModel);
+
+  const mode = hasByok ? "BYOK_CONNECTED" : serverConnected ? "AI_CONNECTED" : "DEMO_MODE";
+  const model = hasByok ? byokModel : serverConnected ? config.openaiModel : "shadow-demo-v3";
+
+  res.json({
+    online: true,
+    version: config.version,
+    aiConnected: serverConnected || hasByok,
+    byokActive: hasByok,
+    model,
+    mode,
+    note: hasByok
+      ? "Live OpenAI chat active via your browser-stored API key (never saved on server)."
+      : serverConnected
+        ? "Live OpenAI chat is connected."
+        : "Running in Interactive Demo Mode. Add your own OpenAI key in Settings or set OPENAI_API_KEY on the server.",
+    memoryCategories: MEMORY_CATEGORIES,
+    personas: Object.values(COMPANION_MODES).map(({ id, name, shortName, tagline }) => ({
+      id,
+      name,
+      shortName,
+      tagline
+    })),
+    stats
+  });
+});
+
+apiRouter.post("/waitlist", waitlistRateLimiter, async (req, res, next) => {
+  try {
+    const email = req.body?.email;
+    const tier = req.body?.tier || "pro";
+    const result = await store.addWaitlistEmail(email, tier);
+    res.status(result.alreadyJoined ? 200 : 201).json({
+      joined: true,
+      alreadyJoined: result.alreadyJoined,
+      count: result.count,
+      message: result.alreadyJoined
+        ? "You're already on the SHADOW Pro early-access list."
+        : "You're on the SHADOW Pro early-access list! We'll notify you when Cloud Sync & Priority Models launch."
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+apiRouter.get("/threads", async (_req, res) => {
+  const threads = await store.listThreads();
+  res.json({ threads });
+});
+
+apiRouter.post("/threads", async (req, res, next) => {
+  try {
+    const title = req.body?.title;
+    const thread = await store.createThread(title);
+    res.status(201).json({ thread });
+  } catch (err) {
+    next(err);
+  }
+});
+
+apiRouter.get("/threads/:id", async (req, res) => {
+  if (!isValidId(req.params.id)) return res.status(400).json({ error: "Invalid thread ID." });
+  const thread = await store.getThread(req.params.id);
+  if (!thread) return res.status(404).json({ error: "Thread not found." });
+  res.json({ thread });
+});
+
+apiRouter.patch("/threads/:id", async (req, res, next) => {
+  try {
+    if (!isValidId(req.params.id)) return res.status(400).json({ error: "Invalid thread ID." });
+    const thread = await store.renameThread(req.params.id, req.body?.title);
+    if (!thread) return res.status(404).json({ error: "Thread not found." });
+    res.json({ thread });
+  } catch (err) {
+    next(err);
+  }
+});
+
+apiRouter.delete("/threads/:id", async (req, res) => {
+  if (!isValidId(req.params.id)) return res.status(400).json({ error: "Invalid thread ID." });
+  const removed = await store.deleteThread(req.params.id);
+  if (!removed) return res.status(404).json({ error: "Thread not found." });
+  res.json({ deleted: true, id: req.params.id });
+});
+
+apiRouter.get("/threads/:id/export", async (req, res) => {
+  if (!isValidId(req.params.id)) return res.status(400).json({ error: "Invalid thread ID." });
+  const thread = await store.getThread(req.params.id);
+  if (!thread) return res.status(404).json({ error: "Thread not found." });
+
+  const format = String(req.query.format || "json").toLowerCase();
+  const safeName = thread.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || thread.id;
+
+  if (format === "md" || format === "markdown") {
+    res.setHeader("Content-Type", "text/markdown; charset=utf-8");
+    res.setHeader("Content-Disposition", `attachment; filename="shadow-${safeName}.md"`);
+    return res.send(store.formatThreadMarkdown(thread));
+  }
+
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
+  res.setHeader("Content-Disposition", `attachment; filename="shadow-${safeName}.json"`);
+  res.send(JSON.stringify(thread, null, 2));
+});
+
+apiRouter.delete("/threads", async (_req, res) => {
+  const thread = await store.clearThreads();
+  res.json({ cleared: true, thread });
+});
+
+apiRouter.get("/memory", async (_req, res) => {
+  const memories = await store.listMemories();
+  res.json({ memories, categories: MEMORY_CATEGORIES });
+});
+
+apiRouter.post("/memory", async (req, res, next) => {
+  try {
+    const { content, category, active } = req.body || {};
+    const memory = await store.createMemory({ content, category, active: active !== false });
+    res.status(201).json({ memory });
+  } catch (err) {
+    next(err);
+  }
+});
+
+apiRouter.get("/memory/export", async (_req, res) => {
+  const memories = await store.listMemories();
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
+  res.setHeader("Content-Disposition", 'attachment; filename="shadow-memory.json"');
+  res.send(JSON.stringify({ exportedAt: new Date().toISOString(), memories }, null, 2));
+});
+
+apiRouter.patch("/memory/:id", async (req, res, next) => {
+  try {
+    if (!isValidId(req.params.id)) return res.status(400).json({ error: "Invalid memory ID." });
+    const memory = await store.updateMemory(req.params.id, req.body || {});
+    if (!memory) return res.status(404).json({ error: "Memory item not found." });
+    res.json({ memory });
+  } catch (err) {
+    next(err);
+  }
+});
+
+apiRouter.delete("/memory/:id", async (req, res) => {
+  if (!isValidId(req.params.id)) return res.status(400).json({ error: "Invalid memory ID." });
+  const removed = await store.deleteMemory(req.params.id);
+  if (!removed) return res.status(404).json({ error: "Memory item not found." });
+  res.json({ deleted: true, id: req.params.id });
+});
+
+apiRouter.delete("/memory", async (_req, res) => {
+  await store.clearMemories();
+  res.json({ cleared: true });
+});
+
+async function prepareChatInput(req) {
+  const { threadId, message, messages, memory, persona, dailyGoals } = req.body || {};
+  const byokKey = sanitizeByokKey(req.get("x-openai-key") || "");
+  const requestedModel = req.get("x-openai-model") || "";
+  const resolvedPersona = resolveCompanionMode(persona).id;
+  const cleanGoals = Array.isArray(dailyGoals) ? dailyGoals.slice(0, 3) : [];
+
+  let thread = null;
+  let contextMessages = [];
+
+  if (threadId !== undefined) {
+    if (!isValidId(threadId)) {
+      throw Object.assign(new Error("Invalid threadId."), { status: 400 });
+    }
+    thread = await store.getThread(threadId);
+    if (!thread) {
+      throw Object.assign(new Error("Thread not found."), { status: 404 });
+    }
+    const cleanMsg = typeof message === "string" ? message.trim() : "";
+    if (!cleanMsg) {
+      throw Object.assign(new Error("Message cannot be empty."), { status: 400 });
+    }
+    if (cleanMsg.length > config.maxMessageChars) {
+      throw Object.assign(new Error(`Message exceeds ${config.maxMessageChars} characters.`), { status: 400 });
+    }
+    await store.appendMessage(thread.id, "user", cleanMsg);
+    contextMessages = thread.messages.slice(-config.maxContextMessages);
+  } else if (Array.isArray(messages) && messages.length > 0 && messages.length <= config.maxContextMessages) {
+    contextMessages = messages;
+  } else if (typeof message === "string" && message.trim()) {
+    contextMessages = [{ role: "user", content: message.trim().slice(0, config.maxMessageChars) }];
+  } else {
+    throw Object.assign(
+      new Error(`Provide a threadId with message, a message string, or between 1 and ${config.maxContextMessages} messages.`),
+      { status: 400 }
+    );
+  }
+
+  const activeMemories = await store.getActiveMemories();
+  const extraMemoryText = typeof memory === "string" ? memory : "";
+
+  return {
+    thread,
+    contextMessages,
+    activeMemories,
+    extraMemoryText,
+    persona: resolvedPersona,
+    dailyGoals: cleanGoals,
+    byokKey,
+    requestedModel
+  };
+}
+
+apiRouter.post("/chat", chatRateLimiter, async (req, res, next) => {
+  try {
+    const {
+      thread,
+      contextMessages,
+      activeMemories,
+      extraMemoryText,
+      persona,
+      dailyGoals,
+      byokKey,
+      requestedModel
+    } = await prepareChatInput(req);
+
+    const result = await generateReply({
+      messages: contextMessages,
+      activeMemories,
+      extraMemoryText,
+      persona,
+      dailyGoals,
+      byokKey,
+      requestedModel
+    });
+
+    let savedMessage = null;
+    if (thread) {
+      savedMessage = await store.appendMessage(thread.id, "assistant", result.reply);
+    }
+
+    res.json({
+      reply: result.reply,
+      mode: result.mode,
+      model: result.model,
+      persona: result.persona,
+      threadId: thread ? thread.id : null,
+      threadTitle: thread ? thread.title : null,
+      message: savedMessage
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+apiRouter.post("/chat/stream", chatRateLimiter, async (req, res) => {
+  let prepared;
+  try {
+    prepared = await prepareChatInput(req);
+  } catch (err) {
+    return res.status(err.status || 400).json({ error: err.message || "Invalid chat request." });
+  }
+
+  const {
+    thread,
+    contextMessages,
+    activeMemories,
+    extraMemoryText,
+    persona,
+    dailyGoals,
+    byokKey,
+    requestedModel
+  } = prepared;
+
+  res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+  res.setHeader("Cache-Control", "no-cache, no-transform");
+  res.setHeader("Connection", "keep-alive");
+  res.setHeader("X-Accel-Buffering", "no");
+  if (typeof res.flushHeaders === "function") res.flushHeaders();
+
+  const controller = new AbortController();
+  req.on("close", () => {
+    if (!res.writableEnded) controller.abort();
+  });
+
+  const sendEvent = (event, data) => {
+    if (res.writableEnded) return;
+    res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+  };
+
+  let fullReply = "";
+  let mode = byokKey ? "BYOK_CONNECTED" : isAiConnected() ? "AI_CONNECTED" : "DEMO_MODE";
+  let model = byokKey
+    ? sanitizeModelName(requestedModel, config.defaultByokModel)
+    : isAiConnected()
+      ? config.openaiModel
+      : "shadow-demo-v3";
+
+  sendEvent("start", {
+    threadId: thread ? thread.id : null,
+    threadTitle: thread ? thread.title : null,
+    mode,
+    model,
+    persona
+  });
+
+  try {
+    for await (const chunk of streamReply({
+      messages: contextMessages,
+      activeMemories,
+      extraMemoryText,
+      persona,
+      dailyGoals,
+      byokKey,
+      requestedModel,
+      signal: controller.signal
+    })) {
+      fullReply += chunk.delta;
+      mode = chunk.mode;
+      model = chunk.model;
+      sendEvent("delta", { text: chunk.delta });
+    }
+
+    const finalText = fullReply || "I couldn't form a reply just now.";
+    let savedMessage = null;
+    if (thread && !controller.signal.aborted) {
+      savedMessage = await store.appendMessage(thread.id, "assistant", finalText);
+    }
+
+    sendEvent("done", {
+      reply: finalText,
+      mode,
+      model,
+      persona,
+      threadId: thread ? thread.id : null,
+      threadTitle: thread ? thread.title : null,
+      message: savedMessage
+    });
+  } catch (err) {
+    if (controller.signal.aborted || err?.message === "aborted") {
+      if (thread && fullReply.trim()) {
+        await store.appendMessage(thread.id, "assistant", fullReply.trim());
+      }
+    } else {
+      console.error("chat_stream_error", err?.status || 500);
+      sendEvent("error", {
+        error: err?.message || "SHADOW couldn't reach its AI service. Check settings and try again."
+      });
+    }
+  } finally {
+    if (!res.writableEnded) res.end();
+  }
+});
