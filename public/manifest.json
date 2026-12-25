@@ -1,0 +1,10 @@
+{
+  "name": "SHADOW v3.0",
+  "short_name": "SHADOW",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#050913",
+  "theme_color": "#050913",
+  "description": "SHADOW v3.0 digital companion workspace"
+}
