@@ -1,9 +1,10 @@
 import { $, escapeHtml, loadJson, saveJson, toast } from "./core.js";
 import { getAlertConfig, whatsappUrl } from "./alerts.js";
+import { closeSheets, openSheet } from "./sheets.js";
 
-const CASH_KEY = "shadow_cash_v5";
-const UPI_KEY = "shadow_upi_id_v5";
-const HABIT_KEY = "shadow_habits_v5";
+const CASH_KEY = "shadow_cash_v6";
+const UPI_KEY = "shadow_upi_id_v6";
+const HABIT_KEY = "shadow_habits_v6";
 
 const HABITS = [
   { id: "focus", label: "Deep work block" },
@@ -16,11 +17,11 @@ function today() {
 }
 
 function cashState() {
-  return loadJson(CASH_KEY, { entries: [], balance: 0 });
+  return loadJson(CASH_KEY, loadJson("shadow_cash_v5", { entries: [], balance: 0 }));
 }
 
 function habitState() {
-  const raw = loadJson(HABIT_KEY, { days: {} });
+  const raw = loadJson(HABIT_KEY, loadJson("shadow_habits_v5", { days: {} }));
   raw.days = raw.days || {};
   return raw;
 }
@@ -38,6 +39,17 @@ function streakFor(habitId, days) {
   return streak;
 }
 
+export function getMoneyPulse() {
+  const data = cashState();
+  const day = today();
+  const todays = data.entries.filter((e) => e.day === day);
+  const income = todays.filter((e) => e.type === "income").reduce((s, e) => s + e.amount, 0);
+  const expense = todays.filter((e) => e.type === "expense").reduce((s, e) => s + e.amount, 0);
+  const habits = habitState();
+  const streak = Math.max(...HABITS.map((h) => streakFor(h.id, habits.days)), 0);
+  return { net: income - expense, streak };
+}
+
 function renderMoney() {
   const data = cashState();
   const day = today();
@@ -47,7 +59,7 @@ function renderMoney() {
   $("#moneyStats").innerHTML = `
     <div class="stat"><small>INCOME</small><strong class="up">₹${income.toFixed(0)}</strong></div>
     <div class="stat"><small>EXPENSE</small><strong class="down">₹${expense.toFixed(0)}</strong></div>
-    <div class="stat"><small>NET / BAL</small><strong>₹${(income - expense).toFixed(0)} · ₹${Number(data.balance).toFixed(0)}</strong></div>
+    <div class="stat"><small>NET</small><strong>₹${(income - expense).toFixed(0)}</strong></div>
   `;
   $("#cashList").innerHTML = data.entries.slice(0, 16).map((e) => `
     <div class="cash-row">
@@ -64,6 +76,10 @@ function renderMoney() {
       <input type="checkbox" data-habit="${h.id}" ${todayMap[h.id] ? "checked" : ""}>
     </label>
   `).join("");
+
+  const saved = localStorage.getItem(UPI_KEY) || localStorage.getItem("shadow_upi_id_v5") || "";
+  $("#upiSavedHint").textContent = saved ? `Saved UPI: ${saved}` : "Save your UPI ID once, then collect in seconds.";
+  window.dispatchEvent(new CustomEvent("shadow:pulse"));
 }
 
 function buildUpi() {
@@ -77,14 +93,24 @@ function buildUpi() {
   localStorage.setItem(UPI_KEY, pa);
   const link = `upi://pay?pa=${encodeURIComponent(pa)}&pn=${encodeURIComponent("SHADOW")}&am=${encodeURIComponent(am.toFixed(2))}&cu=INR&tn=${encodeURIComponent(tn)}`;
   $("#upiLinkBox").hidden = false;
-  $("#upiLinkBox").textContent = link;
+  $("#upiLinkBox").innerHTML = `<a href="${link}">${link}</a>`;
   return link;
 }
 
 export function initMoney() {
-  $("#upiId").value = localStorage.getItem(UPI_KEY) || "";
+  $("#upiId").value = localStorage.getItem(UPI_KEY) || localStorage.getItem("shadow_upi_id_v5") || "";
   renderMoney();
 
+  $("#btnIncomeSheet").addEventListener("click", () => {
+    $("#cashType").value = "income";
+    $("#cashSheetTitle").textContent = "Add income";
+    openSheet("#cashSheet");
+  });
+  $("#btnExpenseSheet").addEventListener("click", () => {
+    $("#cashType").value = "expense";
+    $("#cashSheetTitle").textContent = "Add expense";
+    openSheet("#cashSheet");
+  });
   $("#btnAddCash").addEventListener("click", () => {
     const amount = Number($("#cashAmount").value);
     if (!amount) return toast("Enter an amount.");
@@ -100,10 +126,13 @@ export function initMoney() {
     data.balance += type === "income" ? amount : -amount;
     saveJson(CASH_KEY, data);
     $("#cashAmount").value = "";
+    $("#cashCategory").value = "";
+    closeSheets();
     renderMoney();
     toast("Cashflow saved.");
   });
 
+  $("#btnOpenUpiSheet").addEventListener("click", () => openSheet("#upiSheet"));
   $("#btnMakeUpi").addEventListener("click", () => {
     const link = buildUpi();
     if (link) toast("UPI link ready.");

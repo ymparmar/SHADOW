@@ -7,27 +7,35 @@ import {
   loadJson,
   playChime,
   saveJson,
+  scheduleNativeReminder,
   stickyNative,
   toast,
   uid,
   webNotify
 } from "./core.js";
+import { closeSheets, openSheet } from "./sheets.js";
 
-const KEY = "shadow_freeze_v5";
-const NOTES_KEY = "shadow_quick_notes_v5";
+const KEY = "shadow_freeze_v6";
+const NOTES_KEY = "shadow_quick_notes_v6";
 
-let items = loadJson(KEY, []);
-let notes = loadJson(NOTES_KEY, []);
+let items = loadJson(KEY, loadJson("shadow_freeze_v5", []));
+let notes = loadJson(NOTES_KEY, loadJson("shadow_quick_notes_v5", []));
 let loopTimer = null;
 
 function persist() {
   saveJson(KEY, items);
   saveJson(NOTES_KEY, notes);
   window.dispatchEvent(new CustomEvent("shadow:badges"));
+  window.dispatchEvent(new CustomEvent("shadow:pulse"));
 }
 
 export function frozenCount() {
   return items.filter((i) => i.frozen && !i.done).length;
+}
+
+function armNative(item) {
+  scheduleNativeReminder(item.id, item.title, item.note || "Reminder from SHADOW", item.interval, item.frozen);
+  if (item.frozen) stickyNative(item.id, item.title, item.note || "Frozen reminder");
 }
 
 function fire(item, test = false) {
@@ -105,27 +113,38 @@ function tick() {
   persist();
 }
 
+function addReminder({ title, note, interval, frozen }) {
+  const item = {
+    id: uid("frz"),
+    title,
+    note,
+    interval,
+    frozen,
+    done: false,
+    nextAt: Date.now() + 4000
+  };
+  items.unshift(item);
+  persist();
+  renderLists();
+  armNative(item);
+  toast("Reminder saved. Android will keep alerting even in the background.");
+}
+
 export function initFreeze() {
   renderLists();
+  $("#btnOpenFreezeSheet").addEventListener("click", () => openSheet("#freezeSheet"));
   $("#btnAddFreeze").addEventListener("click", () => {
     const title = $("#freezeTitle").value.trim();
     if (!title) return toast("Add a reminder title.");
-    const item = {
-      id: uid("frz"),
+    addReminder({
       title,
       note: $("#freezeNote").value.trim(),
       interval: Number($("#freezeInterval").value) || 15,
-      frozen: $("#freezeLock").checked,
-      done: false,
-      nextAt: Date.now() + 4000
-    };
-    items.unshift(item);
-    persist();
+      frozen: $("#freezeLock").checked
+    });
     $("#freezeTitle").value = "";
     $("#freezeNote").value = "";
-    renderLists();
-    if (item.frozen) stickyNative(item.id, item.title, item.note || "Frozen reminder");
-    toast("Reminder saved.");
+    closeSheets();
   });
 
   $("#btnTestFreeze").addEventListener("click", async () => {
@@ -134,26 +153,15 @@ export function initFreeze() {
   });
   $("#btnNotifyPerm").addEventListener("click", async () => {
     const ok = await ensureNotifyPermission();
-    toast(ok ? "Notifications enabled." : "Notifications were not granted.");
+    toast(ok ? "Notifications enabled." : "Allow notifications in Android settings, then try again.");
   });
 
   $("#btnSaveCapture").addEventListener("click", () => {
     const text = $("#quickCapture").value.trim();
     if (!text) return;
     notes.unshift({ id: uid("note"), text, at: Date.now() });
-    items.unshift({
-      id: uid("frz"),
-      title: text.slice(0, 42),
-      note: text,
-      interval: 30,
-      frozen: false,
-      done: false,
-      nextAt: Date.now() + 30 * 60_000
-    });
+    addReminder({ title: text.slice(0, 42), note: text, interval: 30, frozen: false });
     $("#quickCapture").value = "";
-    persist();
-    renderLists();
-    toast("Captured.");
   });
 
   $("#btnCaptureMic").addEventListener("click", () => {
@@ -175,6 +183,7 @@ export function initFreeze() {
     if (snoozeBtn) snooze(snoozeBtn.dataset.snooze);
   });
 
+  items.filter((i) => !i.done).forEach(armNative);
   loopTimer = setInterval(tick, 15000);
   tick();
 }

@@ -3,7 +3,7 @@ import { AmbientSoundscape } from "./audio.js";
 import { VoiceController } from "./voice.js";
 import { VirtualRoom } from "./room.js";
 import { isStaticHost } from "./core.js";
-import { streamDemoReply } from "./demo-chat.js";
+import { getAiConfig, hasLiveAi, saveAiConfig, streamLiveReply } from "./ai-client.js";
 import {
   appendLocalMessage,
   clearLocalMemories,
@@ -88,8 +88,8 @@ const state = {
   persona: localStorage.getItem(STORAGE_KEYS.persona) || "calm",
   goals: [],
   injectGoals: localStorage.getItem(STORAGE_KEYS.goalsInject) !== "false",
-  byokKey: localStorage.getItem(STORAGE_KEYS.byokKey) || "",
-  byokModel: localStorage.getItem(STORAGE_KEYS.byokModel) || "gpt-4o-mini",
+  byokKey: getAiConfig().key,
+  byokModel: getAiConfig().model,
   timer: {
     durationSec: 25 * 60,
     remainingSec: 25 * 60,
@@ -230,10 +230,10 @@ function localApi(url, options = {}) {
   const body = options.body ? JSON.parse(options.body) : {};
   if (url === "/api/status") {
     return {
-      aiConnected: Boolean(state.byokKey),
-      mode: state.byokKey ? "BYOK_CONNECTED" : "DEMO_MODE",
-      model: state.byokKey ? state.byokModel : "shadow-demo-v5",
-      note: "GitHub Pages / local demo mode. Chat stays on this device."
+      aiConnected: hasLiveAi(),
+      mode: hasLiveAi() ? "BYOK_CONNECTED" : "NEEDS_KEY",
+      model: hasLiveAi() ? getAiConfig().model : "",
+      note: "Add a free Gemini, Groq, or OpenRouter key in Profile → AI Engine."
     };
   }
   if (url === "/api/threads" && method === "GET") return { threads: listLocalThreads() };
@@ -428,19 +428,27 @@ function stopTimer(resetRoom = true) {
 async function loadStatus() {
   try {
     const data = await api("/api/status");
-    $("#statusDot").classList.toggle("online", Boolean(data.aiConnected));
-    if (data.mode === "BYOK_CONNECTED") {
+    const live = hasLiveAi() || Boolean(data.aiConnected);
+    $("#statusDot").classList.toggle("online", live);
+    if (hasLiveAi()) {
+      $("#statusLabel").textContent = `Live · ${getAiConfig().provider}`;
+    } else if (data.mode === "BYOK_CONNECTED") {
       $("#statusLabel").textContent = `BYOK Live · ${data.model}`;
     } else if (data.aiConnected) {
       $("#statusLabel").textContent = `AI Connected · ${data.model}`;
     } else {
-      $("#statusLabel").textContent = "Interactive Demo Mode";
+      $("#statusLabel").textContent = "Add free AI key";
     }
+    const banner = $("#aiNeededBanner");
+    if (banner) banner.hidden = live;
     $("#statusPill").title = data.note || "Click to configure your OpenAI API key";
   } catch {
     state.offline = true;
     $("#statusDot").classList.add("online");
-    $("#statusLabel").textContent = state.byokKey ? "Local BYOK / Demo" : "Interactive Demo Mode";
+    $("#statusLabel").textContent = hasLiveAi() ? `Live · ${getAiConfig().provider}` : "Add free AI key";
+    $("#statusDot").classList.toggle("online", hasLiveAi());
+    const banner = $("#aiNeededBanner");
+    if (banner) banner.hidden = hasLiveAi();
   }
 }
 
@@ -689,17 +697,42 @@ async function sendMessage(text) {
   const payloadObj = buildChatPayload(threadId, clean);
 
   try {
-    if (state.offline) {
-      appendLocalMessage(threadId, "user", clean);
-      fullReply = await streamDemoReply(clean, state.persona, (delta) => {
-        if (!fullReply) room.setState("speaking");
-        fullReply += delta;
-        assistantBubble.innerHTML = renderMarkdown(fullReply);
-        container.scrollTop = container.scrollHeight;
-      }, controller.signal);
+    if (!hasLiveAi()) {
+      let serverLive = false;
+      try {
+        const status = await api("/api/status");
+        serverLive = Boolean(status.aiConnected);
+      } catch { /* static host */ }
+      if (!serverLive) {
+        const banner = $("#aiNeededBanner");
+        if (banner) banner.hidden = false;
+        assistantBubble.classList.remove("streaming-cursor");
+        assistantBubble.innerHTML = "<p>Add a free Gemini, Groq, or OpenRouter key in <strong>Profile → AI Engine</strong>, then tap Test Connection.</p>";
+        setStreamingUi(false);
+        return;
+      }
+    }
+
+    if (state.offline || hasLiveAi()) {
+      if (state.offline) appendLocalMessage(threadId, "user", clean);
+      const history = (state.activeThread.messages || []).map((m) => ({ role: m.role, content: m.content }));
+      const live = await streamLiveReply({
+        messages: history,
+        persona: state.persona,
+        memories: state.memories.filter((m) => m.active),
+        goals: state.injectGoals ? state.goals : [],
+        signal: controller.signal,
+        onDelta: (delta) => {
+          if (!fullReply) room.setState("speaking");
+          fullReply += delta;
+          assistantBubble.innerHTML = renderMarkdown(fullReply);
+          container.scrollTop = container.scrollHeight;
+        }
+      });
+      fullReply = live.reply || fullReply;
       assistantBubble.classList.remove("streaming-cursor");
       assistantBubble.innerHTML = renderMarkdown(fullReply);
-      appendLocalMessage(threadId, "assistant", fullReply);
+      if (state.offline) appendLocalMessage(threadId, "assistant", fullReply);
       state.activeThread.messages.push({ role: "assistant", content: fullReply, createdAt: new Date().toISOString() });
       room.showBubble(fullReply, 6000);
       voice.speak(fullReply);
@@ -1033,6 +1066,10 @@ function bindUi() {
   $("#btnCloseFocus").addEventListener("click", closeAllOverlays);
   $("#drawerBackdrop").addEventListener("click", closeAllOverlays);
 
+  $("#btnOpenAiFromChat")?.addEventListener("click", () => {
+    document.querySelector('.nav-btn[data-tab="profile"]')?.click();
+  });
+  window.addEventListener("shadow:ai", () => loadStatus());
   $("#btnSettings").addEventListener("click", () => openModal("#settingsModal"));
   $("#statusPill").addEventListener("click", () => openModal("#settingsModal"));
   $("#btnCloseSettings").addEventListener("click", closeAllOverlays);
@@ -1123,14 +1160,13 @@ function bindUi() {
     e.preventDefault();
     const key = $("#byokKeyInput").value.trim();
     const model = $("#byokModelSelect").value;
+    const provider = model.startsWith("gpt-") ? "openai" : model.includes("/") ? (model.startsWith("openai/") || model.startsWith("qwen/") || model.startsWith("llama-") ? "groq" : "openrouter") : "gemini";
+    saveAiConfig({ provider, key, model });
     state.byokKey = key;
     state.byokModel = model;
-    if (key) localStorage.setItem(STORAGE_KEYS.byokKey, key);
-    else localStorage.removeItem(STORAGE_KEYS.byokKey);
-    localStorage.setItem(STORAGE_KEYS.byokModel, model);
     closeAllOverlays();
     await loadStatus();
-    showToast(key ? `OpenAI key saved locally (${model}).` : "Switched to Interactive Demo Mode.");
+    showToast(key ? `AI key saved locally (${model}).` : "AI key cleared.");
   });
 
   $("#btnClearByok").addEventListener("click", async () => {
@@ -1139,7 +1175,7 @@ function bindUi() {
     $("#byokKeyInput").value = "";
     closeAllOverlays();
     await loadStatus();
-    showToast("API key cleared. Running in Interactive Demo Mode.");
+    showToast("API key cleared. Add a free key in Profile → AI Engine.");
   });
 
   // SHADOW Pro Waitlist form

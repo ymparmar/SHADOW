@@ -1,6 +1,6 @@
 import { COINS, loadJson, saveJson } from "./core.js";
 
-const CACHE_KEY = "shadow_price_cache_v5";
+const CACHE_KEY = "shadow_price_cache_v6";
 const GECKO = {
   BTCUSDT: "bitcoin",
   ETHUSDT: "ethereum",
@@ -114,4 +114,25 @@ export async function fetchLivePrices() {
     if (cached?.coins) return { ...cached, source: `${cached.source || "cache"}-stale` };
     throw new Error("Live prices unavailable");
   }
+}
+
+export async function fetchKlines(symbol = "BTCUSDT", interval = "15m", limit = 48) {
+  const urls = [
+    `/api/crypto/klines?symbol=${encodeURIComponent(symbol)}&interval=${encodeURIComponent(interval)}&limit=${limit}`,
+    `https://data-api.binance.vision/api/v3/klines?symbol=${encodeURIComponent(symbol)}&interval=${encodeURIComponent(interval)}&limit=${limit}`,
+    `https://api.binance.com/api/v3/klines?symbol=${encodeURIComponent(symbol)}&interval=${encodeURIComponent(interval)}&limit=${limit}`
+  ];
+  for (const url of urls) {
+    try {
+      const rows = await fetchJson(url);
+      const candles = (Array.isArray(rows) ? rows : rows.candles || []).map((row) => {
+        if (Array.isArray(row)) {
+          return { t: Number(row[0]), o: Number(row[1]), h: Number(row[2]), l: Number(row[3]), c: Number(row[4]) };
+        }
+        return row;
+      }).filter((c) => Number.isFinite(c.c));
+      if (candles.length >= 8) return candles;
+    } catch { /* next */ }
+  }
+  throw new Error("Live chart unavailable");
 }

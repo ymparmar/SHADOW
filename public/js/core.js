@@ -48,14 +48,23 @@ export function playChime(kind = "alert") {
 }
 
 export async function ensureNotifyPermission() {
-  if (!("Notification" in window)) return false;
+  try {
+    if (window.AndroidBridge?.requestNotificationPermission) {
+      window.AndroidBridge.requestNotificationPermission();
+      if (window.AndroidBridge.hasNotificationPermission?.() === "true") return true;
+    }
+  } catch { /* ignore */ }
+  if (!("Notification" in window)) return Boolean(window.AndroidBridge);
   if (Notification.permission === "granted") return true;
-  if (Notification.permission === "denied") return false;
+  if (Notification.permission === "denied") return Boolean(window.AndroidBridge?.hasNotificationPermission?.() === "true");
   const result = await Notification.requestPermission();
   return result === "granted";
 }
 
 export function webNotify(title, body, tag) {
+  try {
+    window.AndroidBridge?.showAlertNotification?.(String(tag || "shadow"), String(title), String(body));
+  } catch { /* ignore */ }
   try {
     if ("Notification" in window && Notification.permission === "granted") {
       new Notification(title, { body, tag, silent: false });
@@ -69,6 +78,17 @@ export function stickyNative(id, title, body) {
 
 export function cancelNative(id) {
   try { window.AndroidBridge?.cancelStickyNotification?.(String(id)); } catch { /* ignore */ }
+  try { window.AndroidBridge?.cancelReminder?.(String(id)); } catch { /* ignore */ }
+}
+
+export function scheduleNativeReminder(id, title, body, intervalMinutes, frozen = false) {
+  try {
+    if (frozen && window.AndroidBridge?.scheduleFrozenReminder) {
+      window.AndroidBridge.scheduleFrozenReminder(String(id), String(title), String(body), String(intervalMinutes));
+      return;
+    }
+    window.AndroidBridge?.scheduleReminder?.(String(id), String(title), String(body), String(intervalMinutes));
+  } catch { /* ignore */ }
 }
 
 export function isStaticHost() {

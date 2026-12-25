@@ -1,13 +1,14 @@
-import { $, $$, haptic } from "./core.js";
+import { $, $$ } from "./core.js";
 import { initTrade, openTradeCount } from "./trade.js";
 import { frozenCount, initFreeze } from "./freeze.js";
 import { initMoney } from "./money.js";
 import { initProfile } from "./profile.js";
+import { initPulse } from "./pulse.js";
+import { initSheets } from "./sheets.js";
 
 export function switchTab(tab) {
   $$(".tab-panel").forEach((panel) => panel.classList.toggle("active", panel.dataset.tab === tab));
   $$(".nav-btn").forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === tab));
-  haptic(12);
   if (tab === "chat") {
     const room = $("#roomStage");
     if (room?.classList.contains("active-mobile")) {
@@ -41,10 +42,12 @@ export function initSuperApp() {
     switchTab("money");
   }, true);
 
+  initSheets();
   initTrade();
   initFreeze();
   initMoney();
   initProfile();
+  initPulse();
   updateBadges();
   window.addEventListener("shadow:badges", updateBadges);
 }

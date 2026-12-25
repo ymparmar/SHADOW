@@ -9,8 +9,8 @@ android {
         applicationId = "ai.shadow.companion"
         minSdk = 26
         targetSdk = 36
-        versionCode = 50
-        versionName = "5.0.0"
+        versionCode = 60
+        versionName = "6.0.0"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

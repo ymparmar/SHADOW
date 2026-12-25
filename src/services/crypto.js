@@ -152,4 +152,31 @@ export async function getCryptoPrices({ force = false } = {}) {
   return payload;
 }
 
+export async function getCryptoKlines({ symbol = "BTCUSDT", interval = "15m", limit = 48 } = {}) {
+  const safeSymbol = SYMBOLS.includes(symbol) ? symbol : "BTCUSDT";
+  const safeInterval = ["1m", "5m", "15m", "1h", "4h", "1d"].includes(interval) ? interval : "15m";
+  const safeLimit = Math.min(200, Math.max(8, Number(limit) || 48));
+  const urls = [
+    `https://data-api.binance.vision/api/v3/klines?symbol=${safeSymbol}&interval=${safeInterval}&limit=${safeLimit}`,
+    `https://api.binance.com/api/v3/klines?symbol=${safeSymbol}&interval=${safeInterval}&limit=${safeLimit}`
+  ];
+  let lastError = null;
+  for (const url of urls) {
+    try {
+      const rows = await fetchJson(url);
+      if (!Array.isArray(rows) || rows.length < 8) throw new Error("incomplete klines");
+      return rows.map((row) => ({
+        t: Number(row[0]),
+        o: Number(row[1]),
+        h: Number(row[2]),
+        l: Number(row[3]),
+        c: Number(row[4])
+      }));
+    } catch (err) {
+      lastError = err;
+    }
+  }
+  throw lastError || new Error("Kline fetch failed");
+}
+
 export { SYMBOLS };

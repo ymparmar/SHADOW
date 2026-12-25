@@ -3,7 +3,7 @@ import { COMPANION_MODES, config, MEMORY_CATEGORIES, resolveCompanionMode } from
 import { store } from "../store.js";
 import { generateReply, isAiConnected, sanitizeByokKey, sanitizeModelName, streamReply } from "../services/ai.js";
 import { createRateLimiter, isValidId } from "../middleware/security.js";
-import { getCryptoPrices } from "../services/crypto.js";
+import { getCryptoKlines, getCryptoPrices } from "../services/crypto.js";
 import {
   sanitizeTelegramChatId,
   sanitizeTelegramToken,
@@ -21,7 +21,7 @@ apiRouter.get("/health", (_req, res) => {
     ok: true,
     online: true,
     version: config.version,
-    service: "shadow-v5",
+    service: "shadow-v6",
     time: new Date().toISOString()
   });
 });
@@ -32,6 +32,19 @@ apiRouter.get("/crypto/prices", priceRateLimiter, async (_req, res, next) => {
     res.json(payload);
   } catch (err) {
     next(Object.assign(new Error("Live crypto prices are temporarily unavailable."), { status: 502, cause: err }));
+  }
+});
+
+apiRouter.get("/crypto/klines", priceRateLimiter, async (req, res, next) => {
+  try {
+    const payload = await getCryptoKlines({
+      symbol: String(req.query.symbol || "BTCUSDT"),
+      interval: String(req.query.interval || "15m"),
+      limit: Number(req.query.limit || 48)
+    });
+    res.json(payload);
+  } catch (err) {
+    next(Object.assign(new Error("Live chart candles are temporarily unavailable."), { status: 502, cause: err }));
   }
 });
 
@@ -56,8 +69,8 @@ apiRouter.get("/status", async (req, res) => {
   const hasByok = Boolean(sanitizeByokKey(req.get("x-openai-key") || ""));
   const byokModel = sanitizeModelName(req.get("x-openai-model") || "", config.defaultByokModel);
 
-  const mode = hasByok ? "BYOK_CONNECTED" : serverConnected ? "AI_CONNECTED" : "DEMO_MODE";
-  const model = hasByok ? byokModel : serverConnected ? config.openaiModel : "shadow-demo-v5";
+  const mode = hasByok ? "BYOK_CONNECTED" : serverConnected ? "AI_CONNECTED" : "NEEDS_KEY";
+  const model = hasByok ? byokModel : serverConnected ? config.openaiModel : "";
 
   res.json({
     online: true,
@@ -70,7 +83,7 @@ apiRouter.get("/status", async (req, res) => {
       ? "Live OpenAI chat active via your browser-stored API key (never saved on server)."
       : serverConnected
         ? "Live OpenAI chat is connected."
-        : "Running in Interactive Demo Mode. Add your own OpenAI key in Settings or set OPENAI_API_KEY on the server.",
+        : "Add a free Gemini, Groq, or OpenRouter key in Profile → AI Engine.",
     memoryCategories: MEMORY_CATEGORIES,
     personas: Object.values(COMPANION_MODES).map(({ id, name, shortName, tagline }) => ({
       id,
@@ -211,8 +224,9 @@ apiRouter.delete("/memory", async (_req, res) => {
 
 async function prepareChatInput(req) {
   const { threadId, message, messages, memory, persona, dailyGoals } = req.body || {};
-  const byokKey = sanitizeByokKey(req.get("x-openai-key") || "");
-  const requestedModel = req.get("x-openai-model") || "";
+  const byokKey = sanitizeByokKey(req.get("x-ai-key") || req.get("x-openai-key") || "");
+  const requestedModel = req.get("x-ai-model") || req.get("x-openai-model") || "";
+  const provider = String(req.get("x-ai-provider") || "").toLowerCase();
   const resolvedPersona = resolveCompanionMode(persona).id;
   const cleanGoals = Array.isArray(dailyGoals) ? dailyGoals.slice(0, 3) : [];
 
@@ -258,7 +272,8 @@ async function prepareChatInput(req) {
     persona: resolvedPersona,
     dailyGoals: cleanGoals,
     byokKey,
-    requestedModel
+    requestedModel,
+    provider
   };
 }
 
@@ -272,7 +287,8 @@ apiRouter.post("/chat", chatRateLimiter, async (req, res, next) => {
       persona,
       dailyGoals,
       byokKey,
-      requestedModel
+      requestedModel,
+      provider
     } = await prepareChatInput(req);
 
     const result = await generateReply({
@@ -282,7 +298,8 @@ apiRouter.post("/chat", chatRateLimiter, async (req, res, next) => {
       persona,
       dailyGoals,
       byokKey,
-      requestedModel
+      requestedModel,
+      provider
     });
 
     let savedMessage = null;
@@ -320,7 +337,8 @@ apiRouter.post("/chat/stream", chatRateLimiter, async (req, res) => {
     persona,
     dailyGoals,
     byokKey,
-    requestedModel
+    requestedModel,
+    provider
   } = prepared;
 
   res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
@@ -340,12 +358,12 @@ apiRouter.post("/chat/stream", chatRateLimiter, async (req, res) => {
   };
 
   let fullReply = "";
-  let mode = byokKey ? "BYOK_CONNECTED" : isAiConnected() ? "AI_CONNECTED" : "DEMO_MODE";
+  let mode = byokKey ? "BYOK_CONNECTED" : isAiConnected() ? "AI_CONNECTED" : "NEEDS_KEY";
   let model = byokKey
     ? sanitizeModelName(requestedModel, config.defaultByokModel)
     : isAiConnected()
       ? config.openaiModel
-      : "shadow-demo-v5";
+      : "";
 
   sendEvent("start", {
     threadId: thread ? thread.id : null,
@@ -364,6 +382,7 @@ apiRouter.post("/chat/stream", chatRateLimiter, async (req, res) => {
       dailyGoals,
       byokKey,
       requestedModel,
+      provider,
       signal: controller.signal
     })) {
       fullReply += chunk.delta;

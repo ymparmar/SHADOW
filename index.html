@@ -9,7 +9,7 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="public/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="public/apple-touch-icon.png">
-  <title>SHADOW v5.0 Extreme Super-App</title>
+  <title>SHADOW v6.0</title>
   <link rel="stylesheet" href="public/css/styles.css">
 </head>
 <body>
@@ -19,8 +19,8 @@
         <button class="icon-btn" id="btnToggleThreads" title="Conversations" aria-label="Toggle conversations">☰</button>
         <img class="brand-mark" src="public/icons/icon-192.png" alt="SHADOW">
         <div>
-          <div class="brand">SHADOW <span class="ver">v5.0</span></div>
-          <div class="brand-sub" id="brandSub">EXTREME SUPER-APP</div>
+          <div class="brand">SHADOW <span class="ver">v6.0</span></div>
+          <div class="brand-sub" id="brandSub">COMMAND SUPER-APP</div>
         </div>
       </div>
       <div class="topbar-right">
@@ -30,7 +30,7 @@
         </button>
         <button class="icon-btn" id="btnMemoryDrawer" title="Memory" aria-label="Open Memory">✦</button>
         <button class="icon-btn settings-btn" id="btnSettings" title="Settings" aria-label="Settings">⚙</button>
-        <button class="pill-btn pro-btn" id="btnPro">Pro</button>
+        <button class="pill-btn pro-btn" id="btnPro" hidden>Pro</button>
         <button class="pill-btn focus-btn" id="btnFocusDrawer" hidden>
           <span id="focusBtnLabel">Focus</span>
           <span class="badge" id="focusCountBadge">0/3</span>
@@ -51,6 +51,25 @@
         <button class="pill-btn" id="btnTts" hidden aria-pressed="false"><span id="ttsLabel">Voice: Off</span></button>
       </div>
     </header>
+
+    <section class="pulse-strip" id="pulseStrip" aria-label="Hourly pulse">
+      <button type="button" class="pulse-cell" data-jump="trade">
+        <small>PnL</small>
+        <strong id="pulsePnl">—</strong>
+      </button>
+      <button type="button" class="pulse-cell" data-jump="money">
+        <small>TODAY ₹</small>
+        <strong id="pulseCash">₹0</strong>
+      </button>
+      <button type="button" class="pulse-cell" data-jump="freeze">
+        <small>FROZEN</small>
+        <strong id="pulseFreeze">0</strong>
+      </button>
+      <button type="button" class="pulse-cell" data-jump="money">
+        <small>STREAK</small>
+        <strong id="pulseStreak">0d</strong>
+      </button>
+    </section>
 
     <div class="freeze-banner" id="freezeBanner" aria-live="polite"></div>
 
@@ -124,6 +143,11 @@
               <button type="button" class="persona-pill" data-persona="creative">Creative</button>
               <button type="button" class="persona-pill" data-persona="strategist">Strategist</button>
             </div>
+            <div class="ai-needed" id="aiNeededBanner" hidden>
+              <strong>Live AI needs a free key.</strong>
+              <p>Open Profile → AI Engine, paste a Gemini, Groq, or OpenRouter key, then tap Test Connection.</p>
+              <button type="button" class="primary-btn small" id="btnOpenAiFromChat">Set up free AI</button>
+            </div>
             <div class="messages" id="messagesList" role="log"></div>
             <div class="starter-prompts" id="starterPrompts" hidden></div>
             <form class="composer" id="chatForm">
@@ -132,217 +156,156 @@
               <button type="button" class="stop-btn" id="btnStop" hidden>Stop</button>
               <button type="submit" class="send-btn" id="btnSend">Send</button>
             </form>
-            <div class="disclaimer">SHADOW is an AI companion, not a human. Voice, markdown, and 4 modes stay on this device unless a backend is connected.</div>
+            <div class="disclaimer">SHADOW is an AI companion, not a human. Replies come from the live provider you connect.</div>
           </section>
         </main>
       </section>
 
       <section class="tab-panel" id="tab-trade" data-tab="trade">
-        <div class="card">
-          <div class="row" style="justify-content:space-between">
-            <div>
-              <div class="kicker">LIVE MARKET</div>
-              <h2>Independent Crypto Desk</h2>
-            </div>
-            <div class="row">
-              <button class="chip active" id="btnUsd">$ USDT</button>
-              <button class="chip" id="btnInr">₹ INR</button>
-            </div>
+        <div class="page-head">
+          <div>
+            <div class="kicker">LIVE MARKET</div>
+            <h2>Crypto Desk</h2>
           </div>
-          <p class="muted" id="marketMeta">Fetching live prices…</p>
-          <div id="coinList"></div>
+          <div class="row">
+            <button class="chip active" id="btnUsd">$ USDT</button>
+            <button class="chip" id="btnInr">₹ INR</button>
+          </div>
+        </div>
+        <p class="muted page-meta" id="marketMeta">Fetching live prices…</p>
+        <div class="coin-strip" id="coinList"></div>
+        <div class="chart-card">
+          <div class="row" style="justify-content:space-between">
+            <strong id="chartTitle">BTCUSDT · 15m</strong>
+            <span class="muted" id="chartMeta">Loading real klines…</span>
+          </div>
+          <canvas id="priceChart" width="640" height="220" aria-label="Live price chart"></canvas>
         </div>
 
-        <div class="card">
+        <div class="card quiet-card">
           <div class="row" style="justify-content:space-between">
             <div>
-              <div class="kicker">PAPER ENGINE · REAL API READY</div>
-              <h2>Auto-Trade</h2>
+              <div class="mode-pill" id="tradeModePill">LIVE PAPER MODE</div>
+              <h2>Auto-Trade Bot</h2>
             </div>
-            <button class="switch" id="autoTradeToggle" aria-pressed="false"><i></i></button>
+            <button class="switch" id="autoTradeToggle" aria-pressed="false" aria-label="Toggle auto-trade"><i></i></button>
           </div>
-          <div class="grid-3" id="pnlStats"></div>
-          <div class="grid-2" style="margin-top:10px">
-            <div>
-              <label class="field" for="tradePair">Pair</label>
-              <select id="tradePair"></select>
-            </div>
-            <div>
-              <label class="field" for="tradeStrategy">Strategy</label>
-              <select id="tradeStrategy">
-                <option value="momentum">Momentum Breakout</option>
-                <option value="dip">Dip Buyer</option>
-                <option value="grid">Grid Scalp</option>
-              </select>
-            </div>
-            <div>
-              <label class="field" for="tradeSize">Order size (USDT)</label>
-              <input id="tradeSize" type="number" min="10" step="10" value="100">
-            </div>
-            <div>
-              <label class="field" for="tradeTp">Take-profit %</label>
-              <input id="tradeTp" type="number" min="0.1" step="0.1" value="1.2">
-            </div>
-            <div>
-              <label class="field" for="tradeSl">Stop-loss %</label>
-              <input id="tradeSl" type="number" min="0.1" step="0.1" value="0.8">
-            </div>
-            <div>
-              <label class="field" for="dailyMaxLoss">Daily max loss</label>
-              <input id="dailyMaxLoss" type="number" min="1" step="1" value="50">
-            </div>
-            <div>
-              <label class="field" for="dailyTarget">Daily PnL target</label>
-              <input id="dailyTarget" type="number" min="1" step="1" value="40">
-            </div>
+          <p class="muted" id="tradeModeNote">Real market prices. Paper fills only. TP, SL, trailing stop, and daily guards execute automatically.</p>
+          <div class="stat-row" id="pnlStats"></div>
+          <div class="action-row">
+            <button class="buy" id="btnQuickBuy">Buy</button>
+            <button class="sell" id="btnQuickSell">Sell</button>
+            <button class="ghost-btn" id="btnClosePos">Close</button>
           </div>
-          <div class="grid-3" style="margin-top:10px">
-            <button class="buy" id="btnQuickBuy">Quick Buy</button>
-            <button class="sell" id="btnQuickSell">Quick Sell</button>
-            <button class="ghost-btn" id="btnClosePos">Close Position</button>
+          <div class="action-row">
+            <button class="ghost-btn" id="btnOpenStrategy">Strategy</button>
+            <button class="ghost-btn" id="btnOpenAlerts">Price Alert</button>
+            <button class="primary-btn" id="btnPayAlert">Fund / Pay</button>
           </div>
         </div>
 
-        <div class="card">
+        <div class="card quiet-card">
           <div class="kicker">OPEN POSITIONS</div>
           <div id="openPositions"></div>
         </div>
-        <div class="card">
-          <div class="kicker">TRADE HISTORY</div>
+        <div class="card quiet-card">
+          <div class="kicker">HISTORY</div>
           <div id="tradeHistory"></div>
         </div>
-        <div class="card">
-          <div class="kicker">PRICE ALERTS</div>
-          <div class="grid-2">
-            <select id="alertCoin"></select>
-            <select id="alertDir">
-              <option value="above">Above</option>
-              <option value="below">Below</option>
-            </select>
+        <div class="card quiet-card">
+          <div class="row" style="justify-content:space-between">
+            <div class="kicker">ARMED ALERTS</div>
+            <button class="ghost-btn small" id="btnOpenAlertsSecondary">New Alert</button>
           </div>
-          <label class="field" for="alertPrice">Target price (USDT)</label>
-          <input id="alertPrice" type="number" step="any" placeholder="e.g. 70000">
-          <div class="row" style="margin-top:10px">
-            <button class="primary-btn" id="btnAddAlert">Set Alert</button>
-            <button class="ghost-btn" id="btnPayAlert">Request Payment / Add Funds</button>
-          </div>
-          <div id="alertList" style="margin-top:10px"></div>
+          <div id="alertList"></div>
         </div>
       </section>
 
       <section class="tab-panel" id="tab-freeze" data-tab="freeze">
-        <div class="card">
-          <div class="kicker">ANTI-FORGET</div>
-          <h2>Freeze Reminders</h2>
-          <p class="muted">Frozen items stay pinned on every tab and in the Android notification shade until Done.</p>
-          <label class="field" for="freezeTitle">Title</label>
-          <input id="freezeTitle" maxlength="80" placeholder="Call the client">
-          <label class="field" for="freezeNote">Note</label>
-          <textarea id="freezeNote" maxlength="240" placeholder="What must not slip?"></textarea>
-          <div class="grid-2">
-            <div>
-              <label class="field" for="freezeInterval">Repeat</label>
-              <select id="freezeInterval">
-                <option value="5">Every 5m</option>
-                <option value="15" selected>Every 15m</option>
-                <option value="30">Every 30m</option>
-                <option value="60">Every 1h</option>
-              </select>
-            </div>
-            <label class="toggle" style="margin-top:28px"><input type="checkbox" id="freezeLock" checked> Freeze (lock on top)</label>
+        <div class="page-head">
+          <div>
+            <div class="kicker">ANTI-FORGET</div>
+            <h2>Freeze</h2>
           </div>
-          <div class="row" style="margin-top:10px">
-            <button class="primary-btn" id="btnAddFreeze">Add Reminder</button>
-            <button class="ghost-btn" id="btnTestFreeze">Test Freeze Alert</button>
-            <button class="ghost-btn" id="btnNotifyPerm">Enable Notifications</button>
-          </div>
+          <button class="primary-btn" id="btnOpenFreezeSheet">New Reminder</button>
         </div>
-        <div class="card">
-          <div class="kicker">QUICK CAPTURE</div>
-          <h3>Voice-to-note</h3>
-          <textarea id="quickCapture" placeholder="Fleeting idea or task…"></textarea>
-          <div class="row" style="margin-top:8px">
-            <button class="ghost-btn" id="btnCaptureMic">🎙 Capture</button>
-            <button class="primary-btn" id="btnSaveCapture">Save to Freeze</button>
-          </div>
+        <p class="muted page-meta">Pinned items stay on every tab and fire as real Android notifications until Done.</p>
+        <div class="action-row">
+          <button class="ghost-btn" id="btnTestFreeze">Test Alert</button>
+          <button class="ghost-btn" id="btnNotifyPerm">Enable Notifications</button>
         </div>
-        <div class="card">
-          <div class="kicker">ACTIVE LIST</div>
+        <div class="card quiet-card">
+          <div class="kicker">ACTIVE</div>
           <div id="freezeList"></div>
         </div>
-        <div class="card">
+        <div class="card quiet-card">
+          <div class="row" style="justify-content:space-between">
+            <div class="kicker">QUICK CAPTURE</div>
+            <button class="ghost-btn small" id="btnCaptureMic">🎙</button>
+          </div>
+          <textarea id="quickCapture" placeholder="Fleeting idea or task…"></textarea>
+          <button class="primary-btn full-width" id="btnSaveCapture" style="margin-top:10px">Save to Freeze</button>
+        </div>
+        <div class="card quiet-card">
           <div class="kicker">QUICK NOTES</div>
           <div id="quickNotes"></div>
         </div>
       </section>
 
       <section class="tab-panel" id="tab-money" data-tab="money">
-        <div class="card">
-          <div class="kicker">₹ INR CASHFLOW</div>
-          <h2>Today’s Money</h2>
-          <div class="grid-3" id="moneyStats"></div>
-          <div class="grid-2" style="margin-top:10px">
-            <input id="cashAmount" type="number" min="1" step="1" placeholder="Amount ₹">
-            <select id="cashType">
-              <option value="income">Income</option>
-              <option value="expense">Expense</option>
-            </select>
+        <div class="page-head">
+          <div>
+            <div class="kicker">HOURLY COMMAND</div>
+            <h2>Pulse</h2>
           </div>
-          <label class="field" for="cashCategory">Category</label>
-          <input id="cashCategory" placeholder="Sales, Food, Fuel, UPI…">
-          <button class="primary-btn full-width" id="btnAddCash" style="margin-top:10px">Add Entry</button>
-          <div id="cashList" style="margin-top:10px"></div>
+        </div>
+        <div class="stat-row" id="moneyStats"></div>
+        <div class="action-row">
+          <button class="primary-btn" id="btnIncomeSheet">+ Income</button>
+          <button class="ghost-btn" id="btnExpenseSheet">− Expense</button>
+        </div>
+        <div class="card quiet-card">
+          <div class="kicker">TODAY</div>
+          <div id="cashList"></div>
         </div>
 
-        <div class="card">
-          <div class="kicker">COLLECT IN SECONDS</div>
-          <h3>UPI / WhatsApp Request</h3>
-          <label class="field" for="upiId">Your UPI ID</label>
-          <input id="upiId" placeholder="name@upi">
-          <div class="grid-2">
+        <div class="card quiet-card">
+          <div class="row" style="justify-content:space-between">
             <div>
-              <label class="field" for="upiAmount">Amount ₹</label>
-              <input id="upiAmount" type="number" min="1" step="1">
+              <div class="kicker">COLLECT</div>
+              <h3>UPI / WhatsApp</h3>
             </div>
-            <div>
-              <label class="field" for="upiNote">Note</label>
-              <input id="upiNote" placeholder="Invoice / order">
-            </div>
+            <button class="primary-btn small" id="btnOpenUpiSheet">Request</button>
           </div>
-          <div class="row" style="margin-top:10px">
-            <button class="primary-btn" id="btnMakeUpi">Generate Link</button>
-            <button class="ghost-btn" id="btnShareUpi">WhatsApp Share</button>
-          </div>
+          <p class="muted" id="upiSavedHint">Save your UPI ID once, then collect in seconds.</p>
           <div class="upi-box" id="upiLinkBox" hidden></div>
         </div>
 
-        <div class="card timer-card">
+        <div class="card timer-card quiet-card">
           <div class="row" style="justify-content:space-between">
-            <div class="kicker">POMODORO FOCUS TIMER</div>
+            <div class="kicker">FOCUS TIMER</div>
             <span class="chip" id="timerStatusPill">Ready</span>
           </div>
-          <div class="timer-display" id="timerDisplay" style="font-size:42px;font-family:Syne,sans-serif;margin:8px 0">25:00</div>
+          <div class="timer-display" id="timerDisplay">25:00</div>
           <div class="row">
             <button type="button" class="preset-chip active" data-mins="25">25m</button>
             <button type="button" class="preset-chip" data-mins="50">50m</button>
             <input type="number" id="customTimerMins" min="1" max="120" placeholder="Custom" style="width:90px">
             <button type="button" class="ghost-btn small" id="btnApplyCustomMins">Set</button>
           </div>
-          <div class="row" style="margin-top:10px">
+          <div class="action-row">
             <button type="button" class="primary-btn small" id="btnTimerToggle">Start Focus</button>
             <button type="button" class="ghost-btn small" id="btnTimerReset">Reset</button>
             <button type="button" class="ghost-btn small" id="btnSoundMoney">Soundscape</button>
           </div>
         </div>
 
-        <div class="card">
+        <div class="card quiet-card">
           <div class="row" style="justify-content:space-between">
-            <div class="kicker">TODAY'S TOP 3 PRIORITIES</div>
+            <div class="kicker">TODAY'S TOP 3</div>
             <span id="goalsProgressText">0 / 3 done</span>
           </div>
-          <div style="height:6px;background:#151a2b;border-radius:99px;overflow:hidden;margin:8px 0">
-            <div id="goalsProgressFill" style="height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--violet))"></div>
-          </div>
+          <div class="progress-track"><div id="goalsProgressFill"></div></div>
           <form class="row" id="goalForm">
             <input type="text" id="goalInput" maxlength="160" placeholder="Add a priority (max 3)…" style="flex:1">
             <button type="submit" class="primary-btn small" id="btnAddGoal">Add</button>
@@ -352,32 +315,44 @@
           <button type="button" class="ghost-btn small danger-text" id="btnResetGoals">Reset</button>
         </div>
 
-        <div class="card">
-          <div class="kicker">3-HABIT STREAKS</div>
+        <div class="card quiet-card">
+          <div class="kicker">HABIT STREAKS</div>
           <div id="habitList"></div>
         </div>
       </section>
 
       <section class="tab-panel" id="tab-profile" data-tab="profile">
-        <div class="card">
-          <div class="kicker">EXCHANGE · PAPER / LIVE READY</div>
-          <h2>Trading API</h2>
-          <p class="muted">Keys stay in this browser. Live order routing is armed only after you paste exchange credentials.</p>
-          <label class="field" for="exName">Exchange</label>
-          <select id="exName">
-            <option value="binance">Binance</option>
-            <option value="bybit">Bybit</option>
-            <option value="coinbase">Coinbase</option>
-          </select>
-          <label class="field" for="exKey">API Key</label>
-          <input id="exKey" autocomplete="off">
-          <label class="field" for="exSecret">API Secret</label>
-          <input id="exSecret" type="password" autocomplete="off">
-          <label class="toggle" style="margin-top:8px"><input type="checkbox" id="exLive"> Arm live API mode (paper stays default)</label>
-          <button class="primary-btn" id="btnSaveExchange" style="margin-top:10px">Save Exchange Settings</button>
+        <div class="page-head">
+          <div>
+            <div class="kicker">YOU</div>
+            <h2>Profile</h2>
+          </div>
         </div>
 
-        <div class="card">
+        <div class="card quiet-card">
+          <div class="kicker">AI ENGINE</div>
+          <h3>Free live chat</h3>
+          <p class="muted">Keys stay on this device. Test Connection calls the real provider and shows live latency.</p>
+          <label class="field" for="aiProvider">Provider</label>
+          <select id="aiProvider">
+            <option value="gemini">Google Gemini · Free tier</option>
+            <option value="groq">Groq · Free tier, ultra-fast</option>
+            <option value="openrouter">OpenRouter · Free models</option>
+            <option value="openai">OpenAI · Optional BYOK</option>
+          </select>
+          <label class="field" for="aiKey">API Key</label>
+          <input id="aiKey" type="password" autocomplete="off" placeholder="Paste your free key">
+          <label class="field" for="aiModel">Model</label>
+          <select id="aiModel"></select>
+          <p class="muted" id="aiKeyHelp">Gemini: aistudio.google.com/apikey · Groq: console.groq.com/keys · OpenRouter: openrouter.ai/keys</p>
+          <div class="action-row">
+            <button class="primary-btn" id="btnSaveAi">Save Engine</button>
+            <button class="ghost-btn" id="btnTestAi">Test Connection</button>
+          </div>
+          <p class="muted" id="aiTestResult">No test run yet.</p>
+        </div>
+
+        <div class="card quiet-card">
           <div class="kicker">ALERTS</div>
           <h3>Telegram & WhatsApp</h3>
           <label class="field" for="tgToken">Telegram Bot Token</label>
@@ -386,35 +361,45 @@
           <input id="tgChat" placeholder="123456789">
           <label class="field" for="waNumber">WhatsApp number with country code</label>
           <input id="waNumber" inputmode="numeric" placeholder="91XXXXXXXXXX">
-          <div class="row" style="margin-top:10px">
-            <button class="primary-btn" id="btnSaveAlerts">Save Alert Config</button>
-            <button class="ghost-btn" id="btnTestTelegram">Send Test Alert</button>
-            <button class="ghost-btn" id="btnTestWhatsApp">WhatsApp Test</button>
+          <div class="action-row">
+            <button class="primary-btn" id="btnSaveAlerts">Save Alerts</button>
+            <button class="ghost-btn" id="btnTestTelegram">Test Telegram</button>
+            <button class="ghost-btn" id="btnTestWhatsApp">Test WhatsApp</button>
           </div>
         </div>
 
-        <div class="card">
-          <div class="kicker">OPENAI BYOK</div>
-          <h3>Bring your own key</h3>
-          <p class="muted">Stored only in localStorage. Never saved on the SHADOW server.</p>
-          <button class="ghost-btn" id="btnOpenByok">Open AI Key Settings</button>
+        <div class="card quiet-card">
+          <div class="kicker">EXCHANGE</div>
+          <h3>Trade-only API</h3>
+          <p class="muted">Paper mode stays default. Saving keys arms EXCHANGE API READY. Live orders are never faked.</p>
+          <button class="ghost-btn" id="btnOpenExchangeSheet">Configure Exchange Keys</button>
         </div>
 
-        <div class="card">
-          <div class="kicker">LOOKS & PRO</div>
+        <div class="card quiet-card">
+          <div class="kicker">LOOKS</div>
           <label class="field" for="themePick">App Theme</label>
           <select id="themePick">
             <option value="midnight">Obsidian Neon</option>
             <option value="violet">Violet Night</option>
             <option value="gold">Gold Luxe</option>
           </select>
-          <div class="row" style="margin-top:10px">
+          <div class="action-row">
             <button class="ghost-btn" id="btnVoiceProfile">Toggle Spoken Replies</button>
-            <button class="ghost-btn" id="btnProProfile">SHADOW Pro</button>
           </div>
         </div>
 
-        <div class="card">
+        <div class="card quiet-card">
+          <div class="kicker">YOUR SETUP</div>
+          <ol class="setup-list">
+            <li>Install the latest SHADOW APK, then allow notifications and exact alarms.</li>
+            <li>Create a free Gemini key at aistudio.google.com/apikey and paste it in AI Engine.</li>
+            <li>Optional: Groq key from console.groq.com or OpenRouter key from openrouter.ai/keys.</li>
+            <li>Optional: Telegram bot token + chat ID for trade and payment pings.</li>
+            <li>Save your UPI ID in Pulse to generate real payment links.</li>
+          </ol>
+        </div>
+
+        <div class="card quiet-card">
           <div class="kicker">ANDROID PHONE CONTROLS</div>
           <p class="muted" id="deviceStatus">Available inside the SHADOW Android app.</p>
           <div class="phone-grid">
@@ -431,11 +416,11 @@
     </div>
 
     <nav class="bottom-nav" aria-label="Primary">
-      <button class="nav-btn active" data-tab="chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/></svg>Chat</button>
-      <button class="nav-btn" data-tab="trade"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5M4 19h16"/><path d="M7 14l4-4 3 3 5-7"/></svg>Trade<span class="nav-badge" id="badgeTrade">0</span></button>
-      <button class="nav-btn" data-tab="freeze"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M5 8l14 8M19 8L5 16"/></svg>Freeze<span class="nav-badge" id="badgeFreeze">0</span></button>
-      <button class="nav-btn" data-tab="money"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M9 10h4a2 2 0 1 1 0 4H9"/></svg>Money</button>
-      <button class="nav-btn" data-tab="profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3"/><path d="M5 19a7 7 0 0 1 14 0"/></svg>Profile</button>
+      <button class="nav-btn tab-btn active" data-tab="chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/></svg>Chat</button>
+      <button class="nav-btn tab-btn" data-tab="trade"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5M4 19h16"/><path d="M7 14l4-4 3 3 5-7"/></svg>Trade<span class="nav-badge" id="badgeTrade">0</span></button>
+      <button class="nav-btn tab-btn" data-tab="freeze"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M5 8l14 8M19 8L5 16"/></svg>Freeze<span class="nav-badge" id="badgeFreeze">0</span></button>
+      <button class="nav-btn tab-btn" data-tab="money"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M9 10h4a2 2 0 1 1 0 4H9"/></svg>Pulse</button>
+      <button class="nav-btn tab-btn" data-tab="profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3"/><path d="M5 19a7 7 0 0 1 14 0"/></svg>Profile</button>
     </nav>
 
     <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
@@ -473,26 +458,169 @@
       <button class="icon-btn" id="btnCloseFocus">✕</button>
     </aside>
 
+    <div class="sheet-backdrop" id="sheetBackdrop" hidden></div>
+
+    <section class="bottom-sheet" id="strategySheet" hidden>
+      <div class="sheet-handle"></div>
+      <div class="row" style="justify-content:space-between">
+        <h2>Auto-Trade Strategy</h2>
+        <button class="icon-btn" data-close-sheet>✕</button>
+      </div>
+      <label class="field" for="tradePair">Pair</label>
+      <select id="tradePair"></select>
+      <label class="field" for="tradeStrategy">Strategy</label>
+      <select id="tradeStrategy">
+        <option value="momentum">Momentum Breakout</option>
+        <option value="dip">Dip Buyer</option>
+        <option value="grid">Grid Scalp</option>
+      </select>
+      <div class="grid-2">
+        <div>
+          <label class="field" for="tradeSize">Order size (USDT)</label>
+          <input id="tradeSize" type="number" min="10" step="10" value="100">
+        </div>
+        <div>
+          <label class="field" for="tradeTrail">Trailing stop %</label>
+          <input id="tradeTrail" type="number" min="0.1" step="0.1" value="0.6">
+        </div>
+        <div>
+          <label class="field" for="tradeTp">Take-profit %</label>
+          <input id="tradeTp" type="number" min="0.1" step="0.1" value="1.2">
+        </div>
+        <div>
+          <label class="field" for="tradeSl">Stop-loss %</label>
+          <input id="tradeSl" type="number" min="0.1" step="0.1" value="0.8">
+        </div>
+        <div>
+          <label class="field" for="dailyMaxLoss">Daily max loss</label>
+          <input id="dailyMaxLoss" type="number" min="1" step="1" value="50">
+        </div>
+        <div>
+          <label class="field" for="dailyTarget">Daily PnL target</label>
+          <input id="dailyTarget" type="number" min="1" step="1" value="40">
+        </div>
+      </div>
+      <button class="primary-btn full-width" id="btnSaveStrategy" style="margin-top:14px">Save Strategy</button>
+    </section>
+
+    <section class="bottom-sheet" id="alertSheet" hidden>
+      <div class="sheet-handle"></div>
+      <div class="row" style="justify-content:space-between">
+        <h2>Price Alert</h2>
+        <button class="icon-btn" data-close-sheet>✕</button>
+      </div>
+      <div class="grid-2">
+        <select id="alertCoin"></select>
+        <select id="alertDir">
+          <option value="above">Above</option>
+          <option value="below">Below</option>
+        </select>
+      </div>
+      <label class="field" for="alertPrice">Target price (USDT)</label>
+      <input id="alertPrice" type="number" step="any" placeholder="e.g. 70000">
+      <button class="primary-btn full-width" id="btnAddAlert" style="margin-top:14px">Arm Alert</button>
+    </section>
+
+    <section class="bottom-sheet" id="freezeSheet" hidden>
+      <div class="sheet-handle"></div>
+      <div class="row" style="justify-content:space-between">
+        <h2>New Reminder</h2>
+        <button class="icon-btn" data-close-sheet>✕</button>
+      </div>
+      <label class="field" for="freezeTitle">Title</label>
+      <input id="freezeTitle" maxlength="80" placeholder="Call the client">
+      <label class="field" for="freezeNote">Note</label>
+      <textarea id="freezeNote" maxlength="240" placeholder="What must not slip?"></textarea>
+      <label class="field" for="freezeInterval">Repeat</label>
+      <select id="freezeInterval">
+        <option value="5">Every 5m</option>
+        <option value="15" selected>Every 15m</option>
+        <option value="30">Every 30m</option>
+        <option value="60">Every 1h</option>
+      </select>
+      <label class="toggle" style="margin-top:12px"><input type="checkbox" id="freezeLock" checked> Freeze (lock on top)</label>
+      <button class="primary-btn full-width" id="btnAddFreeze" style="margin-top:14px">Save Reminder</button>
+    </section>
+
+    <section class="bottom-sheet" id="cashSheet" hidden>
+      <div class="sheet-handle"></div>
+      <div class="row" style="justify-content:space-between">
+        <h2 id="cashSheetTitle">Add cashflow</h2>
+        <button class="icon-btn" data-close-sheet>✕</button>
+      </div>
+      <input type="hidden" id="cashType" value="income">
+      <label class="field" for="cashAmount">Amount ₹</label>
+      <input id="cashAmount" type="number" min="1" step="1" placeholder="Amount ₹">
+      <label class="field" for="cashCategory">Category</label>
+      <input id="cashCategory" placeholder="Sales, Food, Fuel, UPI…">
+      <button class="primary-btn full-width" id="btnAddCash" style="margin-top:14px">Save Entry</button>
+    </section>
+
+    <section class="bottom-sheet" id="upiSheet" hidden>
+      <div class="sheet-handle"></div>
+      <div class="row" style="justify-content:space-between">
+        <h2>UPI Request</h2>
+        <button class="icon-btn" data-close-sheet>✕</button>
+      </div>
+      <label class="field" for="upiId">Your UPI ID</label>
+      <input id="upiId" placeholder="name@upi">
+      <div class="grid-2">
+        <div>
+          <label class="field" for="upiAmount">Amount ₹</label>
+          <input id="upiAmount" type="number" min="1" step="1">
+        </div>
+        <div>
+          <label class="field" for="upiNote">Note</label>
+          <input id="upiNote" placeholder="Invoice / order">
+        </div>
+      </div>
+      <div class="action-row">
+        <button class="primary-btn" id="btnMakeUpi">Generate Link</button>
+        <button class="ghost-btn" id="btnShareUpi">WhatsApp Share</button>
+      </div>
+    </section>
+
+    <section class="bottom-sheet" id="exchangeSheet" hidden>
+      <div class="sheet-handle"></div>
+      <div class="row" style="justify-content:space-between">
+        <h2>Exchange API</h2>
+        <button class="icon-btn" data-close-sheet>✕</button>
+      </div>
+      <p class="muted">Trade-only keys stay in this browser. Paper engine keeps running on live prices.</p>
+      <label class="field" for="exName">Exchange</label>
+      <select id="exName">
+        <option value="binance">Binance</option>
+        <option value="coindcx">CoinDCX</option>
+        <option value="bybit">Bybit</option>
+      </select>
+      <label class="field" for="exKey">API Key</label>
+      <input id="exKey" autocomplete="off">
+      <label class="field" for="exSecret">API Secret</label>
+      <input id="exSecret" type="password" autocomplete="off">
+      <label class="toggle" style="margin-top:8px"><input type="checkbox" id="exLive"> Mark EXCHANGE API READY</label>
+      <button class="primary-btn full-width" id="btnSaveExchange" style="margin-top:14px">Save Exchange Settings</button>
+    </section>
+
     <div class="modal-backdrop" id="modalBackdrop" hidden></div>
     <section class="modal-card" id="settingsModal" hidden>
       <div class="row" style="justify-content:space-between">
-        <h2 id="settingsModalTitle">Settings & AI Key</h2>
+        <h2 id="settingsModalTitle">AI Engine</h2>
         <button class="icon-btn" id="btnCloseSettings">✕</button>
       </div>
-      <p class="muted">Your OpenAI key stays in this browser only.</p>
+      <p class="muted">Same keys as Profile → AI Engine. Stored only in this browser.</p>
       <div class="mobile-room-tools" id="mobileRoomTools"><div class="mobile-room-tools-row" id="mobileRoomToolsRow"></div></div>
       <form id="byokForm">
-        <label class="field-label" for="byokKeyInput">OpenAI API Key</label>
+        <label class="field-label" for="byokKeyInput">API Key</label>
         <div class="row">
-          <input type="password" id="byokKeyInput" placeholder="sk-…" autocomplete="off" style="flex:1">
+          <input type="password" id="byokKeyInput" placeholder="Paste key" autocomplete="off" style="flex:1">
           <button type="button" class="ghost-btn small" id="btnToggleKeyVis">Show</button>
         </div>
         <label class="field-label" for="byokModelSelect">Preferred Model</label>
         <select id="byokModelSelect">
+          <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+          <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+          <option value="openai/gpt-oss-120b">openai/gpt-oss-120b</option>
           <option value="gpt-4o-mini">gpt-4o-mini</option>
-          <option value="gpt-4o">gpt-4o</option>
-          <option value="gpt-4.1-mini">gpt-4.1-mini</option>
-          <option value="gpt-5">gpt-5</option>
         </select>
         <div class="row" style="margin-top:10px">
           <button type="button" class="ghost-btn small danger-text" id="btnClearByok">Clear Key</button>
@@ -503,13 +631,13 @@
 
     <section class="modal-card" id="proModal" hidden>
       <div class="row" style="justify-content:space-between">
-        <h2 id="proModalTitle">SHADOW Pro</h2>
+        <h2 id="proModalTitle">SHADOW</h2>
         <button class="icon-btn" id="btnClosePro">✕</button>
       </div>
-      <p class="muted">Free forever with Demo + BYOK. Pro waitlist is optional.</p>
-      <form id="waitlistForm">
-        <input type="email" id="waitlistEmail" placeholder="you@domain.com" required>
-        <button type="submit" class="primary-btn small" id="btnJoinWaitlist">Reserve Early Access</button>
+      <p class="muted">SHADOW is free with your own AI key.</p>
+      <form id="waitlistForm" hidden>
+        <input type="email" id="waitlistEmail" placeholder="you@domain.com">
+        <button type="submit" class="primary-btn small" id="btnJoinWaitlist">Reserve</button>
         <p class="muted" id="waitlistFeedback" hidden></p>
       </form>
     </section>
