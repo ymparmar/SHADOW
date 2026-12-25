@@ -72,7 +72,7 @@ const isDirectRun =
 if (!process.env.VERCEL && isDirectRun) {
   const server = app.listen(config.port, () => {
     const mode = config.openaiApiKey ? `AI_CONNECTED (${config.openaiModel})` : "DEMO_MODE";
-    console.log(`SHADOW v${config.version} running on http://localhost:${config.port} [${mode}]`);
+    console.log(`SHADOW v${config.version} Extreme running on http://localhost:${config.port} [${mode}]`);
   });
 
   function shutdown() {

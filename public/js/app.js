@@ -2,6 +2,23 @@ import { renderMarkdown, escapeHtml } from "./markdown.js";
 import { AmbientSoundscape } from "./audio.js";
 import { VoiceController } from "./voice.js";
 import { VirtualRoom } from "./room.js";
+import { isStaticHost } from "./core.js";
+import { streamDemoReply } from "./demo-chat.js";
+import {
+  appendLocalMessage,
+  clearLocalMemories,
+  clearLocalThreads,
+  createLocalMemory,
+  createLocalThread,
+  deleteLocalMemory,
+  deleteLocalThread,
+  getLocalThread,
+  listLocalMemories,
+  listLocalThreads,
+  renameLocalThread,
+  updateLocalMemory
+} from "./local-store.js";
+import { initSuperApp } from "./superapp.js";
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -82,6 +99,7 @@ const state = {
 };
 
 if (!PERSONA_META[state.persona]) state.persona = "calm";
+state.offline = isStaticHost();
 
 /* ---------- Services ---------- */
 
@@ -189,6 +207,9 @@ function getByokHeaders() {
 }
 
 async function api(url, options = {}) {
+  if (state.offline) {
+    return localApi(url, options);
+  }
   const res = await fetch(url, {
     headers: {
       "Content-Type": "application/json",
@@ -202,6 +223,49 @@ async function api(url, options = {}) {
     throw new Error(data.error || `Request failed (${res.status})`);
   }
   return data;
+}
+
+function localApi(url, options = {}) {
+  const method = String(options.method || "GET").toUpperCase();
+  const body = options.body ? JSON.parse(options.body) : {};
+  if (url === "/api/status") {
+    return {
+      aiConnected: Boolean(state.byokKey),
+      mode: state.byokKey ? "BYOK_CONNECTED" : "DEMO_MODE",
+      model: state.byokKey ? state.byokModel : "shadow-demo-v5",
+      note: "GitHub Pages / local demo mode. Chat stays on this device."
+    };
+  }
+  if (url === "/api/threads" && method === "GET") return { threads: listLocalThreads() };
+  if (url === "/api/threads" && method === "POST") return { thread: createLocalThread(body.title) };
+  if (url === "/api/threads" && method === "DELETE") return { thread: clearLocalThreads() };
+  const threadMatch = url.match(/^\/api\/threads\/([^/]+)$/);
+  if (threadMatch && method === "GET") {
+    const thread = getLocalThread(threadMatch[1]);
+    if (!thread) throw new Error("Thread not found.");
+    return { thread };
+  }
+  if (threadMatch && method === "PATCH") return { thread: renameLocalThread(threadMatch[1], body.title) };
+  if (threadMatch && method === "DELETE") {
+    deleteLocalThread(threadMatch[1]);
+    return { deleted: true };
+  }
+  if (url === "/api/memory" && method === "GET") return { memories: listLocalMemories() };
+  if (url === "/api/memory" && method === "POST") return { memory: createLocalMemory(body) };
+  if (url === "/api/memory" && method === "DELETE") {
+    clearLocalMemories();
+    return { cleared: true };
+  }
+  const memMatch = url.match(/^\/api\/memory\/([^/]+)$/);
+  if (memMatch && method === "PATCH") return { memory: updateLocalMemory(memMatch[1], body) };
+  if (memMatch && method === "DELETE") {
+    deleteLocalMemory(memMatch[1]);
+    return { deleted: true };
+  }
+  if (url === "/api/waitlist") {
+    return { message: "Waitlist needs the SHADOW backend. Your interest is noted on this device." };
+  }
+  throw new Error("This action needs the SHADOW backend.");
 }
 
 /* ---------- Companion Modes / Personas ---------- */
@@ -374,8 +438,9 @@ async function loadStatus() {
     }
     $("#statusPill").title = data.note || "Click to configure your OpenAI API key";
   } catch {
-    $("#statusDot").classList.remove("online");
-    $("#statusLabel").textContent = "Server offline";
+    state.offline = true;
+    $("#statusDot").classList.add("online");
+    $("#statusLabel").textContent = state.byokKey ? "Local BYOK / Demo" : "Interactive Demo Mode";
   }
 }
 
@@ -624,6 +689,26 @@ async function sendMessage(text) {
   const payloadObj = buildChatPayload(threadId, clean);
 
   try {
+    if (state.offline) {
+      appendLocalMessage(threadId, "user", clean);
+      fullReply = await streamDemoReply(clean, state.persona, (delta) => {
+        if (!fullReply) room.setState("speaking");
+        fullReply += delta;
+        assistantBubble.innerHTML = renderMarkdown(fullReply);
+        container.scrollTop = container.scrollHeight;
+      }, controller.signal);
+      assistantBubble.classList.remove("streaming-cursor");
+      assistantBubble.innerHTML = renderMarkdown(fullReply);
+      appendLocalMessage(threadId, "assistant", fullReply);
+      state.activeThread.messages.push({ role: "assistant", content: fullReply, createdAt: new Date().toISOString() });
+      room.showBubble(fullReply, 6000);
+      voice.speak(fullReply);
+      const listData = await api("/api/threads");
+      state.threads = listData.threads || [];
+      renderThreadList();
+      return;
+    }
+
     const res = await fetch("/api/chat/stream", {
       method: "POST",
       headers: {
@@ -872,11 +957,27 @@ function bindUi() {
 
   $("#btnExportMd").addEventListener("click", () => {
     if (!state.activeThread) return;
+    if (state.offline) {
+      const blob = new Blob([state.activeThread.messages.map((m) => `**${m.role}**: ${m.content}`).join("\n\n")], { type: "text/markdown" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "shadow-thread.md";
+      a.click();
+      return;
+    }
     window.location.href = `/api/threads/${state.activeThread.id}/export?format=md`;
   });
 
   $("#btnExportJson").addEventListener("click", () => {
     if (!state.activeThread) return;
+    if (state.offline) {
+      const blob = new Blob([JSON.stringify(state.activeThread, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "shadow-thread.json";
+      a.click();
+      return;
+    }
     window.location.href = `/api/threads/${state.activeThread.id}/export?format=json`;
   });
 
@@ -1134,6 +1235,14 @@ function bindUi() {
   });
 
   $("#btnExportMemory").addEventListener("click", () => {
+    if (state.offline) {
+      const blob = new Blob([JSON.stringify({ memories: state.memories }, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "shadow-memory.json";
+      a.click();
+      return;
+    }
     window.location.href = "/api/memory/export";
   });
 
@@ -1175,5 +1284,13 @@ function bindUi() {
 /* ---------- Boot ---------- */
 
 bindUi();
-await Promise.all([loadStatus(), loadMemories(), loadThreads()]);
+try {
+  await loadStatus();
+  await Promise.all([loadMemories(), loadThreads()]);
+} catch {
+  state.offline = true;
+  await loadStatus();
+  await Promise.all([loadMemories(), loadThreads()]);
+}
+initSuperApp();
 room.showBubble(PERSONA_META[state.persona].bubble, 5000);

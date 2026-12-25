@@ -42,7 +42,7 @@ function resolveClient(byokKey, requestedModel) {
   return {
     client: null,
     mode: "DEMO_MODE",
-    model: "shadow-demo-v3"
+    model: "shadow-demo-v5"
   };
 }
 

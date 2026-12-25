@@ -3,10 +3,52 @@ import { COMPANION_MODES, config, MEMORY_CATEGORIES, resolveCompanionMode } from
 import { store } from "../store.js";
 import { generateReply, isAiConnected, sanitizeByokKey, sanitizeModelName, streamReply } from "../services/ai.js";
 import { createRateLimiter, isValidId } from "../middleware/security.js";
+import { getCryptoPrices } from "../services/crypto.js";
+import {
+  sanitizeTelegramChatId,
+  sanitizeTelegramToken,
+  sendTelegramMessage
+} from "../services/telegram.js";
 
 export const apiRouter = Router();
 const chatRateLimiter = createRateLimiter();
 const waitlistRateLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 10 });
+const alertRateLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 20 });
+const priceRateLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 90 });
+
+apiRouter.get("/health", (_req, res) => {
+  res.json({
+    ok: true,
+    online: true,
+    version: config.version,
+    service: "shadow-v5",
+    time: new Date().toISOString()
+  });
+});
+
+apiRouter.get("/crypto/prices", priceRateLimiter, async (_req, res, next) => {
+  try {
+    const payload = await getCryptoPrices();
+    res.json(payload);
+  } catch (err) {
+    next(Object.assign(new Error("Live crypto prices are temporarily unavailable."), { status: 502, cause: err }));
+  }
+});
+
+apiRouter.post("/alerts/telegram", alertRateLimiter, async (req, res, next) => {
+  try {
+    const token = sanitizeTelegramToken(req.body?.token || req.body?.botToken || config.telegramBotToken);
+    const chatId = sanitizeTelegramChatId(req.body?.chatId || req.body?.chat_id || config.telegramChatId);
+    const text = req.body?.text || req.body?.message || "";
+    const result = await sendTelegramMessage({ token, chatId, text });
+    res.json({
+      sent: true,
+      messageId: result.messageId
+    });
+  } catch (err) {
+    next(err);
+  }
+});
 
 apiRouter.get("/status", async (req, res) => {
   const stats = await store.getStats();
@@ -15,7 +57,7 @@ apiRouter.get("/status", async (req, res) => {
   const byokModel = sanitizeModelName(req.get("x-openai-model") || "", config.defaultByokModel);
 
   const mode = hasByok ? "BYOK_CONNECTED" : serverConnected ? "AI_CONNECTED" : "DEMO_MODE";
-  const model = hasByok ? byokModel : serverConnected ? config.openaiModel : "shadow-demo-v3";
+  const model = hasByok ? byokModel : serverConnected ? config.openaiModel : "shadow-demo-v5";
 
   res.json({
     online: true,
@@ -303,7 +345,7 @@ apiRouter.post("/chat/stream", chatRateLimiter, async (req, res) => {
     ? sanitizeModelName(requestedModel, config.defaultByokModel)
     : isAiConnected()
       ? config.openaiModel
-      : "shadow-demo-v3";
+      : "shadow-demo-v5";
 
   sendEvent("start", {
     threadId: thread ? thread.id : null,
