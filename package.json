@@ -1,7 +1,7 @@
 {
   "name": "shadow-digital-companion",
-  "version": "3.0.0",
-  "description": "SHADOW v3.0 — Monetizable digital companion workspace with personas, daily focus & Pomodoro, BYOK, and atmospheric virtual room",
+  "version": "5.0.0",
+  "description": "SHADOW v5.0 Extreme Super-App — AI companion, live paper trading, freeze reminders, INR cashflow, and focus tools",
   "private": true,
   "type": "module",
   "scripts": {

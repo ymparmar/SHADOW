@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#05060C</color>
+    <color name="shadow_obsidian">#05060C</color>
+    <color name="shadow_cyan">#22F0FF</color>
+    <color name="shadow_violet">#B56BFF</color>
+</resources>
