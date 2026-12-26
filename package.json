@@ -1,7 +1,7 @@
 {
   "name": "shadow-digital-companion",
-  "version": "6.0.0",
-  "description": "SHADOW v6.0 — real AI, live paper trading, native Android reminders, INR pulse, and a clean super-app shell",
+  "version": "7.0.0",
+  "description": "SHADOW v7.0 — full automation, live Android alerts, auto-trade, UPI capture, and monthly reports",
   "private": true,
   "type": "module",
   "scripts": {

@@ -65,7 +65,7 @@ export function initProfile() {
       live: $("#exLive").checked
     });
     window.dispatchEvent(new CustomEvent("shadow:pulse"));
-    toast($("#exLive").checked ? "EXCHANGE API READY. Paper fills still use live prices." : "Exchange settings saved. Paper mode remains default.");
+    toast($("#exLive").checked ? "Exchange keys saved. Arm Real Live Exchange Mode on the Trade tab to send signed orders." : "Exchange settings saved. Paper mode remains default.");
   });
 
   $("#btnSaveAlerts").addEventListener("click", () => {
@@ -83,13 +83,13 @@ export function initProfile() {
       telegramChatId: $("#tgChat").value.trim(),
       whatsapp: $("#waNumber").value.trim()
     });
-    const result = await sendTelegramAlert("SHADOW v6 test alert — Telegram is connected.");
+    const result = await sendTelegramAlert("SHADOW v7 test alert — Telegram is connected.");
     toast(result.ok ? "Test alert sent to Telegram." : (result.reason || "Could not send Telegram test."));
   });
 
   $("#btnTestWhatsApp").addEventListener("click", () => {
     saveAlertConfig({ whatsapp: $("#waNumber").value.trim() });
-    openWhatsAppAlert("SHADOW v6 WhatsApp test — alerts are ready.");
+    openWhatsAppAlert("SHADOW v7 WhatsApp test — alerts are ready.");
   });
 
   $("#btnVoiceProfile").addEventListener("click", () => $("#btnTts")?.click());

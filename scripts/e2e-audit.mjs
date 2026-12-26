@@ -45,11 +45,55 @@ async function auditViewport(browser, vp) {
   }
 
   await page.click('.nav-btn[data-tab="trade"]');
-  await page.waitForTimeout(2500);
+  await page.waitForTimeout(3500);
   const priceText = await page.locator("#coinList").innerText();
   if (!/\$|₹/.test(priceText) || /No prices yet/.test(priceText)) fail(errors, `live prices missing: ${priceText.slice(0, 80)}`);
   const chartMeta = await page.locator("#chartMeta").innerText();
   if (!/real candles|₹|\$/.test(chartMeta)) fail(errors, `chart not live: ${chartMeta}`);
+  const coinTheme = await page.evaluate(() => {
+    const row = document.querySelector(".coin-row");
+    if (!row) return { missing: true };
+    const style = getComputedStyle(row);
+    const name = row.querySelector("strong");
+    const price = row.querySelector(".coin-price");
+    const badge = row.querySelector(".chg-badge");
+    return {
+      bg: style.backgroundColor,
+      color: style.color,
+      name: name ? getComputedStyle(name).color : "",
+      price: price ? getComputedStyle(price).color : "",
+      badgeBg: badge ? getComputedStyle(badge).backgroundColor : "",
+      badgeColor: badge ? getComputedStyle(badge).color : ""
+    };
+  });
+  if (coinTheme.missing) fail(errors, "coin rows missing");
+  const bg = String(coinTheme.bg || "");
+  if (!/rgba?\(\s*15,\s*19,\s*32/.test(bg) && !/rgb\(\s*15,\s*19,\s*32/.test(bg)) {
+    fail(errors, `coin row background is not dark obsidian: ${bg}`);
+  }
+  if (!/rgb\(\s*255,\s*255,\s*255\s*\)/.test(String(coinTheme.name)) || !/rgb\(\s*255,\s*255,\s*255\s*\)/.test(String(coinTheme.price))) {
+    fail(errors, `coin names/prices are not white: ${JSON.stringify(coinTheme)}`);
+  }
+  const candlePaint = await page.evaluate(() => {
+    const canvas = document.querySelector("#priceChart");
+    if (!canvas) return { green: 0, red: 0 };
+    const ctx = canvas.getContext("2d");
+    const { width, height } = canvas;
+    const data = ctx.getImageData(0, 0, width, height).data;
+    let green = 0;
+    let red = 0;
+    for (let i = 0; i < data.length; i += 16) {
+      const r = data[i];
+      const g = data[i + 1];
+      const b = data[i + 2];
+      if (g > 140 && r < 90 && b < 140) green += 1;
+      if (r > 180 && g < 160 && b < 170) red += 1;
+    }
+    return { green, red };
+  });
+  if (candlePaint.green + candlePaint.red < 20) fail(errors, `candlesticks not painted: ${JSON.stringify(candlePaint)}`);
+  const heartbeat = await page.locator("#botHeartbeat").innerText();
+  if (!/LAST SCAN/i.test(heartbeat) || !/BOT STATUS/i.test(heartbeat)) fail(errors, `bot heartbeat missing: ${heartbeat}`);
 
   await page.click("#btnOpenStrategy");
   if (!(await page.locator("#strategySheet").isVisible())) fail(errors, "strategy sheet did not open");
@@ -59,9 +103,11 @@ async function auditViewport(browser, vp) {
   if (!(await page.locator("#alertSheet").isVisible())) fail(errors, "alert sheet did not open");
   await page.click("#alertSheet [data-close-sheet]");
 
-  await page.click("#autoTradeToggle");
+  const autoAlreadyOn = await page.locator("#autoTradeToggle.on").count();
+  if (!autoAlreadyOn) await page.click("#autoTradeToggle");
   const autoOn = await page.locator("#autoTradeToggle.on").count();
   if (!autoOn) fail(errors, "auto-trade toggle did not turn on");
+  await page.click("#autoTradeToggle");
   await page.click("#autoTradeToggle");
 
   await page.click('.nav-btn[data-tab="freeze"]');
@@ -82,6 +128,9 @@ async function auditViewport(browser, vp) {
   await page.waitForTimeout(200);
   const cash = await page.locator("#cashList").innerText();
   if (!/Audit/.test(cash)) fail(errors, "cashflow entry missing");
+  const report = await page.locator("#monthReportStats").innerText();
+  if (!/MONTH SPENT/i.test(report) || !/TX COUNT/i.test(report)) fail(errors, `monthly report missing: ${report}`);
+  if (!(await page.locator("#btnEnableUpiTracker").count())) fail(errors, "Auto-UPI button missing");
 
   await page.click("#btnOpenUpiSheet");
   await page.fill("#upiId", "audit@upi");

@@ -55,7 +55,7 @@ app.use((err, _req, res, _next) => {
     console.error("server_error", err?.message || "unknown");
   }
   res.status(status).json({
-    error: status >= 500
+    error: status >= 500 && !err.exchange
       ? "SHADOW encountered an internal error. Check server logs and try again."
       : err.message || "Request failed."
   });

@@ -1,17 +1,16 @@
-# SHADOW v6.0
+# SHADOW v7.0
 
-SHADOW v6.0 is a clean mobile super-app: real AI chat, live crypto paper trading, native Android freeze reminders, INR pulse, and UPI collection.
+SHADOW v7.0 is the full-automation and bug-fix release: dark Crypto Desk candles, real Android heads-up notifications, automatic paper/live trading, Auto-UPI capture, and monthly Telegram/WhatsApp expense reports.
 
-The Android wrapper in `app/` loads `https://ymparmar.github.io/SHADOW/`. After this release lands on `main`, reinstall the new APK so the home-screen icon and notification channels update.
+The Android wrapper in `app/` loads `https://ymparmar.github.io/SHADOW/`. After this release lands on `main`, reinstall the new APK so notification channels, Auto-UPI access, and the home-screen icon update.
 
-## What's real in v6.0
+## What's real in v7.0
 
-1. **Airy 5-tab shell** — Chat, Trade, Freeze, Pulse, Profile. Secondary forms live in bottom sheets.
-2. **Real free AI** — Gemini, Groq, OpenRouter, or OpenAI BYOK. No demo replies. Profile → AI Engine → Test Connection shows live latency.
-3. **Live paper trading** — Binance/CoinGecko prices, real kline chart, auto-bot with TP/SL/trailing stop/daily guards, price alerts, Telegram/WhatsApp fund requests.
-4. **Native Android reminders** — `POST_NOTIFICATIONS`, high-importance channels, `AlarmManager`, and a boot receiver so alerts fire when the app is backgrounded.
-5. **Custom adaptive icon** — Android 8+ uses `mipmap-anydpi-v26` plus a transparent foreground, so the home screen shows the SHADOW shield.
-6. **Pulse** — hourly PnL, today's ₹ net, frozen reminder count, and habit streak.
+1. **Crypto Desk contrast** — coin rows use a dark obsidian surface with white prices and emerald/coral 24h badges. The chart draws true OHLC candlesticks from Binance `/api/v3/klines`.
+2. **Native Android alerts** — Enable Notifications requests `POST_NOTIFICATIONS` on the UI thread, and Test Alert fires a real high-importance heads-up notification into the status bar.
+3. **Auto-Trade Bot** — Paper Mode scans every 15s with RSI/momentum/dip logic, auto-opens and auto-closes on TP/SL, shows Last Scan / Next Scan / Bot Status, and pings Telegram. Real Live Exchange Mode sends HMAC-signed Binance/Bybit/CoinDCX orders through `POST /api/trade/live-order` with max-order and daily-loss guards.
+4. **Auto-UPI Tracker** — Android `NotificationListenerService` parses GPay, PhonePe, Paytm, BHIM, Amazon Pay, HDFC, SBI, ICICI, Axis, and Kotak alerts into Pulse cashflow.
+5. **Monthly expense reports** — Pulse shows month spent/income/net/count, with Telegram auto-send plus Send Report Now for Telegram and WhatsApp.
 
 ## Free AI keys
 
@@ -24,11 +23,12 @@ Paste the key in **Profile → AI Engine**, then tap **Test Connection**.
 
 ## Phone setup
 
-1. Install the latest debug APK from the Android GitHub Actions artifact.
-2. Allow notifications when SHADOW asks.
-3. Allow exact alarms if Android shows that prompt.
-4. Add a free AI key.
-5. Optional: Telegram bot token + chat ID, WhatsApp number, UPI ID.
+1. Install the latest APK from the Android GitHub Actions artifacts (`assembleDebug` and `assembleRelease`).
+2. Tap **Enable Notifications** and allow the Android permission dialog.
+3. Tap **Enable Auto-UPI Tracker** and turn on SHADOW in notification access.
+4. Allow exact alarms if Android shows that prompt.
+5. Add a free AI key.
+6. Optional: Telegram bot token + chat ID, WhatsApp number, UPI ID, trade-only exchange keys.
 
 ## Run locally
 
@@ -46,9 +46,10 @@ Health checks:
 - `GET /api/crypto/prices`
 - `GET /api/crypto/klines?symbol=BTCUSDT`
 - `POST /api/alerts/telegram`
+- `POST /api/trade/live-order`
 
 ## Deploy
 
 - **Node / any host**: `npm start`
 - **Vercel**: `api/index.js` + `vercel.json`
-- **GitHub Pages**: publishes `/` from `main`. Static hosting uses on-device storage and direct provider/price fetches.
+- **GitHub Pages**: publishes `/` from `main`. Static hosting uses on-device storage and direct provider/price fetches. Live signed orders need the SHADOW backend.
