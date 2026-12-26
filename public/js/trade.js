@@ -151,15 +151,16 @@ function rsiFromCloses(closes, period = 14) {
   return 100 - 100 / (1 + rs);
 }
 
-async function placeLiveOrder(side, reason) {
+async function placeLiveOrder(side, reason, symbolOverride) {
   const ex = exchangeConfig();
-  const px = priceOf(state.pair);
+  const symbol = symbolOverride || state.pair;
+  const px = priceOf(symbol);
   const quote = Math.min(Number(state.size) || 100, Number(state.maxOrderUsdt) || 50);
   const payload = {
     exchange: ex.name || "binance",
     apiKey: ex.key,
     apiSecret: ex.secret,
-    symbol: state.pair,
+    symbol,
     side: side === "sell" ? "SELL" : "BUY",
     quoteOrderQty: quote,
     maxOrderUsdt: Number(state.maxOrderUsdt) || 50,
@@ -249,9 +250,13 @@ async function openPosition(side, reason = "manual") {
 
 async function closePosition(pos, reason = "manual") {
   let px = priceOf(pos.symbol) || pos.entry;
+  if (pos.venue === "live" && !liveArmed()) {
+    toast("Turn Live Mode ON to close a live exchange position.");
+    return;
+  }
   if (pos.venue === "live" && liveArmed()) {
     try {
-      const live = await placeLiveOrder(pos.side === "buy" ? "sell" : "buy", reason);
+      const live = await placeLiveOrder(pos.side === "buy" ? "sell" : "buy", reason, pos.symbol);
       px = live.px || px;
     } catch (err) {
       toast(err.message || "Live close failed.");
@@ -631,7 +636,13 @@ export function initTrade() {
     state.trail = Number($("#tradeTrail").value) || 0.6;
     state.dailyMaxLoss = Number($("#dailyMaxLoss").value) || 50;
     state.dailyTarget = Number($("#dailyTarget").value) || 40;
+    for (const pos of state.positions) {
+      pos.tp = state.tp;
+      pos.sl = state.sl;
+      pos.trail = state.trail;
+    }
     persist();
+    renderTrade();
     closeSheets();
     toast("Strategy saved.");
   });
