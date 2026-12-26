@@ -13,6 +13,13 @@ class BootReceiver : BroadcastReceiver() {
             action == Intent.ACTION_MY_PACKAGE_REPLACED
         ) {
             ReminderScheduler.rescheduleAll(context.applicationContext)
+            val app = context.applicationContext
+            val snapshot = AutoTradeStore.snapshot(app)
+            val auto = snapshot.optBoolean("auto", false)
+            val open = snapshot.optJSONArray("positions")?.length() ?: 0
+            if (auto || open > 0) {
+                AutoTradeController.start(app)
+            }
         }
     }
 }

@@ -6,6 +6,10 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
     <queries>
         <package android:name="com.whatsapp" />
@@ -67,5 +71,24 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
+
+        <service
+            android:name=".AutoTradeService"
+            android:exported="false"
+            android:stopWithTask="false"
+            android:foregroundServiceType="dataSync|specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="User-enabled 24x7 crypto Auto-Trade monitor that keeps scanning prices and managing open positions while SHADOW is backgrounded or the phone is locked." />
+        </service>
+
+        <receiver
+            android:name=".AutoTradeReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="ai.shadow.companion.AUTOTRADE_STOP" />
+                <action android:name="ai.shadow.companion.AUTOTRADE_BACKUP_SCAN" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

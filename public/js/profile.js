@@ -2,6 +2,7 @@ import { $, loadJson, saveJson, toast } from "./core.js";
 import { getAlertConfig, openWhatsAppAlert, saveAlertConfig, sendTelegramAlert } from "./alerts.js";
 import { PROVIDERS, getAiConfig, saveAiConfig, testAiConnection } from "./ai-client.js";
 import { openSheet } from "./sheets.js";
+import { syncNativeAutoTrade } from "./trade.js";
 
 const EX_KEY = "shadow_exchange_v6";
 
@@ -65,6 +66,7 @@ export function initProfile() {
       live: $("#exLive").checked
     });
     window.dispatchEvent(new CustomEvent("shadow:pulse"));
+    syncNativeAutoTrade(true);
     toast($("#exLive").checked ? "Exchange keys saved. Arm Real Live Exchange Mode on the Trade tab to send signed orders." : "Exchange settings saved. Paper mode remains default.");
   });
 
@@ -74,6 +76,7 @@ export function initProfile() {
       telegramChatId: $("#tgChat").value.trim(),
       whatsapp: $("#waNumber").value.trim()
     });
+    syncNativeAutoTrade(false);
     toast("Alert config saved on this device.");
   });
 

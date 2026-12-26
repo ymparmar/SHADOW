@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.VibrationEffect
+import android.os.PowerManager
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.provider.Settings
@@ -61,6 +62,7 @@ class MainActivity : Activity() {
         val deviceBridge = DeviceBridge()
         web.addJavascriptInterface(deviceBridge, "ShadowDevice")
         web.addJavascriptInterface(deviceBridge, "AndroidBridge")
+        web.addJavascriptInterface(deviceBridge, "ShadowNative")
         setContentView(web)
         web.loadUrl("https://ymparmar.github.io/SHADOW/")
     }
@@ -70,6 +72,17 @@ class MainActivity : Activity() {
         NotificationHub.ensureChannels(this)
         pushPermissionState()
         notifyAutoTransactions()
+        resumeAutoTradeIfNeeded()
+        notifyAutoTradeState()
+    }
+
+    private fun resumeAutoTradeIfNeeded() {
+        val snapshot = AutoTradeStore.snapshot(this)
+        val auto = snapshot.optBoolean("auto", false)
+        val open = snapshot.optJSONArray("positions")?.length() ?: 0
+        if (auto || open > 0) {
+            AutoTradeController.start(this)
+        }
     }
 
     override fun onDestroy() {
@@ -194,6 +207,33 @@ class MainActivity : Activity() {
             "window.ShadowOnAutoTransactions && window.ShadowOnAutoTransactions();",
             null
         )
+    }
+
+    fun pushAutoTradeState() {
+        if (!::web.isInitialized) return
+        web.evaluateJavascript(
+            "window.ShadowOnAutoTradeResume && window.ShadowOnAutoTradeResume();",
+            null
+        )
+    }
+
+    private fun maybeRequestIgnoreBatteryOptimizations() {
+        try {
+            val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
+            if (prefs.getBoolean(KEY_ASKED_BATTERY, false)) return
+            val pm = getSystemService(PowerManager::class.java)
+            if (pm.isIgnoringBatteryOptimizations(packageName)) {
+                prefs.edit().putBoolean(KEY_ASKED_BATTERY, true).apply()
+                return
+            }
+            prefs.edit().putBoolean(KEY_ASKED_BATTERY, true).apply()
+            startActivity(
+                Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                    data = Uri.parse("package:$packageName")
+                }
+            )
+        } catch (_: Exception) {
+        }
     }
 
     inner class DeviceBridge {
@@ -420,6 +460,33 @@ class MainActivity : Activity() {
             val duration = ms.toLongOrNull()?.coerceIn(20L, 1500L) ?: 80L
             runOnUiThread { vibratePhone(duration) }
         }
+
+        @JavascriptInterface
+        fun syncAutoTrade(jsonConfig: String): String {
+            val result = AutoTradeController.syncFromWeb(this@MainActivity, jsonConfig)
+            try {
+                val auto = org.json.JSONObject(jsonConfig).optBoolean("auto", false)
+                if (auto) {
+                    runOnUiThread {
+                        if (!notificationsGranted()) requestNotificationPermissionInternal()
+                        maybeRequestIgnoreBatteryOptimizations()
+                    }
+                }
+            } catch (_: Exception) {
+            }
+            return result
+        }
+
+        @JavascriptInterface
+        fun stopAutoTrade(): String {
+            AutoTradeController.stop(this@MainActivity, disableAuto = true)
+            return AutoTradeStore.publicState(this@MainActivity).toString()
+        }
+
+        @JavascriptInterface
+        fun getAutoTradeState(): String {
+            return AutoTradeStore.publicState(this@MainActivity).toString()
+        }
     }
 
     private fun vibratePhone(durationMs: Long = 80L) {
@@ -446,6 +513,7 @@ class MainActivity : Activity() {
         private const val REQ_POST_NOTIF = 43
         private const val PREFS = "shadow_device_v7"
         private const val KEY_ASKED_NOTIF = "asked_post_notifications"
+        private const val KEY_ASKED_BATTERY = "asked_ignore_battery_optimizations"
 
         @Volatile
         private var instance: MainActivity? = null
@@ -453,6 +521,11 @@ class MainActivity : Activity() {
         fun notifyAutoTransactions() {
             val activity = instance ?: return
             activity.runOnUiThread { activity.pushAutoTransactions() }
+        }
+
+        fun notifyAutoTradeState() {
+            val activity = instance ?: return
+            activity.runOnUiThread { activity.pushAutoTradeState() }
         }
     }
 }
