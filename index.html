@@ -9,7 +9,7 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="public/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="public/apple-touch-icon.png">
-  <title>SHADOW v6.0</title>
+  <title>SHADOW v7.0</title>
   <link rel="stylesheet" href="public/css/styles.css">
 </head>
 <body>
@@ -19,7 +19,7 @@
         <button class="icon-btn" id="btnToggleThreads" title="Conversations" aria-label="Toggle conversations">☰</button>
         <img class="brand-mark" src="public/icons/icon-192.png" alt="SHADOW">
         <div>
-          <div class="brand">SHADOW <span class="ver">v6.0</span></div>
+          <div class="brand">SHADOW <span class="ver">v7.0</span></div>
           <div class="brand-sub" id="brandSub">COMMAND SUPER-APP</div>
         </div>
       </div>
@@ -191,6 +191,12 @@
             <button class="switch" id="autoTradeToggle" aria-pressed="false" aria-label="Toggle auto-trade"><i></i></button>
           </div>
           <p class="muted" id="tradeModeNote">Real market prices. Paper fills only. TP, SL, trailing stop, and daily guards execute automatically.</p>
+          <div class="mode-toggle-row">
+            <button type="button" class="chip active" id="paperModeBtn">Paper Mode</button>
+            <button type="button" class="chip" id="liveModeBtn">Real Live Exchange</button>
+          </div>
+          <div class="bot-heartbeat" id="botHeartbeat"></div>
+          <p class="muted" id="botScanNote">Auto-trade scanner starts with live prices.</p>
           <div class="stat-row" id="pnlStats"></div>
           <div class="action-row">
             <button class="buy" id="btnQuickBuy">Buy</button>
@@ -263,6 +269,31 @@
         <div class="action-row">
           <button class="primary-btn" id="btnIncomeSheet">+ Income</button>
           <button class="ghost-btn" id="btnExpenseSheet">− Expense</button>
+        </div>
+        <div class="card quiet-card">
+          <div class="kicker">AUTO UPI TRACKER</div>
+          <h3>Capture GPay, PhonePe, Paytm & bank alerts</h3>
+          <p class="muted" id="upiTrackerHint">Auto-UPI capture runs inside the SHADOW Android app after Notification Access is enabled.</p>
+          <button class="primary-btn full-width" id="btnEnableUpiTracker">Enable Auto-UPI Tracker</button>
+        </div>
+        <div class="card quiet-card">
+          <div class="row" style="justify-content:space-between">
+            <div>
+              <div class="kicker">AUTO MONTHLY EXPENSE REPORT</div>
+              <h3>This month</h3>
+            </div>
+            <button class="switch" id="autoMonthlyToggle" aria-pressed="false" aria-label="Auto-send monthly summary to Telegram"><i></i></button>
+          </div>
+          <p class="muted" id="dayReportHint">Today’s spend updates as cashflow lands.</p>
+          <div class="report-grid" id="monthReportStats"></div>
+          <div class="action-row">
+            <button class="primary-btn" id="btnSendMonthTelegram">Send Report Now · Telegram</button>
+            <button class="ghost-btn" id="btnSendMonthWhatsApp">Send Report Now · WhatsApp</button>
+          </div>
+          <div class="action-row">
+            <button class="ghost-btn" id="btnSendDayTelegram">Daily Telegram</button>
+            <button class="ghost-btn" id="btnSendDayWhatsApp">Daily WhatsApp</button>
+          </div>
         </div>
         <div class="card quiet-card">
           <div class="kicker">TODAY</div>
@@ -366,12 +397,24 @@
             <button class="ghost-btn" id="btnTestTelegram">Test Telegram</button>
             <button class="ghost-btn" id="btnTestWhatsApp">Test WhatsApp</button>
           </div>
+          <div class="action-row">
+            <button class="ghost-btn" id="autoMonthlyToggleProfile">Auto Monthly Telegram</button>
+            <button class="ghost-btn" id="btnSendMonthTelegramProfile">Send Monthly Telegram</button>
+            <button class="ghost-btn" id="btnSendMonthWhatsAppProfile">Send Monthly WhatsApp</button>
+          </div>
+        </div>
+
+        <div class="card quiet-card">
+          <div class="kicker">AUTO UPI</div>
+          <h3>Notification access</h3>
+          <p class="muted">One tap opens Android notification-listener settings so SHADOW can log GPay, PhonePe, Paytm, BHIM, Amazon Pay, and bank UPI alerts into Pulse.</p>
+          <button class="primary-btn full-width" id="btnEnableUpiTrackerProfile">Enable Auto-UPI Tracker</button>
         </div>
 
         <div class="card quiet-card">
           <div class="kicker">EXCHANGE</div>
           <h3>Trade-only API</h3>
-          <p class="muted">Paper mode stays default. Saving keys arms EXCHANGE API READY. Live orders are never faked.</p>
+          <p class="muted">Paper mode stays default. Save trade-only keys, then arm Real Live Exchange Mode on the Trade tab. Live orders are signed for real and never faked.</p>
           <button class="ghost-btn" id="btnOpenExchangeSheet">Configure Exchange Keys</button>
         </div>
 
@@ -392,9 +435,9 @@
           <div class="kicker">YOUR SETUP</div>
           <ol class="setup-list">
             <li>Install the latest SHADOW APK, then allow notifications and exact alarms.</li>
+            <li>Enable Auto-UPI Tracker and turn on SHADOW in Android notification access.</li>
             <li>Create a free Gemini key at aistudio.google.com/apikey and paste it in AI Engine.</li>
-            <li>Optional: Groq key from console.groq.com or OpenRouter key from openrouter.ai/keys.</li>
-            <li>Optional: Telegram bot token + chat ID for trade and payment pings.</li>
+            <li>Optional: Telegram bot token + chat ID for trade, UPI, and monthly expense reports.</li>
             <li>Save your UPI ID in Pulse to generate real payment links.</li>
           </ol>
         </div>
@@ -586,7 +629,7 @@
         <h2>Exchange API</h2>
         <button class="icon-btn" data-close-sheet>✕</button>
       </div>
-      <p class="muted">Trade-only keys stay in this browser. Paper engine keeps running on live prices.</p>
+      <p class="muted">Trade-only keys stay in this browser. Paper Mode is default. Real Live Exchange Mode sends signed orders through SHADOW’s server and never fakes a fill.</p>
       <label class="field" for="exName">Exchange</label>
       <select id="exName">
         <option value="binance">Binance</option>
@@ -597,7 +640,7 @@
       <input id="exKey" autocomplete="off">
       <label class="field" for="exSecret">API Secret</label>
       <input id="exSecret" type="password" autocomplete="off">
-      <label class="toggle" style="margin-top:8px"><input type="checkbox" id="exLive"> Mark EXCHANGE API READY</label>
+      <label class="toggle" style="margin-top:8px"><input type="checkbox" id="exLive"> Keys are trade-only and ready for Live Mode</label>
       <button class="primary-btn full-width" id="btnSaveExchange" style="margin-top:14px">Save Exchange Settings</button>
     </section>
 

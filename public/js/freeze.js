@@ -8,6 +8,7 @@ import {
   playChime,
   saveJson,
   scheduleNativeReminder,
+  sendTestAlert,
   stickyNative,
   toast,
   uid,
@@ -148,8 +149,19 @@ export function initFreeze() {
   });
 
   $("#btnTestFreeze").addEventListener("click", async () => {
+    const title = "SHADOW Test Alert";
+    const body = "This is how a frozen reminder feels.";
+    playChime();
+    haptic(50);
+    if (window.AndroidBridge?.sendTestNotification) {
+      await ensureNotifyPermission();
+      window.AndroidBridge.sendTestNotification(title, body);
+      toast("Test alert sent to the Android notification shade.");
+      return;
+    }
     await ensureNotifyPermission();
-    fire({ id: "test", title: "Test Freeze Alert", note: "This is how a frozen reminder feels.", frozen: true }, true);
+    sendTestAlert(title, body);
+    fire({ id: "test", title, note: body, frozen: true }, true);
   });
   $("#btnNotifyPerm").addEventListener("click", async () => {
     const ok = await ensureNotifyPermission();

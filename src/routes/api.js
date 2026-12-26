@@ -4,6 +4,7 @@ import { store } from "../store.js";
 import { generateReply, isAiConnected, sanitizeByokKey, sanitizeModelName, streamReply } from "../services/ai.js";
 import { createRateLimiter, isValidId } from "../middleware/security.js";
 import { getCryptoKlines, getCryptoPrices } from "../services/crypto.js";
+import { placeLiveOrder } from "../services/exchange.js";
 import {
   sanitizeTelegramChatId,
   sanitizeTelegramToken,
@@ -15,13 +16,14 @@ const chatRateLimiter = createRateLimiter();
 const waitlistRateLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 10 });
 const alertRateLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 20 });
 const priceRateLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 90 });
+const liveOrderRateLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 12 });
 
 apiRouter.get("/health", (_req, res) => {
   res.json({
     ok: true,
     online: true,
     version: config.version,
-    service: "shadow-v6",
+    service: "shadow-v7",
     time: new Date().toISOString()
   });
 });
@@ -45,6 +47,15 @@ apiRouter.get("/crypto/klines", priceRateLimiter, async (req, res, next) => {
     res.json(payload);
   } catch (err) {
     next(Object.assign(new Error("Live chart candles are temporarily unavailable."), { status: 502, cause: err }));
+  }
+});
+
+apiRouter.post("/trade/live-order", liveOrderRateLimiter, async (req, res, next) => {
+  try {
+    const result = await placeLiveOrder(req.body || {});
+    res.json(result);
+  } catch (err) {
+    next(err);
   }
 });
 

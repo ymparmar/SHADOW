@@ -1,6 +1,17 @@
-import { $, escapeHtml, loadJson, saveJson, toast } from "./core.js";
+import { $, escapeHtml, isAndroidApp, loadJson, saveJson, toast } from "./core.js";
 import { getAlertConfig, whatsappUrl } from "./alerts.js";
 import { closeSheets, openSheet } from "./sheets.js";
+import {
+  formatExpenseReport,
+  getReportConfig,
+  maybeAutoSendReports,
+  saveReportConfig,
+  sendDailyTelegramReport,
+  sendMonthlyTelegramReport,
+  shareDailyWhatsAppReport,
+  shareMonthlyWhatsAppReport,
+  summarizePeriod
+} from "./reports.js";
 
 const CASH_KEY = "shadow_cash_v6";
 const UPI_KEY = "shadow_upi_id_v6";
@@ -50,7 +61,79 @@ export function getMoneyPulse() {
   return { net: income - expense, streak };
 }
 
+function importAutoTransactions() {
+  let rows = [];
+  try {
+    const raw = window.AndroidBridge?.getAutoTransactions?.();
+    rows = raw ? JSON.parse(raw) : [];
+  } catch {
+    rows = [];
+  }
+  if (!Array.isArray(rows) || !rows.length) return 0;
+  const data = cashState();
+  const seen = new Set(data.entries.map((e) => e.autoId).filter(Boolean));
+  let added = 0;
+  for (const row of rows) {
+    const autoId = String(row.id || "");
+    const amount = Number(row.amount);
+    if (!autoId || !amount || seen.has(autoId)) continue;
+    const type = row.type === "credit" || row.type === "income" ? "income" : "expense";
+    data.entries.unshift({
+      id: `c_${Date.now()}_${added}`,
+      autoId,
+      type,
+      amount,
+      category: row.merchant || row.source || "UPI",
+      day: (row.at ? new Date(row.at) : new Date()).toISOString().slice(0, 10),
+      source: row.source || "upi-auto"
+    });
+    data.balance += type === "income" ? amount : -amount;
+    seen.add(autoId);
+    added += 1;
+  }
+  if (added) saveJson(CASH_KEY, data);
+  return added;
+}
+
+function renderMonthlyReport() {
+  const month = summarizePeriod("month");
+  const day = summarizePeriod("day");
+  const box = $("#monthReportStats");
+  if (box) {
+    box.innerHTML = `
+      <div class="stat"><small>MONTH SPENT</small><strong class="down">₹${month.spent.toFixed(0)}</strong></div>
+      <div class="stat"><small>MONTH INCOME</small><strong class="up">₹${month.income.toFixed(0)}</strong></div>
+      <div class="stat"><small>NET BALANCE</small><strong>₹${month.net.toFixed(0)}</strong></div>
+      <div class="stat"><small>TX COUNT</small><strong>${month.count}</strong></div>
+    `;
+  }
+  const daily = $("#dayReportHint");
+  if (daily) {
+    daily.textContent = `Today · spent ₹${day.spent.toFixed(0)} · income ₹${day.income.toFixed(0)} · net ₹${day.net.toFixed(0)} · ${day.count} tx`;
+  }
+  const cfg = getReportConfig();
+  const toggle = $("#autoMonthlyToggle");
+  if (toggle) {
+    toggle.classList.toggle("on", Boolean(cfg.autoMonthlyTelegram));
+    toggle.setAttribute("aria-pressed", String(Boolean(cfg.autoMonthlyTelegram)));
+  }
+}
+
+function renderUpiTrackerStatus() {
+  const hint = $("#upiTrackerHint");
+  if (!hint) return;
+  if (!isAndroidApp()) {
+    hint.textContent = "Auto-UPI capture runs inside the SHADOW Android app after Notification Access is enabled.";
+    return;
+  }
+  const enabled = window.AndroidBridge?.hasNotificationListener?.() === "true";
+  hint.textContent = enabled
+    ? "Auto-UPI Tracker is listening for GPay, PhonePe, Paytm, BHIM, Amazon Pay, and bank alerts."
+    : "Tap Enable Auto-UPI Tracker, then turn on SHADOW in Android notification access.";
+}
+
 function renderMoney() {
+  importAutoTransactions();
   const data = cashState();
   const day = today();
   const todays = data.entries.filter((e) => e.day === day);
@@ -63,10 +146,12 @@ function renderMoney() {
   `;
   $("#cashList").innerHTML = data.entries.slice(0, 16).map((e) => `
     <div class="cash-row">
-      <div><strong>${escapeHtml(e.category || e.type)}</strong><div class="muted">${e.day}</div></div>
+      <div><strong>${escapeHtml(e.category || e.type)}</strong><div class="muted">${e.day}${e.source === "upi-auto" ? " · auto UPI" : ""}</div></div>
       <div class="${e.type === "income" ? "up" : "down"}">${e.type === "income" ? "+" : "-"}₹${e.amount}</div>
     </div>
   `).join("") || '<p class="muted">No entries yet.</p>';
+  renderMonthlyReport();
+  renderUpiTrackerStatus();
 
   const habits = habitState();
   const todayMap = habits.days[day] || {};
@@ -158,4 +243,68 @@ export function initMoney() {
   });
 
   $("#btnSoundMoney")?.addEventListener("click", () => $("#btnSound")?.click());
+
+  const enableUpi = () => {
+    if (window.AndroidBridge?.openNotificationListenerSettings) {
+      window.AndroidBridge.openNotificationListenerSettings();
+      toast("Turn on SHADOW in Notification access.");
+      return;
+    }
+    toast("Open SHADOW from the Android app to enable Auto-UPI Tracker.");
+  };
+  $("#btnEnableUpiTracker")?.addEventListener("click", enableUpi);
+  $("#btnEnableUpiTrackerProfile")?.addEventListener("click", enableUpi);
+
+  $("#autoMonthlyToggle")?.addEventListener("click", () => {
+    const next = !getReportConfig().autoMonthlyTelegram;
+    saveReportConfig({ autoMonthlyTelegram: next });
+    renderMonthlyReport();
+    toast(next ? "Auto monthly Telegram summary ON." : "Auto monthly Telegram summary OFF.");
+  });
+  $("#autoMonthlyToggleProfile")?.addEventListener("click", () => $("#autoMonthlyToggle")?.click());
+
+  const sendTelegramReport = async () => {
+    const result = await sendMonthlyTelegramReport();
+    toast(result.ok ? "Monthly report sent to Telegram." : (result.reason || "Could not send Telegram report."));
+  };
+  $("#btnSendMonthTelegram")?.addEventListener("click", sendTelegramReport);
+  $("#btnSendMonthTelegramProfile")?.addEventListener("click", sendTelegramReport);
+  $("#btnSendDayTelegram")?.addEventListener("click", async () => {
+    const result = await sendDailyTelegramReport();
+    toast(result.ok ? "Daily report sent to Telegram." : (result.reason || "Could not send daily Telegram report."));
+  });
+  $("#btnSendMonthWhatsApp")?.addEventListener("click", () => {
+    shareMonthlyWhatsAppReport();
+    toast("WhatsApp monthly report ready.");
+  });
+  $("#btnSendMonthWhatsAppProfile")?.addEventListener("click", () => {
+    shareMonthlyWhatsAppReport();
+    toast("WhatsApp monthly report ready.");
+  });
+  $("#btnSendDayWhatsApp")?.addEventListener("click", () => {
+    shareDailyWhatsAppReport();
+    toast("WhatsApp daily report ready.");
+  });
+
+  window.addEventListener("shadow:upi-tx", () => {
+    const added = importAutoTransactions();
+    if (added) {
+      renderMoney();
+      toast(`${added} UPI transaction${added === 1 ? "" : "s"} captured.`);
+    }
+  });
+  window.ShadowOnAutoTransactions = () => {
+    window.dispatchEvent(new CustomEvent("shadow:upi-tx"));
+  };
+
+  setInterval(() => {
+    const added = importAutoTransactions();
+    if (added) renderMoney();
+  }, 8000);
+  maybeAutoSendReports().catch(() => {});
+  renderMonthlyReport();
+}
+
+export function previewExpenseReport() {
+  return formatExpenseReport("month");
 }

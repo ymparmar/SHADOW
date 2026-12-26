@@ -3,13 +3,16 @@ import { fetchKlines, fetchLivePrices } from "./market.js";
 import { pingAlert } from "./alerts.js";
 import { closeSheets, openSheet } from "./sheets.js";
 
-const STATE_KEY = "shadow_trade_v6";
+const STATE_KEY = "shadow_trade_v7";
 const ALERT_KEY = "shadow_price_alerts_v6";
 const EX_KEY = "shadow_exchange_v6";
+const SCAN_MS = 15000;
 
 const defaultState = () => ({
+  schema: 7,
   currency: "usd",
-  auto: false,
+  auto: true,
+  liveMode: false,
   pair: "BTCUSDT",
   strategy: "momentum",
   size: 100,
@@ -18,6 +21,7 @@ const defaultState = () => ({
   trail: 0.6,
   dailyMaxLoss: 50,
   dailyTarget: 40,
+  maxOrderUsdt: 50,
   cash: 1000,
   realized: 0,
   wins: 0,
@@ -28,13 +32,25 @@ const defaultState = () => ({
   positions: [],
   history: [],
   lastPrices: {},
-  ticks: {}
+  ticks: {},
+  lastScanAt: 0,
+  nextScanAt: 0,
+  lastRsi: null,
+  botNote: "Booting auto-trade scanner…"
 });
 
 let market = null;
 let timer = null;
+let heartbeatTimer = null;
 let chartSymbol = "BTCUSDT";
-let state = { ...defaultState(), ...loadJson(STATE_KEY, loadJson("shadow_trade_v5", {})) };
+let scanning = false;
+const loaded = loadJson(STATE_KEY, loadJson("shadow_trade_v6", loadJson("shadow_trade_v5", {})));
+let state = { ...defaultState(), ...loaded };
+if (loaded.schema !== 7) {
+  state.schema = 7;
+  state.auto = true;
+  state.liveMode = Boolean(loaded.liveMode);
+}
 
 function persist() {
   saveJson(STATE_KEY, state);
@@ -75,9 +91,30 @@ function unrealized() {
   }, 0);
 }
 
+function exchangeConfig() {
+  return loadJson(EX_KEY, loadJson("shadow_exchange_v5", {}));
+}
+
 function exchangeReady() {
-  const ex = loadJson(EX_KEY, loadJson("shadow_exchange_v5", {}));
-  return Boolean(ex.live && ex.key && ex.secret);
+  const ex = exchangeConfig();
+  return Boolean(ex.key && ex.secret);
+}
+
+function liveArmed() {
+  return Boolean(state.liveMode && exchangeReady());
+}
+
+function clock(ts) {
+  if (!ts) return "—";
+  return new Date(ts).toLocaleTimeString();
+}
+
+function botStatusLabel() {
+  if (state.halted) return "HALTED";
+  if (!state.auto) return "OFF";
+  if (scanning) return "SCANNING";
+  if (state.positions.length) return liveArmed() ? "LIVE · IN POS" : "PAPER · IN POS";
+  return liveArmed() ? "LIVE · WATCHING" : "PAPER · WATCHING";
 }
 
 async function notifyTrade(text) {
@@ -87,7 +124,50 @@ async function notifyTrade(text) {
   await pingAlert(`SHADOW Trade\n${text}`);
 }
 
-function openPosition(side, reason = "manual") {
+function rsiFromCloses(closes, period = 14) {
+  if (!Array.isArray(closes) || closes.length < period + 1) return null;
+  let gains = 0;
+  let losses = 0;
+  for (let i = closes.length - period; i < closes.length; i += 1) {
+    const delta = closes[i] - closes[i - 1];
+    if (delta >= 0) gains += delta;
+    else losses -= delta;
+  }
+  if (losses === 0) return 100;
+  const rs = gains / losses;
+  return 100 - 100 / (1 + rs);
+}
+
+async function placeLiveOrder(side, reason) {
+  const ex = exchangeConfig();
+  const px = priceOf(state.pair);
+  const quote = Math.min(Number(state.size) || 100, Number(state.maxOrderUsdt) || 50);
+  const payload = {
+    exchange: ex.name || "binance",
+    apiKey: ex.key,
+    apiSecret: ex.secret,
+    symbol: state.pair,
+    side: side === "sell" ? "SELL" : "BUY",
+    quoteOrderQty: quote,
+    maxOrderUsdt: Number(state.maxOrderUsdt) || 50,
+    dayPnl: state.dayPnl,
+    dailyMaxLoss: state.dailyMaxLoss,
+    price: px
+  };
+  const res = await fetch("/api/trade/live-order", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.ok) {
+    const reasonText = data.error || data.reason || `Live order failed (${res.status || "network"})`;
+    throw new Error(reasonText);
+  }
+  return { ...data, reason, px: Number(data.fillPrice || px), qty: Number(data.executedQty || quote / px) };
+}
+
+async function openPosition(side, reason = "manual") {
   resetDayIfNeeded();
   if (state.halted) {
     toast("Auto-trade halted by daily PnL guard.");
@@ -103,42 +183,86 @@ function openPosition(side, reason = "manual") {
     toast("Close the open position on this pair first.");
     return;
   }
-  const notional = Math.min(Number(state.size) || 100, state.cash);
-  if (notional < 10) {
-    toast("Paper balance is too low.");
-    return;
+
+  let fillPx = px;
+  let qty;
+  let notional;
+  let venue = "paper";
+
+  if (liveArmed()) {
+    try {
+      const live = await placeLiveOrder(side, reason);
+      fillPx = live.px || px;
+      qty = live.qty;
+      notional = Number(live.quoteQty || qty * fillPx);
+      venue = "live";
+    } catch (err) {
+      state.botNote = err.message || "Live order rejected.";
+      persist();
+      renderTrade();
+      toast(state.botNote);
+      await pingAlert(`SHADOW live order failed\n${state.botNote}`);
+      return;
+    }
+  } else {
+    notional = Math.min(Number(state.size) || 100, state.cash);
+    if (notional < 10) {
+      toast("Paper balance is too low.");
+      return;
+    }
+    qty = notional / fillPx;
+    state.cash -= notional;
   }
-  const qty = notional / px;
-  state.cash -= notional;
+
   state.positions.push({
     id: `pos_${Date.now()}`,
     symbol,
     side,
     qty,
-    entry: px,
-    peak: px,
+    entry: fillPx,
+    peak: fillPx,
     notional,
     tp: Number(state.tp) || 1.2,
     sl: Number(state.sl) || 0.8,
     trail: Number(state.trail) || 0.6,
-    reason
+    reason,
+    venue
   });
   persist();
   renderTrade();
-  notifyTrade(`${side.toUpperCase()} ${symbol} @ ${px.toFixed(2)} · ${reason} · paper fill`);
+  notifyTrade(`${side.toUpperCase()} ${symbol} @ ${fillPx.toFixed(2)} · ${reason} · ${venue} fill`);
 }
 
-function closePosition(pos, reason = "manual") {
-  const px = priceOf(pos.symbol) || pos.entry;
+async function closePosition(pos, reason = "manual") {
+  let px = priceOf(pos.symbol) || pos.entry;
+  if (pos.venue === "live" && liveArmed()) {
+    try {
+      const live = await placeLiveOrder(pos.side === "buy" ? "sell" : "buy", reason);
+      px = live.px || px;
+    } catch (err) {
+      toast(err.message || "Live close failed.");
+      await pingAlert(`SHADOW live close failed\n${err.message || "unknown error"}`);
+      return;
+    }
+  }
   const dir = pos.side === "buy" ? 1 : -1;
   const pnl = (px - pos.entry) * pos.qty * dir;
-  state.cash += pos.notional + pnl;
+  if (pos.venue !== "live") state.cash += pos.notional + pnl;
   state.realized += pnl;
   state.dayPnl += pnl;
   if (pnl >= 0) state.wins += 1;
   else state.losses += 1;
   state.positions = state.positions.filter((p) => p.id !== pos.id);
-  state.history.unshift({ symbol: pos.symbol, side: pos.side, entry: pos.entry, exit: px, pnl, reason, at: new Date().toISOString() });
+  state.history.unshift({
+    symbol: pos.symbol,
+    side: pos.side,
+    entry: pos.entry,
+    exit: px,
+    pnl,
+    reason,
+    venue: pos.venue || "paper",
+    at: new Date().toISOString()
+  });
   state.history = state.history.slice(0, 80);
   if (state.dayPnl <= -Math.abs(state.dailyMaxLoss) || state.dayPnl >= Math.abs(state.dailyTarget)) {
     state.halted = true;
@@ -147,7 +271,7 @@ function closePosition(pos, reason = "manual") {
   }
   persist();
   renderTrade();
-  notifyTrade(`${reason.toUpperCase()} ${pos.symbol} PnL ${pnl.toFixed(2)} USDT`);
+  notifyTrade(`${reason.toUpperCase()} ${pos.symbol} PnL ${pnl.toFixed(2)} USDT · ${pos.venue || "paper"}`);
 }
 
 function managePositions() {
@@ -166,23 +290,66 @@ function managePositions() {
   }
 }
 
-function runStrategy() {
-  if (!state.auto || state.halted) return;
+async function runStrategy() {
+  if (!state.auto || state.halted) {
+    state.botNote = state.halted ? "Daily guard halted the bot." : "Auto-trade is off.";
+    return;
+  }
   const symbol = state.pair;
   const px = priceOf(symbol);
-  if (!px) return;
+  if (!px) {
+    state.botNote = "Waiting for a live price.";
+    return;
+  }
   const ticks = state.ticks[symbol] || [];
   ticks.push(px);
-  state.ticks[symbol] = ticks.slice(-8);
-  if (state.positions.some((p) => p.symbol === symbol) || ticks.length < 4) return;
+  state.ticks[symbol] = ticks.slice(-16);
+
+  let rsi = state.lastRsi;
+  try {
+    const candles = await fetchKlines(symbol, "15m", 48);
+    rsi = rsiFromCloses(candles.map((c) => Number(c.c)).filter((n) => Number.isFinite(n)));
+    state.lastRsi = rsi;
+  } catch {
+    rsi = rsiFromCloses(ticks);
+    state.lastRsi = rsi;
+  }
+
+  if (state.positions.some((p) => p.symbol === symbol)) {
+    state.botNote = `Managing open ${symbol} · RSI ${rsi == null ? "—" : rsi.toFixed(1)}`;
+    return;
+  }
+  if (ticks.length < 4) {
+    state.botNote = `Collecting ticks ${ticks.length}/4 · RSI ${rsi == null ? "—" : rsi.toFixed(1)}`;
+    return;
+  }
   const first = ticks[0];
   const change = ((px - first) / first) * 100;
-  if (state.strategy === "momentum" && change >= 0.12) openPosition("buy", "momentum");
-  if (state.strategy === "dip" && change <= -0.18) openPosition("buy", "dip");
-  if (state.strategy === "grid") {
-    if (change <= -0.1) openPosition("buy", "grid");
-    else if (change >= 0.1) openPosition("sell", "grid");
+  const rsiText = rsi == null ? "n/a" : rsi.toFixed(1);
+
+  if (state.strategy === "momentum" && (change >= 0.12 || (rsi != null && rsi >= 55 && change > 0))) {
+    state.botNote = `Momentum signal · RSI ${rsiText} · Δ ${change.toFixed(2)}%`;
+    await openPosition("buy", "momentum");
+    return;
   }
+  if (state.strategy === "dip" && (change <= -0.18 || (rsi != null && rsi <= 35))) {
+    state.botNote = `Dip signal · RSI ${rsiText} · Δ ${change.toFixed(2)}%`;
+    await openPosition("buy", "dip");
+    return;
+  }
+  if (state.strategy === "grid") {
+    if (change <= -0.1 || (rsi != null && rsi <= 40)) {
+      state.botNote = `Grid buy · RSI ${rsiText}`;
+      await openPosition("buy", "grid");
+      return;
+    }
+    if (change >= 0.1 || (rsi != null && rsi >= 60)) {
+      state.botNote = `Grid sell · RSI ${rsiText}`;
+      await openPosition("sell", "grid");
+      return;
+    }
+  }
+  state.botNote = `No entry · RSI ${rsiText} · Δ ${change.toFixed(2)}%`;
 }
 
 function checkAlerts() {
@@ -217,21 +384,39 @@ function drawChart(candles) {
   canvas.height = Math.floor(height * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, width, height);
-  const closes = candles.map((c) => c.c);
-  const min = Math.min(...closes);
-  const max = Math.max(...closes);
+  ctx.fillStyle = "rgba(15, 19, 32, 0.92)";
+  ctx.fillRect(0, 0, width, height);
+
+  const highs = candles.map((c) => Number(c.h ?? c.c));
+  const lows = candles.map((c) => Number(c.l ?? c.c));
+  const min = Math.min(...lows);
+  const max = Math.max(...highs);
   const span = Math.max(max - min, max * 0.002);
-  ctx.strokeStyle = "rgba(34,240,255,0.9)";
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  closes.forEach((price, i) => {
-    const x = (i / (closes.length - 1)) * (width - 8) + 4;
-    const y = height - 10 - ((price - min) / span) * (height - 24);
-    if (i === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
+  const yOf = (price) => height - 10 - ((price - min) / span) * (height - 24);
+  const slot = (width - 12) / candles.length;
+  const bodyW = Math.max(2.4, slot * 0.62);
+
+  candles.forEach((candle, i) => {
+    const open = Number(candle.o ?? candle.c);
+    const close = Number(candle.c);
+    const high = Number(candle.h ?? Math.max(open, close));
+    const low = Number(candle.l ?? Math.min(open, close));
+    const up = close >= open;
+    const color = up ? "#22c55e" : "#fb7185";
+    const x = 6 + i * slot + slot / 2;
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(x, yOf(high));
+    ctx.lineTo(x, yOf(low));
+    ctx.stroke();
+    const top = Math.min(yOf(open), yOf(close));
+    const bodyH = Math.max(1.6, Math.abs(yOf(close) - yOf(open)));
+    ctx.fillRect(x - bodyW / 2, top, bodyW, bodyH);
   });
-  ctx.stroke();
-  const last = closes[closes.length - 1];
+
+  const last = Number(candles[candles.length - 1].c);
   $("#chartMeta").textContent = `${fmt(last)} · ${candles.length} real candles`;
 }
 
@@ -245,15 +430,27 @@ async function refreshChart() {
   }
 }
 
+function renderHeartbeat() {
+  const box = $("#botHeartbeat");
+  if (!box) return;
+  box.innerHTML = `
+    <div class="stat"><small>LAST SCAN</small><strong>${clock(state.lastScanAt)}</strong></div>
+    <div class="stat"><small>NEXT SCAN</small><strong>${state.auto && !state.halted ? clock(state.nextScanAt) : "—"}</strong></div>
+    <div class="stat"><small>BOT STATUS</small><strong>${botStatusLabel()}</strong></div>
+  `;
+  const note = $("#botScanNote");
+  if (note) note.textContent = state.botNote || "Scanner idle.";
+}
+
 function renderTrade() {
   const coinList = $("#coinList");
   if (!coinList) return;
   coinList.innerHTML = (market?.coins || []).map((c) => `
     <button type="button" class="coin-row ${c.symbol === chartSymbol ? "active" : ""}" data-coin="${c.symbol}">
-      <div><strong>${escapeHtml(c.base)}</strong><div class="muted">${c.symbol}</div></div>
-      <div class="spark" style="text-align:right">
-        <div>${fmt(c.priceUsd)}</div>
-        <div class="${c.changePct >= 0 ? "up" : "down"}">${c.changePct >= 0 ? "+" : ""}${Number(c.changePct).toFixed(2)}%</div>
+      <div class="coin-id"><strong>${escapeHtml(c.base)}</strong><div class="muted">${c.symbol}</div></div>
+      <div class="coin-px spark">
+        <div class="coin-price">${fmt(c.priceUsd)}</div>
+        <span class="chg-badge ${c.changePct >= 0 ? "up" : "down"}">${c.changePct >= 0 ? "+" : ""}${Number(c.changePct).toFixed(2)}%</span>
       </div>
     </button>
   `).join("") || '<p class="muted">No prices yet.</p>';
@@ -263,28 +460,33 @@ function renderTrade() {
     : "Fetching live prices…";
 
   const ready = exchangeReady();
-  $("#tradeModePill").textContent = ready ? "EXCHANGE API READY" : "LIVE PAPER MODE";
+  const live = liveArmed();
+  $("#tradeModePill").textContent = live ? "REAL LIVE EXCHANGE" : ready ? "EXCHANGE KEYS SAVED" : "LIVE PAPER MODE";
   $("#tradeModePill").classList.toggle("ready", ready);
-  $("#tradeModeNote").textContent = ready
-    ? "Exchange keys are saved. SHADOW still executes paper fills on live prices and never fakes a live order."
-    : "Real market prices. Paper fills only. TP, SL, trailing stop, and daily guards execute automatically.";
+  $("#tradeModeNote").textContent = live
+    ? "Live Mode is on. SHADOW sends real signed exchange orders and never fakes a fill."
+    : "Paper Mode is default. Real market prices, automatic RSI/momentum/dip scans, TP/SL, and Telegram alerts.";
+
+  $("#paperModeBtn")?.classList.toggle("active", !state.liveMode);
+  $("#liveModeBtn")?.classList.toggle("active", Boolean(state.liveMode));
 
   $("#pnlStats").innerHTML = `
-    <div class="stat"><small>PAPER CASH</small><strong>${fmt(state.cash)}</strong></div>
+    <div class="stat"><small>${live ? "LIVE DAY PNL" : "PAPER CASH"}</small><strong>${live ? state.dayPnl.toFixed(2) : fmt(state.cash)}</strong></div>
     <div class="stat"><small>DAY PNL</small><strong class="${state.dayPnl >= 0 ? "up" : "down"}">${state.dayPnl.toFixed(2)}</strong></div>
     <div class="stat"><small>OPEN</small><strong>${state.positions.length}</strong></div>
   `;
+  renderHeartbeat();
 
   $("#openPositions").innerHTML = state.positions.map((p) => `
     <div class="trade-row">
-      <div><strong>${p.side.toUpperCase()} ${p.symbol}</strong><div class="muted">Entry ${p.entry.toFixed(2)} · TP ${p.tp}% · SL ${p.sl}% · Trail ${p.trail}%</div></div>
+      <div><strong>${p.side.toUpperCase()} ${p.symbol}</strong><div class="muted">${p.venue || "paper"} · Entry ${p.entry.toFixed(2)} · TP ${p.tp}% · SL ${p.sl}% · Trail ${p.trail}%</div></div>
       <div>${fmt(priceOf(p.symbol))}</div>
     </div>
   `).join("") || '<p class="muted">No open positions.</p>';
 
   $("#tradeHistory").innerHTML = state.history.slice(0, 8).map((h) => `
     <div class="trade-row">
-      <div><strong>${h.side.toUpperCase()} ${h.symbol}</strong><div class="muted">${h.reason} · ${new Date(h.at).toLocaleTimeString()}</div></div>
+      <div><strong>${h.side.toUpperCase()} ${h.symbol}</strong><div class="muted">${h.reason} · ${h.venue || "paper"} · ${new Date(h.at).toLocaleTimeString()}</div></div>
       <div class="${h.pnl >= 0 ? "up" : "down"}">${h.pnl.toFixed(2)}</div>
     </div>
   `).join("") || '<p class="muted">No trades yet.</p>';
@@ -302,16 +504,25 @@ function renderTrade() {
 }
 
 async function refreshMarket() {
+  scanning = true;
+  renderHeartbeat();
   try {
     market = await fetchLivePrices();
     for (const coin of market.coins) state.lastPrices[coin.symbol] = coin.priceUsd;
     managePositions();
-    runStrategy();
+    await runStrategy();
     checkAlerts();
+    state.lastScanAt = Date.now();
+    state.nextScanAt = state.lastScanAt + SCAN_MS;
     persist();
     renderTrade();
   } catch (err) {
     $("#marketMeta").textContent = err.message || "Price feed unavailable";
+    state.botNote = err.message || "Price feed unavailable";
+    renderHeartbeat();
+  } finally {
+    scanning = false;
+    renderHeartbeat();
   }
 }
 
@@ -367,8 +578,24 @@ export function initTrade() {
     if (state.auto) state.halted = false;
     persist();
     renderTrade();
-    toast(state.auto ? "Auto-trade ON · live paper mode" : "Auto-trade OFF");
+    toast(state.auto ? `Auto-trade ON · ${liveArmed() ? "live exchange" : "paper"} mode` : "Auto-trade OFF");
     haptic();
+  });
+  $("#paperModeBtn")?.addEventListener("click", () => {
+    state.liveMode = false;
+    persist();
+    renderTrade();
+    toast("Paper Mode · live-price fills only.");
+  });
+  $("#liveModeBtn")?.addEventListener("click", () => {
+    if (!exchangeReady()) {
+      toast("Save a trade-only API key and secret in Profile first.");
+      return;
+    }
+    state.liveMode = true;
+    persist();
+    renderTrade();
+    toast("Real Live Exchange Mode armed. Orders will be signed and sent for real.");
   });
   $("#btnQuickBuy").addEventListener("click", () => openPosition("buy", "quick-buy"));
   $("#btnQuickSell").addEventListener("click", () => openPosition("sell", "quick-sell"));
@@ -440,7 +667,8 @@ export function initTrade() {
   timer = setInterval(() => {
     refreshMarket();
     refreshChart();
-  }, 15000);
+  }, SCAN_MS);
+  heartbeatTimer = setInterval(renderHeartbeat, 1000);
 }
 
 export function getTradeState() {

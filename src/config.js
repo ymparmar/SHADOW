@@ -5,7 +5,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT_DIR = path.resolve(__dirname, "..");
 
 export const config = {
-  version: "6.0.0",
+  version: "7.0.0",
   port: Number(process.env.PORT || 3000),
   openaiApiKey: (process.env.OPENAI_API_KEY || "").trim(),
   openaiModel: (process.env.OPENAI_MODEL || "gpt-4o-mini").trim(),

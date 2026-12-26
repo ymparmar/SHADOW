@@ -19,6 +19,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
 import androidx.core.app.ActivityCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 
 class MainActivity : Activity() {
@@ -26,6 +27,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        instance = this
         NotificationHub.ensureChannels(this)
         requestRuntimePermissions()
 
@@ -66,6 +68,24 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         NotificationHub.ensureChannels(this)
+        pushPermissionState()
+        notifyAutoTransactions()
+    }
+
+    override fun onDestroy() {
+        if (instance === this) instance = null
+        super.onDestroy()
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQ_POST_NOTIF || requestCode == REQ_PERMS) {
+            pushPermissionState()
+        }
     }
 
     private fun requestRuntimePermissions() {
@@ -99,11 +119,81 @@ class MainActivity : Activity() {
     }
 
     private fun notificationsGranted(): Boolean {
-        return if (Build.VERSION.SDK_INT >= 33) {
+        val runtimeOk = if (Build.VERSION.SDK_INT >= 33) {
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
         } else {
             true
         }
+        return runtimeOk && NotificationManagerCompat.from(this).areNotificationsEnabled()
+    }
+
+    private fun askedNotifications(): Boolean {
+        return getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_ASKED_NOTIF, false)
+    }
+
+    private fun markAskedNotifications() {
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY_ASKED_NOTIF, true).apply()
+    }
+
+    private fun openAppNotificationSettings() {
+        try {
+            startActivity(
+                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                    putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                    putExtra("android.provider.extra.APP_PACKAGE", packageName)
+                }
+            )
+        } catch (_: Exception) {
+            try {
+                startActivity(
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                        data = Uri.parse("package:$packageName")
+                    }
+                )
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    private fun requestNotificationPermissionInternal(): String {
+        if (notificationsGranted()) return "granted"
+        if (Build.VERSION.SDK_INT < 33) {
+            if (!NotificationManagerCompat.from(this).areNotificationsEnabled()) {
+                openAppNotificationSettings()
+                return "settings"
+            }
+            return "granted"
+        }
+        val granted = ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        if (granted && !NotificationManagerCompat.from(this).areNotificationsEnabled()) {
+            openAppNotificationSettings()
+            return "settings"
+        }
+        val rationale = ActivityCompat.shouldShowRequestPermissionRationale(this, Manifest.permission.POST_NOTIFICATIONS)
+        if (askedNotifications() && !rationale && !granted) {
+            openAppNotificationSettings()
+            return "settings"
+        }
+        markAskedNotifications()
+        ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_POST_NOTIF)
+        return "requested"
+    }
+
+    private fun pushPermissionState() {
+        if (!::web.isInitialized) return
+        val status = if (notificationsGranted()) "granted" else "denied"
+        web.evaluateJavascript(
+            "window.dispatchEvent(new CustomEvent('shadow:notif-perm',{detail:'$status'}));",
+            null
+        )
+    }
+
+    fun pushAutoTransactions() {
+        if (!::web.isInitialized) return
+        web.evaluateJavascript(
+            "window.ShadowOnAutoTransactions && window.ShadowOnAutoTransactions();",
+            null
+        )
     }
 
     inner class DeviceBridge {
@@ -117,13 +207,63 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun requestNotificationPermission(): String {
-            runOnUiThread { requestRuntimePermissions() }
-            return if (notificationsGranted()) "granted" else "requested"
+            val result = arrayOf("requested")
+            val lock = Object()
+            runOnUiThread {
+                result[0] = requestNotificationPermissionInternal()
+                synchronized(lock) { lock.notifyAll() }
+            }
+            synchronized(lock) {
+                try {
+                    lock.wait(1200)
+                } catch (_: InterruptedException) {
+                }
+            }
+            return if (notificationsGranted()) "granted" else result[0]
         }
 
         @JavascriptInterface
         fun hasNotificationPermission(): String {
             return if (notificationsGranted()) "true" else "false"
+        }
+
+        @JavascriptInterface
+        fun sendTestNotification(title: String, body: String): String {
+            runOnUiThread {
+                if (!notificationsGranted()) {
+                    requestNotificationPermissionInternal()
+                }
+                NotificationHub.showAlert(
+                    this@MainActivity,
+                    "shadow-test-${System.currentTimeMillis()}",
+                    title.ifBlank { "SHADOW Test Alert" },
+                    body.ifBlank { "This is a real SHADOW heads-up notification." }
+                )
+                vibratePhone(220)
+            }
+            return "sent"
+        }
+
+        @JavascriptInterface
+        fun getAutoTransactions(): String {
+            return UpiNotificationListener.dump(this@MainActivity)
+        }
+
+        @JavascriptInterface
+        fun openNotificationListenerSettings(): String {
+            runOnUiThread {
+                try {
+                    startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                } catch (_: Exception) {
+                    Toast.makeText(this@MainActivity, "Could not open notification access.", Toast.LENGTH_SHORT).show()
+                }
+            }
+            return "opened"
+        }
+
+        @JavascriptInterface
+        fun hasNotificationListener(): String {
+            return if (UpiNotificationListener.listenerEnabled(this@MainActivity)) "true" else "false"
         }
 
         @JavascriptInterface
@@ -221,6 +361,7 @@ class MainActivity : Activity() {
                 "accessibility" -> Settings.ACTION_ACCESSIBILITY_SETTINGS
                 "app" -> Settings.ACTION_APPLICATION_SETTINGS
                 "notifications" -> Settings.ACTION_APP_NOTIFICATION_SETTINGS
+                "listener" -> Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS
                 "main" -> Settings.ACTION_SETTINGS
                 else -> return "Unknown settings section."
             }
@@ -302,5 +443,16 @@ class MainActivity : Activity() {
 
     companion object {
         private const val REQ_PERMS = 42
+        private const val REQ_POST_NOTIF = 43
+        private const val PREFS = "shadow_device_v7"
+        private const val KEY_ASKED_NOTIF = "asked_post_notifications"
+
+        @Volatile
+        private var instance: MainActivity? = null
+
+        fun notifyAutoTransactions() {
+            val activity = instance ?: return
+            activity.runOnUiThread { activity.pushAutoTransactions() }
+        }
     }
 }

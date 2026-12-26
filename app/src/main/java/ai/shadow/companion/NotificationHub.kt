@@ -12,8 +12,8 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 
 object NotificationHub {
-    const val CHANNEL_FREEZE = "shadow_freeze_sticky"
-    const val CHANNEL_ALERTS = "shadow_alerts_high"
+    const val CHANNEL_FREEZE = "shadow_freeze_sticky_v7"
+    const val CHANNEL_ALERTS = "shadow_alerts_high_v7"
 
     fun ensureChannels(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -35,6 +35,7 @@ object NotificationHub {
             enableLights(true)
             setSound(sound, audio)
             setShowBadge(true)
+            lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
         }
 
         val alerts = NotificationChannel(
@@ -42,12 +43,13 @@ object NotificationHub {
             "SHADOW Alerts",
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "Repeating reminders, price alerts, and trade notices."
+            description = "Heads-up alerts, trade notices, and test notifications."
             enableVibration(true)
             vibrationPattern = longArrayOf(0, 180, 80, 180, 80, 240)
             enableLights(true)
             setSound(sound, audio)
             setShowBadge(true)
+            lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
         }
 
         manager.createNotificationChannel(freeze)
@@ -82,12 +84,13 @@ object NotificationHub {
             .setOngoing(true)
             .setAutoCancel(false)
             .setOnlyAlertOnce(false)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setContentIntent(launchIntent(context, notifyId))
             .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setVibrate(longArrayOf(0, 220, 90, 220))
+            .setTicker(title.take(80))
             .build()
         notify(context, notifyId, notification)
     }
@@ -103,12 +106,15 @@ object NotificationHub {
             .setOngoing(false)
             .setAutoCancel(true)
             .setOnlyAlertOnce(false)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setContentIntent(launchIntent(context, notifyId))
             .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setVibrate(longArrayOf(0, 180, 80, 180, 80, 240))
+            .setTicker(title.take(80))
+            .setWhen(System.currentTimeMillis())
+            .setShowWhen(true)
             .build()
         notify(context, notifyId, notification)
     }

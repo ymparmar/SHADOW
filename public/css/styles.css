@@ -195,13 +195,58 @@ img, svg, canvas { max-width: 100%; }
 .mode-pill.ready { background: rgba(240, 195, 106, 0.14); color: var(--gold); }
 
 .coin-strip { display: grid; gap: 8px; margin-bottom: 14px; }
-.coin-row, .trade-row, .alert-row, .cash-row, .habit-row, .list-item {
+.trade-row, .alert-row, .cash-row, .habit-row, .list-item {
   display: flex; justify-content: space-between; gap: 8px; align-items: center;
   padding: 12px 0;
   border-bottom: 1px solid rgba(255,255,255,0.05);
 }
-.coin-row { cursor: pointer; }
-.coin-row.active { color: var(--cyan); }
+button.coin-row, .coin-row {
+  appearance: none;
+  -webkit-appearance: none;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  cursor: pointer;
+  text-align: left;
+  color: #ffffff;
+  background: rgba(15, 19, 32, 0.92);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 16px;
+  padding: 12px 14px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+}
+.coin-row strong, .coin-price { color: #ffffff; font-weight: 700; }
+.coin-row .muted { color: #c5d0ea; }
+.coin-row.active {
+  border-color: rgba(34, 240, 255, 0.55);
+  box-shadow: 0 0 0 1px rgba(34, 240, 255, 0.18), inset 0 1px 0 rgba(255,255,255,0.05);
+}
+.coin-px { text-align: right; }
+.chg-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 4px;
+  min-width: 72px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.chg-badge.up { color: #052e16; background: #22c55e; }
+.chg-badge.down { color: #4c0519; background: #fb7185; }
+.bot-heartbeat {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.bot-heartbeat .stat strong { font-size: 13px; }
+.mode-toggle-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 4px; }
+.report-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
 
 input, select, textarea, .search-input, .pill-select {
   width: 100%;
@@ -423,7 +468,7 @@ label.field, .field-label { display: block; font-size: 11px; color: var(--dim); 
   .main-grid { grid-template-columns: 1fr 1.1fr; grid-template-rows: 1fr; }
 }
 @media (max-width: 430px) {
-  .stat-row { grid-template-columns: 1fr 1fr; }
+  .stat-row, .bot-heartbeat, .report-grid { grid-template-columns: 1fr 1fr; }
   .brand-sub { display: none; }
   #statusLabel { display: none; }
   .status-pill { width: 38px; min-width: 38px; padding: 0; justify-content: center; }
