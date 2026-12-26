@@ -14,6 +14,20 @@ app.set("trust proxy", 1);
 app.use(securityHeaders);
 app.use(express.json({ limit: "64kb" }));
 
+app.use("/api", (req, res, next) => {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
+  res.setHeader(
+    "Access-Control-Allow-Headers",
+    "Content-Type, X-OpenAI-Key, X-OpenAI-Model, X-AI-Key, X-AI-Model, X-AI-Provider, Authorization"
+  );
+  res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+  if (req.method === "OPTIONS") {
+    return res.status(204).end();
+  }
+  next();
+});
+
 app.use("/api", apiRouter);
 
 // Serve the room page at "/". If the static files are not bundled with the
