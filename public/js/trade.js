@@ -1,6 +1,6 @@
 import { $, COINS, escapeHtml, haptic, loadJson, playChime, saveJson, toast, webNotify } from "./core.js";
 import { fetchKlines, fetchLivePrices } from "./market.js";
-import { pingAlert } from "./alerts.js";
+import { getAlertConfig, pingAlert } from "./alerts.js";
 import { closeSheets, openSheet } from "./sheets.js";
 
 const STATE_KEY = "shadow_trade_v7";
@@ -57,10 +57,132 @@ if (loaded.schema !== 7) {
   state.liveMode = Boolean(loaded.liveMode);
 }
 
-function persist() {
+function persist(forcePositions = false) {
   saveJson(STATE_KEY, state);
   window.dispatchEvent(new CustomEvent("shadow:badges"));
   window.dispatchEvent(new CustomEvent("shadow:pulse"));
+  syncNativeAutoTrade(forcePositions);
+}
+
+function nativeBridge() {
+  return window.ShadowNative || null;
+}
+
+function nativeAvailable() {
+  try {
+    return Boolean(nativeBridge()?.syncAutoTrade);
+  } catch {
+    return false;
+  }
+}
+
+function readNativeState() {
+  try {
+    const raw = nativeBridge()?.getAutoTradeState?.();
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function nativeOwnsScanner() {
+  if (!nativeAvailable()) return false;
+  if (state.auto) return true;
+  return Boolean(readNativeState()?.running);
+}
+
+function buildNativeConfig(forcePositions = false) {
+  const ex = exchangeConfig();
+  const alerts = getAlertConfig();
+  return {
+    auto: Boolean(state.auto),
+    liveMode: Boolean(state.liveMode),
+    pair: state.pair,
+    strategy: state.strategy,
+    size: Number(state.size) || 100,
+    tp: Number(state.tp) || 1.2,
+    sl: Number(state.sl) || 0.8,
+    trail: Number(state.trail) || 0.6,
+    dailyMaxLoss: Number(state.dailyMaxLoss) || 50,
+    dailyTarget: Number(state.dailyTarget) || 40,
+    maxOrderUsdt: Number(state.maxOrderUsdt) || 50,
+    cash: Number(state.cash) || 0,
+    realized: Number(state.realized) || 0,
+    wins: Number(state.wins) || 0,
+    losses: Number(state.losses) || 0,
+    dayKey: state.dayKey,
+    dayPnl: Number(state.dayPnl) || 0,
+    halted: Boolean(state.halted),
+    positions: state.positions,
+    history: state.history,
+    lastPrices: state.lastPrices,
+    ticks: state.ticks,
+    lastRsi: state.lastRsi,
+    botNote: state.botNote,
+    lastScanAt: state.lastScanAt,
+    nextScanAt: state.nextScanAt,
+    exchange: ex.name || "binance",
+    apiKey: ex.key || "",
+    apiSecret: ex.secret || "",
+    telegramToken: alerts.telegramToken || "",
+    telegramChatId: alerts.telegramChatId || "",
+    nativeRevision: Number(state.nativeRevision) || 0,
+    forcePositions: Boolean(forcePositions)
+  };
+}
+
+export function syncNativeAutoTrade(forcePositions = false) {
+  if (!nativeAvailable()) return null;
+  try {
+    if (!state.auto && !(state.positions || []).some((pos) => pos?.venue === "live")) {
+      const raw = nativeBridge().stopAutoTrade();
+      return raw ? JSON.parse(raw) : null;
+    }
+    const raw = nativeBridge().syncAutoTrade(JSON.stringify(buildNativeConfig(forcePositions)));
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function mergeNativeAutoTradeState() {
+  const native = readNativeState();
+  if (!native) return false;
+  const nativeRev = Number(native.nativeRevision) || 0;
+  const localRev = Number(state.nativeRevision) || 0;
+  if (nativeRev >= localRev) {
+    if (Array.isArray(native.positions)) state.positions = native.positions;
+    if (Array.isArray(native.history)) state.history = native.history;
+    if (Number.isFinite(Number(native.cash))) state.cash = Number(native.cash);
+    if (Number.isFinite(Number(native.realized))) state.realized = Number(native.realized);
+    if (Number.isFinite(Number(native.wins))) state.wins = Number(native.wins);
+    if (Number.isFinite(Number(native.losses))) state.losses = Number(native.losses);
+    if (native.dayKey) state.dayKey = native.dayKey;
+    if (Number.isFinite(Number(native.dayPnl))) state.dayPnl = Number(native.dayPnl);
+    if (typeof native.halted === "boolean") state.halted = native.halted;
+    if (typeof native.auto === "boolean") state.auto = native.auto;
+    if (typeof native.liveMode === "boolean") state.liveMode = native.liveMode;
+    if (native.lastPrices && typeof native.lastPrices === "object") {
+      state.lastPrices = { ...state.lastPrices, ...native.lastPrices };
+    }
+    if (native.botNote) state.botNote = native.botNote;
+    if (native.lastScanAt) state.lastScanAt = Number(native.lastScanAt) || state.lastScanAt;
+    if (native.nextScanAt) state.nextScanAt = Number(native.nextScanAt) || state.nextScanAt;
+    if (native.lastRsi != null) state.lastRsi = native.lastRsi;
+    state.nativeRevision = nativeRev;
+  }
+  saveJson(STATE_KEY, state);
+  window.dispatchEvent(new CustomEvent("shadow:badges"));
+  window.dispatchEvent(new CustomEvent("shadow:pulse"));
+  return true;
+}
+
+function renderBackgroundBadge() {
+  const badge = $("#bgTradeBadge");
+  if (!badge) return;
+  badge.hidden = !(nativeAvailable() && state.auto);
 }
 
 function todayKey() {
@@ -151,15 +273,16 @@ function rsiFromCloses(closes, period = 14) {
   return 100 - 100 / (1 + rs);
 }
 
-async function placeLiveOrder(side, reason) {
+async function placeLiveOrder(side, reason, symbolOverride) {
   const ex = exchangeConfig();
-  const px = priceOf(state.pair);
+  const symbol = symbolOverride || state.pair;
+  const px = priceOf(symbol);
   const quote = Math.min(Number(state.size) || 100, Number(state.maxOrderUsdt) || 50);
   const payload = {
     exchange: ex.name || "binance",
     apiKey: ex.key,
     apiSecret: ex.secret,
-    symbol: state.pair,
+    symbol,
     side: side === "sell" ? "SELL" : "BUY",
     quoteOrderQty: quote,
     maxOrderUsdt: Number(state.maxOrderUsdt) || 50,
@@ -212,7 +335,7 @@ async function openPosition(side, reason = "manual") {
     } catch (err) {
       state.liveMode = false;
       state.botNote = "Live Mode paused, switched back to Paper Mode.";
-      persist();
+      persist(true);
       renderTrade();
       toast(state.botNote);
       await pingLiveOrderFailure(`SHADOW live order failed\n${err.message || "Live order rejected."}`);
@@ -242,16 +365,20 @@ async function openPosition(side, reason = "manual") {
     reason,
     venue
   });
-  persist();
+  persist(true);
   renderTrade();
   notifyTrade(`${side.toUpperCase()} ${symbol} @ ${fillPx.toFixed(2)} · ${reason} · ${venue} fill`);
 }
 
 async function closePosition(pos, reason = "manual") {
   let px = priceOf(pos.symbol) || pos.entry;
+  if (pos.venue === "live" && !liveArmed()) {
+    toast("Turn Live Mode ON to close a live exchange position.");
+    return;
+  }
   if (pos.venue === "live" && liveArmed()) {
     try {
-      const live = await placeLiveOrder(pos.side === "buy" ? "sell" : "buy", reason);
+      const live = await placeLiveOrder(pos.side === "buy" ? "sell" : "buy", reason, pos.symbol);
       px = live.px || px;
     } catch (err) {
       toast(err.message || "Live close failed.");
@@ -283,7 +410,7 @@ async function closePosition(pos, reason = "manual") {
     state.auto = false;
     pingAlert(`SHADOW daily guard hit. Day PnL ${state.dayPnl.toFixed(2)} USDT.`, { whatsapp: true });
   }
-  persist();
+  persist(true);
   renderTrade();
   notifyTrade(`${reason.toUpperCase()} ${pos.symbol} PnL ${pnl.toFixed(2)} USDT · ${pos.venue || "paper"}`);
 }
@@ -515,6 +642,7 @@ function renderTrade() {
 
   $("#autoTradeToggle").classList.toggle("on", state.auto);
   $("#autoTradeToggle").setAttribute("aria-pressed", String(state.auto));
+  renderBackgroundBadge();
 }
 
 async function refreshMarket() {
@@ -523,11 +651,17 @@ async function refreshMarket() {
   try {
     market = await fetchLivePrices();
     for (const coin of market.coins) state.lastPrices[coin.symbol] = coin.priceUsd;
-    managePositions();
-    await runStrategy();
+    if (nativeOwnsScanner()) {
+      mergeNativeAutoTradeState();
+    } else {
+      managePositions();
+      await runStrategy();
+    }
     checkAlerts();
-    state.lastScanAt = Date.now();
-    state.nextScanAt = state.lastScanAt + SCAN_MS;
+    if (!nativeOwnsScanner()) {
+      state.lastScanAt = Date.now();
+      state.nextScanAt = state.lastScanAt + SCAN_MS;
+    }
     persist();
     renderTrade();
   } catch (err) {
@@ -590,14 +724,17 @@ export function initTrade() {
   $("#autoTradeToggle").addEventListener("click", () => {
     state.auto = !state.auto;
     if (state.auto) state.halted = false;
-    persist();
+    persist(true);
+    if (!state.auto) {
+      try { nativeBridge()?.stopAutoTrade?.(); } catch { /* browser preview */ }
+    }
     renderTrade();
     toast(state.auto ? `Auto-trade ON · ${liveArmed() ? "live exchange" : "paper"} mode` : "Auto-trade OFF");
     haptic();
   });
   $("#paperModeBtn")?.addEventListener("click", () => {
     state.liveMode = false;
-    persist();
+    persist(true);
     renderTrade();
     toast("Paper Mode · live-price fills only.");
   });
@@ -607,7 +744,7 @@ export function initTrade() {
       return;
     }
     state.liveMode = true;
-    persist();
+    persist(true);
     renderTrade();
     toast("Real Live Exchange Mode armed. Orders will be signed and sent for real.");
   });
@@ -631,7 +768,13 @@ export function initTrade() {
     state.trail = Number($("#tradeTrail").value) || 0.6;
     state.dailyMaxLoss = Number($("#dailyMaxLoss").value) || 50;
     state.dailyTarget = Number($("#dailyTarget").value) || 40;
-    persist();
+    for (const pos of state.positions) {
+      pos.tp = state.tp;
+      pos.sl = state.sl;
+      pos.trail = state.trail;
+    }
+    persist(true);
+    renderTrade();
     closeSheets();
     toast("Strategy saved.");
   });
@@ -675,6 +818,18 @@ export function initTrade() {
     toast("Payment request prepared.");
   });
 
+  mergeNativeAutoTradeState();
+  if (state.auto) syncNativeAutoTrade(true);
+  window.ShadowOnAutoTradeResume = () => {
+    mergeNativeAutoTradeState();
+    renderTrade();
+  };
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "visible") return;
+    mergeNativeAutoTradeState();
+    renderTrade();
+  });
+
   renderTrade();
   refreshMarket();
   refreshChart();
@@ -682,7 +837,11 @@ export function initTrade() {
     refreshMarket();
     refreshChart();
   }, SCAN_MS);
-  heartbeatTimer = setInterval(renderHeartbeat, 1000);
+  heartbeatTimer = setInterval(() => {
+    if (nativeOwnsScanner()) mergeNativeAutoTradeState();
+    renderHeartbeat();
+    renderBackgroundBadge();
+  }, 1000);
 }
 
 export function getTradeState() {

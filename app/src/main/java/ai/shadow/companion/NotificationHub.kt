@@ -14,6 +14,8 @@ import androidx.core.app.NotificationManagerCompat
 object NotificationHub {
     const val CHANNEL_FREEZE = "shadow_freeze_sticky_v7"
     const val CHANNEL_ALERTS = "shadow_alerts_high_v7"
+    const val CHANNEL_AUTOTRADE = "shadow_autotrade_fg_v1"
+    const val AUTOTRADE_FG_ID = 7100
 
     fun ensureChannels(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -52,8 +54,21 @@ object NotificationHub {
             lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
         }
 
+        val autoTrade = NotificationChannel(
+            CHANNEL_AUTOTRADE,
+            "SHADOW Auto-Trade",
+            NotificationManager.IMPORTANCE_LOW
+        ).apply {
+            description = "Persistent background Auto-Trade status while SHADOW watches the market."
+            enableVibration(false)
+            setSound(null, null)
+            setShowBadge(false)
+            lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+        }
+
         manager.createNotificationChannel(freeze)
         manager.createNotificationChannel(alerts)
+        manager.createNotificationChannel(autoTrade)
     }
 
     fun notificationId(id: String, sticky: Boolean = false): Int {
@@ -123,6 +138,13 @@ object NotificationHub {
         val manager = NotificationManagerCompat.from(context)
         manager.cancel(notificationId(id, sticky = false))
         manager.cancel(notificationId(id, sticky = true))
+    }
+
+    fun cancelAutoTradeForeground(context: Context) {
+        try {
+            NotificationManagerCompat.from(context).cancel(AUTOTRADE_FG_ID)
+        } catch (_: Exception) {
+        }
     }
 
     private fun notify(context: Context, id: Int, notification: android.app.Notification) {
