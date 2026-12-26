@@ -19,7 +19,7 @@ export function securityHeaders(_req, res, next) {
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "img-src 'self' data: blob:",
       "font-src 'self' data: https://fonts.gstatic.com",
-      "connect-src 'self' https://data-api.binance.vision https://api.binance.com https://api.coingecko.com https://api.frankfurter.app https://open.er-api.com https://api.telegram.org",
+      "connect-src 'self' https://data-api.binance.vision https://api.binance.com https://api.coingecko.com https://api.frankfurter.app https://open.er-api.com https://api.telegram.org https://generativelanguage.googleapis.com https://api.groq.com https://openrouter.ai https://api.openai.com",
       "media-src 'self'",
       "object-src 'none'",
       "frame-ancestors 'none'",

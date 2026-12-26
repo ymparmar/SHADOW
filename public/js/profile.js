@@ -1,10 +1,24 @@
 import { $, loadJson, saveJson, toast } from "./core.js";
 import { getAlertConfig, openWhatsAppAlert, saveAlertConfig, sendTelegramAlert } from "./alerts.js";
+import { PROVIDERS, getAiConfig, saveAiConfig, testAiConnection } from "./ai-client.js";
+import { openSheet } from "./sheets.js";
 
-const EX_KEY = "shadow_exchange_v5";
+const EX_KEY = "shadow_exchange_v6";
+
+function fillModels(provider, selected) {
+  const models = PROVIDERS[provider]?.models || [];
+  $("#aiModel").innerHTML = models.map((m) => `<option value="${m}">${m}</option>`).join("");
+  if (selected && models.includes(selected)) $("#aiModel").value = selected;
+  $("#aiKeyHelp").textContent = PROVIDERS[provider]?.help || "";
+}
 
 export function initProfile() {
-  const ex = loadJson(EX_KEY, {});
+  const cfg = getAiConfig();
+  $("#aiProvider").value = cfg.provider;
+  $("#aiKey").value = cfg.key;
+  fillModels(cfg.provider, cfg.model);
+
+  const ex = loadJson(EX_KEY, loadJson("shadow_exchange_v5", {}));
   $("#exName").value = ex.name || "binance";
   $("#exKey").value = ex.key || "";
   $("#exSecret").value = ex.secret || "";
@@ -16,6 +30,33 @@ export function initProfile() {
   $("#waNumber").value = alerts.whatsapp || "";
   $("#themePick").value = localStorage.getItem("shadow_theme_v5") || "midnight";
 
+  $("#aiProvider").addEventListener("change", () => fillModels($("#aiProvider").value));
+  $("#btnSaveAi").addEventListener("click", () => {
+    saveAiConfig({
+      provider: $("#aiProvider").value,
+      key: $("#aiKey").value.trim(),
+      model: $("#aiModel").value
+    });
+    window.dispatchEvent(new CustomEvent("shadow:ai"));
+    toast("AI Engine saved on this device.");
+  });
+  $("#btnTestAi").addEventListener("click", async () => {
+    saveAiConfig({
+      provider: $("#aiProvider").value,
+      key: $("#aiKey").value.trim(),
+      model: $("#aiModel").value
+    });
+    $("#aiTestResult").textContent = "Testing live connection…";
+    try {
+      const result = await testAiConnection();
+      $("#aiTestResult").textContent = `Live · ${result.provider} · ${result.model} · ${result.latencyMs} ms`;
+      window.dispatchEvent(new CustomEvent("shadow:ai"));
+    } catch (err) {
+      $("#aiTestResult").textContent = err.message || "Connection failed.";
+    }
+  });
+
+  $("#btnOpenExchangeSheet").addEventListener("click", () => openSheet("#exchangeSheet"));
   $("#btnSaveExchange").addEventListener("click", () => {
     saveJson(EX_KEY, {
       name: $("#exName").value,
@@ -23,7 +64,8 @@ export function initProfile() {
       secret: $("#exSecret").value.trim(),
       live: $("#exLive").checked
     });
-    toast($("#exLive").checked ? "Live API mode armed locally. Paper engine still runs until orders are wired." : "Exchange settings saved. Paper mode remains default.");
+    window.dispatchEvent(new CustomEvent("shadow:pulse"));
+    toast($("#exLive").checked ? "EXCHANGE API READY. Paper fills still use live prices." : "Exchange settings saved. Paper mode remains default.");
   });
 
   $("#btnSaveAlerts").addEventListener("click", () => {
@@ -41,18 +83,16 @@ export function initProfile() {
       telegramChatId: $("#tgChat").value.trim(),
       whatsapp: $("#waNumber").value.trim()
     });
-    const result = await sendTelegramAlert("SHADOW v5 test alert — Telegram is connected.");
+    const result = await sendTelegramAlert("SHADOW v6 test alert — Telegram is connected.");
     toast(result.ok ? "Test alert sent to Telegram." : (result.reason || "Could not send Telegram test."));
   });
 
   $("#btnTestWhatsApp").addEventListener("click", () => {
     saveAlertConfig({ whatsapp: $("#waNumber").value.trim() });
-    openWhatsAppAlert("SHADOW v5 WhatsApp test — alerts are ready.");
+    openWhatsAppAlert("SHADOW v6 WhatsApp test — alerts are ready.");
   });
 
-  $("#btnOpenByok").addEventListener("click", () => $("#btnSettings").click());
-  $("#btnProProfile").addEventListener("click", () => $("#btnPro").click());
-  $("#btnVoiceProfile").addEventListener("click", () => $("#btnTts").click());
+  $("#btnVoiceProfile").addEventListener("click", () => $("#btnTts")?.click());
 
   $("#themePick").addEventListener("change", (e) => {
     const theme = e.target.value;

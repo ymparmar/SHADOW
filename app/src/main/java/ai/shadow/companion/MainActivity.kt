@@ -2,9 +2,7 @@ package ai.shadow.companion
 
 import android.Manifest
 import android.app.Activity
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.PendingIntent
+import android.app.AlarmManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -21,7 +19,6 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
 import androidx.core.app.ActivityCompat
-import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 
 class MainActivity : Activity() {
@@ -29,13 +26,14 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        ensureNotificationChannel()
+        NotificationHub.ensureChannels(this)
         requestRuntimePermissions()
 
         web = WebView(this)
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
         web.settings.mediaPlaybackRequiresUserGesture = false
+        web.settings.databaseEnabled = true
         web.webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(request: PermissionRequest) {
                 runOnUiThread { request.grant(request.resources) }
@@ -65,6 +63,11 @@ class MainActivity : Activity() {
         web.loadUrl("https://ymparmar.github.io/SHADOW/")
     }
 
+    override fun onResume() {
+        super.onResume()
+        NotificationHub.ensureChannels(this)
+    }
+
     private fun requestRuntimePermissions() {
         val needed = mutableListOf<String>()
         if (Build.VERSION.SDK_INT >= 33 &&
@@ -76,27 +79,31 @@ class MainActivity : Activity() {
             needed.add(Manifest.permission.RECORD_AUDIO)
         }
         if (needed.isNotEmpty()) {
-            ActivityCompat.requestPermissions(this, needed.toTypedArray(), 42)
+            ActivityCompat.requestPermissions(this, needed.toTypedArray(), REQ_PERMS)
+        }
+        maybeRequestExactAlarms()
+    }
+
+    private fun maybeRequestExactAlarms() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        val alarm = getSystemService(AlarmManager::class.java)
+        if (alarm.canScheduleExactAlarms()) return
+        try {
+            startActivity(
+                Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+                    data = Uri.parse("package:$packageName")
+                }
+            )
+        } catch (_: Exception) {
         }
     }
 
-    private fun ensureNotificationChannel() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        val manager = getSystemService(NotificationManager::class.java)
-        val channel = NotificationChannel(
-            CHANNEL_ID,
-            "SHADOW Freeze Reminders",
-            NotificationManager.IMPORTANCE_HIGH
-        ).apply {
-            description = "Sticky reminders that stay locked until you mark them done."
-            enableVibration(true)
-            vibrationPattern = longArrayOf(0, 180, 80, 180)
+    private fun notificationsGranted(): Boolean {
+        return if (Build.VERSION.SDK_INT >= 33) {
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        } else {
+            true
         }
-        manager.createNotificationChannel(channel)
-    }
-
-    private fun notificationId(id: String): Int {
-        return (id.hashCode() and 0x7fffffff) % 100000 + 1000
     }
 
     inner class DeviceBridge {
@@ -107,6 +114,59 @@ class MainActivity : Activity() {
             "chrome" to "com.android.chrome",
             "spotify" to "com.spotify.music"
         )
+
+        @JavascriptInterface
+        fun requestNotificationPermission(): String {
+            runOnUiThread { requestRuntimePermissions() }
+            return if (notificationsGranted()) "granted" else "requested"
+        }
+
+        @JavascriptInterface
+        fun hasNotificationPermission(): String {
+            return if (notificationsGranted()) "true" else "false"
+        }
+
+        @JavascriptInterface
+        fun scheduleReminder(id: String, title: String, body: String, intervalMinutes: String): String {
+            val minutes = intervalMinutes.toIntOrNull() ?: 15
+            ReminderScheduler.schedule(
+                this@MainActivity,
+                id,
+                title,
+                body,
+                minutes,
+                frozen = false
+            )
+            return "scheduled"
+        }
+
+        @JavascriptInterface
+        fun scheduleFrozenReminder(id: String, title: String, body: String, intervalMinutes: String): String {
+            val minutes = intervalMinutes.toIntOrNull() ?: 15
+            ReminderScheduler.schedule(
+                this@MainActivity,
+                id,
+                title,
+                body,
+                minutes,
+                frozen = true
+            )
+            return "scheduled"
+        }
+
+        @JavascriptInterface
+        fun cancelReminder(id: String): String {
+            ReminderScheduler.cancel(this@MainActivity, id)
+            return "cancelled"
+        }
+
+        @JavascriptInterface
+        fun showAlertNotification(id: String, title: String, body: String) {
+            runOnUiThread {
+                NotificationHub.showAlert(this@MainActivity, id, title, body)
+                vibratePhone(180)
+            }
+        }
 
         @JavascriptInterface
         fun openApp(appKey: String): String {
@@ -160,11 +220,16 @@ class MainActivity : Activity() {
                 "sound" -> Settings.ACTION_SOUND_SETTINGS
                 "accessibility" -> Settings.ACTION_ACCESSIBILITY_SETTINGS
                 "app" -> Settings.ACTION_APPLICATION_SETTINGS
+                "notifications" -> Settings.ACTION_APP_NOTIFICATION_SETTINGS
                 "main" -> Settings.ACTION_SETTINGS
                 else -> return "Unknown settings section."
             }
             return try {
-                startActivity(Intent(action))
+                val intent = Intent(action)
+                if (section.equals("notifications", ignoreCase = true)) {
+                    intent.putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                }
+                startActivity(intent)
                 "Opening $section settings"
             } catch (_: Exception) {
                 "Could not open settings."
@@ -197,31 +262,7 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun showStickyNotification(id: String, title: String, body: String) {
             runOnUiThread {
-                ensureNotificationChannel()
-                val launch = Intent(this@MainActivity, MainActivity::class.java).apply {
-                    flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                }
-                val pending = PendingIntent.getActivity(
-                    this@MainActivity,
-                    notificationId(id),
-                    launch,
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                )
-                val notification = NotificationCompat.Builder(this@MainActivity, CHANNEL_ID)
-                    .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-                    .setContentTitle(title.take(80).ifBlank { "SHADOW Freeze" })
-                    .setContentText(body.take(180).ifBlank { "Sticky reminder is locked on." })
-                    .setStyle(NotificationCompat.BigTextStyle().bigText(body.take(500)))
-                    .setOngoing(true)
-                    .setAutoCancel(false)
-                    .setOnlyAlertOnce(false)
-                    .setPriority(NotificationCompat.PRIORITY_HIGH)
-                    .setCategory(NotificationCompat.CATEGORY_REMINDER)
-                    .setContentIntent(pending)
-                    .setVibrate(longArrayOf(0, 180, 80, 180))
-                    .build()
-                val manager = getSystemService(NotificationManager::class.java)
-                manager.notify(notificationId(id), notification)
+                NotificationHub.showSticky(this@MainActivity, id, title, body)
                 vibratePhone()
             }
         }
@@ -229,8 +270,7 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun cancelStickyNotification(id: String) {
             runOnUiThread {
-                val manager = getSystemService(NotificationManager::class.java)
-                manager.cancel(notificationId(id))
+                NotificationHub.cancel(this@MainActivity, id)
             }
         }
 
@@ -261,6 +301,6 @@ class MainActivity : Activity() {
     }
 
     companion object {
-        private const val CHANNEL_ID = "shadow_freeze"
+        private const val REQ_PERMS = 42
     }
 }

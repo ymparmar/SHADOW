@@ -1,7 +1,7 @@
 {
   "name": "shadow-digital-companion",
-  "version": "5.0.0",
-  "description": "SHADOW v5.0 Extreme Super-App — AI companion, live paper trading, freeze reminders, INR cashflow, and focus tools",
+  "version": "6.0.0",
+  "description": "SHADOW v6.0 — real AI, live paper trading, native Android reminders, INR pulse, and a clean super-app shell",
   "private": true,
   "type": "module",
   "scripts": {
