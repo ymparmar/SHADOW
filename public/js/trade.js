@@ -7,6 +7,11 @@ const STATE_KEY = "shadow_trade_v7";
 const ALERT_KEY = "shadow_price_alerts_v6";
 const EX_KEY = "shadow_exchange_v6";
 const SCAN_MS = 15000;
+const LIVE_ERROR_ALERT_KEY = "shadow_live_error_alert_at";
+const LIVE_ERROR_ALERT_MS = 10 * 60 * 1000;
+const API_ORIGIN = location.hostname.endsWith("github.io")
+  ? "https://shadow-v2-kohl.vercel.app"
+  : "";
 
 const defaultState = () => ({
   schema: 7,
@@ -124,6 +129,14 @@ async function notifyTrade(text) {
   await pingAlert(`SHADOW Trade\n${text}`);
 }
 
+async function pingLiveOrderFailure(text) {
+  const now = Date.now();
+  const last = Number(localStorage.getItem(LIVE_ERROR_ALERT_KEY) || 0);
+  if (Number.isFinite(last) && now - last < LIVE_ERROR_ALERT_MS) return;
+  localStorage.setItem(LIVE_ERROR_ALERT_KEY, String(now));
+  await pingAlert(text);
+}
+
 function rsiFromCloses(closes, period = 14) {
   if (!Array.isArray(closes) || closes.length < period + 1) return null;
   let gains = 0;
@@ -154,7 +167,7 @@ async function placeLiveOrder(side, reason) {
     dailyMaxLoss: state.dailyMaxLoss,
     price: px
   };
-  const res = await fetch("/api/trade/live-order", {
+  const res = await fetch(`${API_ORIGIN}/api/trade/live-order`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload)
@@ -197,11 +210,12 @@ async function openPosition(side, reason = "manual") {
       notional = Number(live.quoteQty || qty * fillPx);
       venue = "live";
     } catch (err) {
-      state.botNote = err.message || "Live order rejected.";
+      state.liveMode = false;
+      state.botNote = "Live Mode paused, switched back to Paper Mode.";
       persist();
       renderTrade();
       toast(state.botNote);
-      await pingAlert(`SHADOW live order failed\n${state.botNote}`);
+      await pingLiveOrderFailure(`SHADOW live order failed\n${err.message || "Live order rejected."}`);
       return;
     }
   } else {
@@ -241,7 +255,7 @@ async function closePosition(pos, reason = "manual") {
       px = live.px || px;
     } catch (err) {
       toast(err.message || "Live close failed.");
-      await pingAlert(`SHADOW live close failed\n${err.message || "unknown error"}`);
+      await pingLiveOrderFailure(`SHADOW live close failed\n${err.message || "unknown error"}`);
       return;
     }
   }

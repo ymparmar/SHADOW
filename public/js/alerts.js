@@ -1,6 +1,9 @@
 import { loadJson, saveJson, toast } from "./core.js";
 
 const KEY = "shadow_alert_config_v5";
+const API_ORIGIN = location.hostname.endsWith("github.io")
+  ? "https://shadow-v2-kohl.vercel.app"
+  : "";
 
 export function getAlertConfig() {
   return {
@@ -23,7 +26,7 @@ export async function sendTelegramAlert(text) {
     return { ok: false, skipped: true, reason: "Telegram is not configured." };
   }
   try {
-    const res = await fetch("/api/alerts/telegram", {
+    const res = await fetch(`${API_ORIGIN}/api/alerts/telegram`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
