@@ -5,6 +5,7 @@ import android.app.Activity
 import android.app.AlarmManager
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.speech.RecognizerIntent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -30,7 +31,14 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         instance = this
         NotificationHub.ensureChannels(this)
+        if (UpiAlertStore.dailySummaryEnabled(this)) {
+            UpiSummaryScheduler.schedule(this)
+        }
         requestRuntimePermissions()
+        handleShareIntent(intent)
+        if (LocationStore.isEnabled(this)) {
+            LocationTimelineService.start(this)
+        }
 
         web = WebView(this)
         web.settings.javaScriptEnabled = true
@@ -74,6 +82,40 @@ class MainActivity : Activity() {
         notifyAutoTransactions()
         resumeAutoTradeIfNeeded()
         notifyAutoTradeState()
+        notifyTimeline()
+        pushSharedText()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleShareIntent(intent)
+        pushSharedText()
+    }
+
+    private fun handleShareIntent(intent: Intent?) {
+        if (intent?.action != Intent.ACTION_SEND) return
+        val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim().orEmpty()
+        if (text.isNotBlank()) LocationStore.saveShare(this, text)
+    }
+
+    private fun pushSharedText() {
+        if (!::web.isInitialized) return
+        val text = LocationStore.consumeShare(this)
+        if (text.isBlank()) return
+        val encoded = org.json.JSONObject.quote(text)
+        web.evaluateJavascript(
+            "window.ShadowOnSharedText && window.ShadowOnSharedText($encoded);",
+            null
+        )
+    }
+
+    fun pushTimeline() {
+        if (!::web.isInitialized) return
+        web.evaluateJavascript(
+            "window.dispatchEvent(new CustomEvent('shadow:timeline'));",
+            null
+        )
     }
 
     private fun resumeAutoTradeIfNeeded() {
@@ -99,6 +141,21 @@ class MainActivity : Activity() {
         if (requestCode == REQ_POST_NOTIF || requestCode == REQ_PERMS) {
             pushPermissionState()
         }
+        if (requestCode == REQ_LOCATION && LocationStore.isEnabled(this)) {
+            LocationTimelineService.start(this)
+        }
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQ_SPEECH || resultCode != RESULT_OK) return
+        val spoken = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
+        if (spoken.isBlank() || !::web.isInitialized) return
+        val encoded = org.json.JSONObject.quote(spoken)
+        web.evaluateJavascript(
+            "window.ShadowOnSpeechResult && window.ShadowOnSpeechResult($encoded);",
+            null
+        )
     }
 
     private fun requestRuntimePermissions() {
@@ -307,6 +364,50 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
+        fun syncUpiAlerts(jsonConfig: String): String {
+            UpiAlertStore.applyWebConfig(this@MainActivity, jsonConfig)
+            return "synced"
+        }
+
+        @JavascriptInterface
+        fun showUpiDailySummary(): String {
+            val totals = UpiSummaryScheduler.showNow(this@MainActivity, reason = "on-demand")
+            return org.json.JSONObject()
+                .put("day", totals.dayKey)
+                .put("spent", totals.spent)
+                .put("received", totals.received)
+                .put("count", totals.count)
+                .toString()
+        }
+
+        @JavascriptInterface
+        fun getUpiDailySummary(): String {
+            val totals = UpiSummaryScheduler.totalsForToday(this@MainActivity)
+            return org.json.JSONObject()
+                .put("day", totals.dayKey)
+                .put("spent", totals.spent)
+                .put("received", totals.received)
+                .put("count", totals.count)
+                .toString()
+        }
+
+        @JavascriptInterface
+        fun openAppDetailsSettings(): String {
+            runOnUiThread {
+                try {
+                    startActivity(
+                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                            data = Uri.parse("package:$packageName")
+                        }
+                    )
+                } catch (_: Exception) {
+                    Toast.makeText(this@MainActivity, "Could not open app settings.", Toast.LENGTH_SHORT).show()
+                }
+            }
+            return "opened"
+        }
+
+        @JavascriptInterface
         fun scheduleReminder(id: String, title: String, body: String, intervalMinutes: String): String {
             val minutes = intervalMinutes.toIntOrNull() ?: 15
             ReminderScheduler.schedule(
@@ -487,6 +588,61 @@ class MainActivity : Activity() {
         fun getAutoTradeState(): String {
             return AutoTradeStore.publicState(this@MainActivity).toString()
         }
+
+        @JavascriptInterface
+        fun startLocationTimeline(): String {
+            val fine = ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.ACCESS_FINE_LOCATION)
+            val coarse = ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.ACCESS_COARSE_LOCATION)
+            if (fine != PackageManager.PERMISSION_GRANTED && coarse != PackageManager.PERMISSION_GRANTED) {
+                runOnUiThread {
+                    ActivityCompat.requestPermissions(
+                        this@MainActivity,
+                        arrayOf(
+                            Manifest.permission.ACCESS_FINE_LOCATION,
+                            Manifest.permission.ACCESS_COARSE_LOCATION
+                        ),
+                        REQ_LOCATION
+                    )
+                }
+                LocationStore.setEnabled(this@MainActivity, true)
+                return "permission"
+            }
+            LocationStore.setEnabled(this@MainActivity, true)
+            LocationTimelineService.start(this@MainActivity)
+            return "started"
+        }
+
+        @JavascriptInterface
+        fun stopLocationTimeline(): String {
+            LocationTimelineService.stop(this@MainActivity)
+            return "stopped"
+        }
+
+        @JavascriptInterface
+        fun getLocationTimeline(): String {
+            return LocationStore.dump(this@MainActivity)
+        }
+
+        @JavascriptInterface
+        fun consumeSharedText(): String {
+            return LocationStore.consumeShare(this@MainActivity)
+        }
+
+        @JavascriptInterface
+        fun startSpeechRecognition(): String {
+            runOnUiThread {
+                try {
+                    val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak a product, dish, or topic")
+                    }
+                    startActivityForResult(intent, REQ_SPEECH)
+                } catch (_: Exception) {
+                    Toast.makeText(this@MainActivity, "Speech recognition is unavailable.", Toast.LENGTH_SHORT).show()
+                }
+            }
+            return "listening"
+        }
     }
 
     private fun vibratePhone(durationMs: Long = 80L) {
@@ -511,6 +667,8 @@ class MainActivity : Activity() {
     companion object {
         private const val REQ_PERMS = 42
         private const val REQ_POST_NOTIF = 43
+        private const val REQ_LOCATION = 44
+        private const val REQ_SPEECH = 45
         private const val PREFS = "shadow_device_v7"
         private const val KEY_ASKED_NOTIF = "asked_post_notifications"
         private const val KEY_ASKED_BATTERY = "asked_ignore_battery_optimizations"
@@ -526,6 +684,11 @@ class MainActivity : Activity() {
         fun notifyAutoTradeState() {
             val activity = instance ?: return
             activity.runOnUiThread { activity.pushAutoTradeState() }
+        }
+
+        fun notifyTimeline() {
+            val activity = instance ?: return
+            activity.runOnUiThread { activity.pushTimeline() }
         }
     }
 }

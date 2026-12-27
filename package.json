@@ -1,12 +1,13 @@
 {
   "name": "shadow-digital-companion",
-  "version": "7.0.0",
-  "description": "SHADOW v7.0 — full automation, live Android alerts, auto-trade, UPI capture, and monthly reports",
+  "version": "7.2.0",
+  "description": "SHADOW v7.2.0 — live Auto-Trade, Auto-UPI, IST cashflow, and India deal finder",
   "private": true,
   "type": "module",
   "scripts": {
     "start": "node src/server.js",
-    "dev": "node --watch src/server.js"
+    "dev": "node --watch src/server.js",
+    "test": "node --test tests/*.test.js"
   },
   "engines": {
     "node": ">=20.0.0"

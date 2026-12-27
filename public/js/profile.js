@@ -77,6 +77,12 @@ export function initProfile() {
       whatsapp: $("#waNumber").value.trim()
     });
     syncNativeAutoTrade(false);
+    try {
+      window.AndroidBridge?.syncUpiAlerts?.(JSON.stringify({
+        telegramToken: $("#tgToken").value.trim(),
+        telegramChatId: $("#tgChat").value.trim()
+      }));
+    } catch { /* browser preview */ }
     toast("Alert config saved on this device.");
   });
 

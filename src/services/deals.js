@@ -1,0 +1,422 @@
+import { extractProductQuery } from "./intent.js";
+import { fetchCoupons } from "./coupons.js";
+import { nearbyMapsUrl } from "./geo.js";
+
+const UA =
+  "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
+const FETCH_MS = 12_000;
+const CACHE_MS = 90_000;
+
+const cache = new Map();
+
+const STORE_SEARCH = [
+  { store: "Amazon.in", url: (q) => `https://www.amazon.in/s?k=${encodeURIComponent(q)}` },
+  { store: "Flipkart", url: (q) => `https://www.flipkart.com/search?q=${encodeURIComponent(q)}` },
+  { store: "Myntra", url: (q) => `https://www.myntra.com/${encodeURIComponent(q)}` },
+  { store: "Croma", url: (q) => `https://www.croma.com/searchB?q=${encodeURIComponent(q)}` },
+  { store: "Reliance Digital", url: (q) => `https://www.reliancedigital.in/search?q=${encodeURIComponent(q)}` },
+  { store: "Tata CLiQ", url: (q) => `https://www.tatacliq.com/search/?searchCategory=all&text=${encodeURIComponent(q)}` },
+  { store: "Meesho", url: (q) => `https://www.meesho.com/search?q=${encodeURIComponent(q)}` }
+];
+
+const CATEGORY_KEYWORDS = {
+  electronics: ["laptop", "tv", "earbud", "headphone", "charger", "camera", "speaker", "ssd", "monitor", "tablet", "power bank", "router"],
+  mobiles: ["iphone", "mobile", "phone", "galaxy", "pixel", "oneplus", "redmi", "realme", "vivo", "oppo", "5g"],
+  fashion: ["shirt", "shoe", "sneaker", "dress", "jean", "kurta", "saree", "nike", "adidas", "watch", "bag", "tshirt", "t-shirt"],
+  home: ["kitchen", "bed", "sofa", "furniture", "lamp", "curtain", "mattress", "cooker", "mixer", "vacuum"],
+  grocery: ["atta", "rice", "oil", "soap", "shampoo", "dal", "sugar", "tea", "coffee", "masala", "grocery"]
+};
+
+function cached(key) {
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.at < CACHE_MS) return hit.value;
+  return null;
+}
+
+function setCache(key, value) {
+  cache.set(key, { at: Date.now(), value });
+}
+
+export function sanitizeQuery(raw) {
+  return String(raw || "")
+    .replace(/[\u0000-\u001f]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 80);
+}
+
+export function parseInr(text) {
+  const match = String(text || "").replace(/,/g, "").match(/(?:₹|rs\.?|inr)\s*([0-9]+(?:\.[0-9]{1,2})?)/i);
+  if (!match) return null;
+  const value = Number(match[1]);
+  return Number.isFinite(value) && value > 0 ? value : null;
+}
+
+export function parseDealMagnetDescription(description) {
+  const text = decodeXml(String(description || "")).replace(/<[^>]+>/g, " ");
+  const price = parseInr((text.match(/offer price of\s*₹\s*[0-9,]+(?:\.[0-9]{1,2})?/i) || [])[0] || "");
+  const mrpMatch = text.match(/MRP:\s*₹\s*([0-9,]+(?:\.[0-9]{1,2})?)/i);
+  const discountAmt = text.match(/Discount:\s*₹\s*([0-9,]+(?:\.[0-9]{1,2})?)/i);
+  const pct = text.match(/([0-9]+(?:\.[0-9]+)?)\s*%\s*off/i);
+  const updated = text.match(/Last Updated on\s+([0-9]{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]+,?\s+[0-9]{4})/i);
+  return {
+    priceInr: price,
+    mrpInr: mrpMatch ? Number(mrpMatch[1].replace(/,/g, "")) : null,
+    discountInr: discountAmt ? Number(discountAmt[1].replace(/,/g, "")) : null,
+    discountPct: pct ? Number(pct[1]) : null,
+    updatedLabel: updated ? updated[1] : ""
+  };
+}
+
+export function parseRssItems(xml) {
+  const items = [];
+  const blocks = String(xml || "").match(/<item>([\s\S]*?)<\/item>/gi) || [];
+  for (const block of blocks) {
+    const title = decodeXml(inner(block, "title"));
+    const link = decodeXml(inner(block, "link"));
+    const description = inner(block, "description");
+    const category = decodeXml(inner(block, "category"));
+    if (!title || !link) continue;
+    items.push({ title, link, description, category });
+  }
+  return items;
+}
+
+function extractAssignedJson(html, marker) {
+  const source = String(html || "");
+  const start = source.indexOf(marker);
+  if (start < 0) return null;
+  const brace = source.indexOf("{", start + marker.length);
+  if (brace < 0) return null;
+  let depth = 0;
+  let inString = false;
+  let escape = false;
+  for (let i = brace; i < source.length; i += 1) {
+    const ch = source[i];
+    if (inString) {
+      if (escape) escape = false;
+      else if (ch === "\\") escape = true;
+      else if (ch === "\"") inString = false;
+      continue;
+    }
+    if (ch === "\"") inString = true;
+    else if (ch === "{") depth += 1;
+    else if (ch === "}") {
+      depth -= 1;
+      if (depth === 0) return source.slice(brace, i + 1);
+    }
+  }
+  return null;
+}
+
+export function parseFlipkartSearchHtml(html) {
+  const raw = extractAssignedJson(html, "window.__INITIAL_STATE__");
+  if (!raw) return [];
+  let data;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return [];
+  }
+  const slots = data?.multiWidgetState?.widgetsData?.slots;
+  if (!Array.isArray(slots)) return [];
+  const out = [];
+  for (const slot of slots) {
+    const products = slot?.slotData?.widget?.data?.products;
+    if (!Array.isArray(products)) continue;
+    for (const product of products) {
+      const value = product?.value || {};
+      const titles = value.titles || {};
+      const pricing = value.pricing || {};
+      const title = titles.title || titles.newTitle || "";
+      const price = Number(pricing.displayPrice);
+      if (!title || !Number.isFinite(price) || price <= 0) continue;
+      const pid = value.productMeta?.productId || product?.action?.params?.productId || "";
+      const mrp = Number(pricing.strikeOffPrice);
+      const discountPct = Number(pricing.discountPercentage);
+      out.push({
+        id: pid || title,
+        title,
+        store: "Flipkart",
+        priceInr: price,
+        mrpInr: Number.isFinite(mrp) && mrp > price ? mrp : null,
+        discountPct: Number.isFinite(discountPct) && discountPct > 0 ? discountPct : null,
+        url: pid ? `https://www.flipkart.com/p/item?pid=${encodeURIComponent(pid)}` : `https://www.flipkart.com/search?q=${encodeURIComponent(title)}`,
+        source: "flipkart-search",
+        livePrice: true
+      });
+    }
+  }
+  return out;
+}
+
+export function parseGrabOnDealsHtml(html) {
+  const text = String(html || "");
+  const cards = [];
+  const re = /<p data-type="dealName"[^>]*title="([^"]+)"[^>]*>[\s\S]*?<span data-type="byMerc">By\s*([^<]+)<\/span>[\s\S]*?<p class="price">₹\s*([0-9,]+)\s*(?:<strike>₹\s*([0-9,]+)<\/strike>)?/gi;
+  let match;
+  while ((match = re.exec(text))) {
+    const title = decodeXml(match[1]).trim();
+    const store = decodeXml(match[2]).trim();
+    const price = Number(match[3].replace(/,/g, ""));
+    const mrp = match[4] ? Number(match[4].replace(/,/g, "")) : null;
+    if (!title || !Number.isFinite(price) || price <= 0) continue;
+    cards.push({
+      id: `${store}:${title}:${price}`,
+      title,
+      store: store || "GrabOn",
+      priceInr: price,
+      mrpInr: Number.isFinite(mrp) && mrp > price ? mrp : null,
+      discountPct: Number.isFinite(mrp) && mrp > price ? Math.round(((mrp - price) / mrp) * 100) : null,
+      url: "https://www.grabon.in/deals/",
+      source: "grabon-deals",
+      livePrice: true
+    });
+  }
+  return cards;
+}
+
+function inner(block, tag) {
+  const match = String(block).match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`, "i"));
+  return match ? match[1].replace(/<!\[CDATA\[|\]\]>/g, "").trim() : "";
+}
+
+function decodeXml(value) {
+  return String(value || "")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&nbsp;/g, " ");
+}
+
+function storeFromText(text) {
+  const lower = String(text || "").toLowerCase();
+  if (lower.includes("flipkart")) return "Flipkart";
+  if (lower.includes("amazon")) return "Amazon.in";
+  if (lower.includes("myntra")) return "Myntra";
+  if (lower.includes("croma")) return "Croma";
+  if (lower.includes("reliance")) return "Reliance Digital";
+  if (lower.includes("tata cliq") || lower.includes("tatacliq")) return "Tata CLiQ";
+  if (lower.includes("meesho")) return "Meesho";
+  if (lower.includes("ajio")) return "AJIO";
+  if (lower.includes("nykaa")) return "Nykaa";
+  return "Deal feed";
+}
+
+function matchesQuery(title, query) {
+  const tokens = query.toLowerCase().split(" ").filter((token) => token.length > 1);
+  if (!tokens.length) return true;
+  const hay = title.toLowerCase();
+  return tokens.every((token) => hay.includes(token));
+}
+
+function categoryOf(title) {
+  const hay = title.toLowerCase();
+  for (const [category, words] of Object.entries(CATEGORY_KEYWORDS)) {
+    if (words.some((word) => hay.includes(word))) return category;
+  }
+  return "all";
+}
+
+function istStamp(date = new Date()) {
+  return new Intl.DateTimeFormat("en-IN", {
+    timeZone: "Asia/Kolkata",
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false
+  }).format(date) + " IST";
+}
+
+async function fetchText(url) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), FETCH_MS);
+  try {
+    const res = await fetch(url, {
+      signal: ctrl.signal,
+      headers: {
+        "User-Agent": UA,
+        Accept: "text/html,application/rss+xml,application/xml,application/json;q=0.9,*/*;q=0.8",
+        "Accept-Language": "en-IN,en;q=0.9"
+      }
+    });
+    const text = await res.text();
+    if (!res.ok) {
+      const err = new Error(`HTTP ${res.status} for ${url}`);
+      err.status = res.status;
+      throw err;
+    }
+    return text;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function sortByPrice(items) {
+  return [...items].sort((a, b) => {
+    const ap = Number.isFinite(a.priceInr) ? a.priceInr : Number.POSITIVE_INFINITY;
+    const bp = Number.isFinite(b.priceInr) ? b.priceInr : Number.POSITIVE_INFINITY;
+    if (ap !== bp) return ap - bp;
+    return (b.discountPct || 0) - (a.discountPct || 0);
+  });
+}
+
+function fallbackLinks(query) {
+  return STORE_SEARCH.map((row) => ({
+    store: row.store,
+    url: row.url(query),
+    label: `Open live ${row.store} search`,
+    livePrice: false
+  }));
+}
+
+async function loadDealMagnetFeed() {
+  const hit = cached("dm-feed");
+  if (hit) return hit;
+  const xml = await fetchText("https://www.dealsmagnet.com/feed/");
+  const items = parseRssItems(xml).map((item) => {
+    const parsed = parseDealMagnetDescription(item.description);
+    return {
+      id: item.link,
+      title: item.title,
+      store: storeFromText(`${item.title} ${item.description} ${item.link}`),
+      priceInr: parsed.priceInr ?? parseInr(item.title),
+      mrpInr: parsed.mrpInr,
+      discountPct: parsed.discountPct,
+      discountInr: parsed.discountInr,
+      url: item.link,
+      source: "dealsmagnet-rss",
+      livePrice: parsed.priceInr != null,
+      updatedLabel: parsed.updatedLabel,
+      category: categoryOf(item.title)
+    };
+  });
+  setCache("dm-feed", items);
+  return items;
+}
+
+async function searchFlipkart(query) {
+  const html = await fetchText(`https://www.flipkart.com/search?q=${encodeURIComponent(query)}`);
+  return parseFlipkartSearchHtml(html);
+}
+
+export async function searchDeals(rawQuery, { lat, lon } = {}) {
+  const extracted = extractProductQuery(rawQuery);
+  const query = sanitizeQuery(extracted);
+  if (query.length < 2) {
+    const err = new Error("Enter at least 2 characters to search live prices.");
+    err.status = 400;
+    throw err;
+  }
+  const cacheKey = `search:${query.toLowerCase()}:${lat || ""}:${lon || ""}`;
+  const hit = cached(cacheKey);
+  if (hit) return hit;
+
+  const sources = [];
+  const errors = [];
+  const items = [];
+
+  const [flipkart, deals, coupons] = await Promise.allSettled([
+    searchFlipkart(query),
+    loadDealMagnetFeed(),
+    fetchCoupons(query, "shopping")
+  ]);
+  if (flipkart.status === "fulfilled") {
+    sources.push("flipkart-search");
+    items.push(...flipkart.value);
+  } else {
+    errors.push(`Flipkart: ${flipkart.reason?.message || "unavailable"}`);
+  }
+  if (deals.status === "fulfilled") {
+    sources.push("dealsmagnet-rss");
+    items.push(...deals.value.filter((item) => matchesQuery(item.title, query)));
+  } else {
+    errors.push(`Dealsmagnet: ${deals.reason?.message || "unavailable"}`);
+  }
+  let couponPayload = { items: [], storeLinks: [], note: "" };
+  if (coupons.status === "fulfilled") {
+    sources.push("grabon-coupons");
+    couponPayload = coupons.value;
+  } else {
+    errors.push(`Coupons: ${coupons.reason?.message || "unavailable"}`);
+  }
+
+  const unique = [];
+  const seen = new Set();
+  for (const item of sortByPrice(items)) {
+    const key = `${item.store}|${item.title}|${item.priceInr || ""}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    unique.push(item);
+  }
+
+  const payload = {
+    ok: unique.length > 0,
+    query,
+    originalQuery: String(rawQuery || ""),
+    fetchedAt: new Date().toISOString(),
+    fetchedAtIst: istStamp(),
+    sources,
+    errors,
+    items: unique.slice(0, 40),
+    coupons: (couponPayload.items || []).slice(0, 20),
+    couponLinks: couponPayload.storeLinks || [],
+    fallbacks: fallbackLinks(query),
+    nearbyMapsUrl: nearbyMapsUrl(query, lat, lon),
+    note: unique.length
+      ? "Live prices parsed from public store/deal pages. SHADOW never invents a price."
+      : "Live price scrape was blocked or empty. Use the labeled store search links — no prices are shown unless a source returned them."
+  };
+  setCache(cacheKey, payload);
+  return payload;
+}
+
+export async function trendingDeals(rawCategory = "all") {
+  const category = String(rawCategory || "all").toLowerCase();
+  const cacheKey = `trend:${category}`;
+  const hit = cached(cacheKey);
+  if (hit) return hit;
+
+  const sources = [];
+  const errors = [];
+  const items = [];
+
+  const [deals, grabon] = await Promise.allSettled([
+    loadDealMagnetFeed(),
+    fetchText("https://www.grabon.in/deals/").then(parseGrabOnDealsHtml)
+  ]);
+  if (deals.status === "fulfilled") {
+    sources.push("dealsmagnet-rss");
+    items.push(...deals.value);
+  } else {
+    errors.push(`Dealsmagnet: ${deals.reason?.message || "unavailable"}`);
+  }
+  if (grabon.status === "fulfilled") {
+    sources.push("grabon-deals");
+    items.push(...grabon.value.map((item) => ({ ...item, category: categoryOf(item.title) })));
+  } else {
+    errors.push(`GrabOn: ${grabon.reason?.message || "unavailable"}`);
+  }
+
+  const filtered = items.filter((item) => category === "all" || item.category === category || categoryOf(item.title) === category);
+  const ranked = [...filtered].sort((a, b) => (b.discountPct || 0) - (a.discountPct || 0) || ((a.priceInr || 1e12) - (b.priceInr || 1e12)));
+
+  const payload = {
+    ok: ranked.length > 0,
+    category,
+    fetchedAt: new Date().toISOString(),
+    fetchedAtIst: istStamp(),
+    sources,
+    errors,
+    items: ranked.slice(0, 40),
+    note: ranked.length
+      ? "Live Indian deal feed. Prices and discounts appear only when the source published them."
+      : "Live deal feeds were unavailable. No placeholder prices are shown."
+  };
+  setCache(cacheKey, payload);
+  return payload;
+}

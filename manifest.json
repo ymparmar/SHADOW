@@ -1,12 +1,12 @@
 {
-  "name": "SHADOW v7.0",
+  "name": "SHADOW v7.2.0",
   "short_name": "SHADOW",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#05060c",
   "theme_color": "#05060c",
-  "description": "SHADOW v7.0 — full automation, live Android alerts, auto-trade, UPI capture, and monthly reports",
+  "description": "SHADOW v7.2.0 — live Auto-Trade, Auto-UPI, IST cashflow, and India deal finder",
   "icons": [
     { "src": "public/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
     { "src": "public/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }

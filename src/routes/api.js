@@ -4,12 +4,18 @@ import { store } from "../store.js";
 import { generateReply, isAiConnected, sanitizeByokKey, sanitizeModelName, streamReply } from "../services/ai.js";
 import { createRateLimiter, isValidId } from "../middleware/security.js";
 import { getCryptoKlines, getCryptoPrices } from "../services/crypto.js";
+import { getMarketSentiment } from "../services/sentiment.js";
 import { placeLiveOrder } from "../services/exchange.js";
 import {
   sanitizeTelegramChatId,
   sanitizeTelegramToken,
   sendTelegramMessage
 } from "../services/telegram.js";
+import { searchDeals, trendingDeals } from "../services/deals.js";
+import { fetchCoupons } from "../services/coupons.js";
+import { searchFood } from "../services/food.js";
+import { reverseGeocode } from "../services/geo.js";
+import { extractProductQuery } from "../services/intent.js";
 
 export const apiRouter = Router();
 const chatRateLimiter = createRateLimiter();
@@ -17,6 +23,7 @@ const waitlistRateLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 1
 const alertRateLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 20 });
 const priceRateLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 90 });
 const liveOrderRateLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 12 });
+const dealsRateLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 30 });
 
 apiRouter.get("/health", (_req, res) => {
   res.json({
@@ -26,6 +33,81 @@ apiRouter.get("/health", (_req, res) => {
     service: "shadow-v7",
     time: new Date().toISOString()
   });
+});
+
+apiRouter.get("/deals/search", dealsRateLimiter, async (req, res, next) => {
+  try {
+    const payload = await searchDeals(req.query.q, { lat: req.query.lat, lon: req.query.lon });
+    res.json(payload);
+  } catch (err) {
+    next(err);
+  }
+});
+
+apiRouter.get("/deals/trending", dealsRateLimiter, async (req, res, next) => {
+  try {
+    const payload = await trendingDeals(req.query.category || "all");
+    res.json(payload);
+  } catch (err) {
+    next(err);
+  }
+});
+
+apiRouter.get("/deals/coupons", dealsRateLimiter, async (req, res, next) => {
+  try {
+    const payload = await fetchCoupons(extractProductQuery(req.query.q || ""), req.query.mode === "food" ? "food" : "shopping");
+    res.json(payload);
+  } catch (err) {
+    next(err);
+  }
+});
+
+apiRouter.get("/deals/food", dealsRateLimiter, async (req, res, next) => {
+  try {
+    const payload = await searchFood(req.query.q);
+    res.json(payload);
+  } catch (err) {
+    next(err);
+  }
+});
+
+apiRouter.get("/geo/reverse", dealsRateLimiter, async (req, res, next) => {
+  try {
+    const payload = await reverseGeocode(req.query.lat, req.query.lon);
+    res.json(payload);
+  } catch (err) {
+    next(err);
+  }
+});
+
+apiRouter.get("/interest/lookup", dealsRateLimiter, async (req, res, next) => {
+  try {
+    const query = extractProductQuery(req.query.q || "");
+    const deals = await searchDeals(query, { lat: req.query.lat, lon: req.query.lon });
+    const top = (deals.items || []).slice(0, 3);
+    const summary = top.length
+      ? top.map((item) => `${item.store}: ${item.title}${item.priceInr ? ` · ₹${item.priceInr}` : ""}`).join("\n")
+      : `No live priced matches for ${query}. Store search links are available.`;
+    res.json({
+      ok: true,
+      query,
+      originalQuery: String(req.query.q || ""),
+      summary,
+      deals,
+      fetchedAtIst: deals.fetchedAtIst
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+apiRouter.get("/crypto/sentiment", priceRateLimiter, async (_req, res, next) => {
+  try {
+    const payload = await getMarketSentiment();
+    res.json(payload);
+  } catch (err) {
+    next(err);
+  }
 });
 
 apiRouter.get("/crypto/prices", priceRateLimiter, async (_req, res, next) => {
