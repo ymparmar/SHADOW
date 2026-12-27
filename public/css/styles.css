@@ -159,6 +159,8 @@ img, svg, canvas { max-width: 100%; }
 .kicker { color: var(--cyan); font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; }
 .muted { color: var(--dim); font-size: 13px; line-height: 1.5; }
 .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.row.nowrap { flex-wrap: nowrap; }
+.row.nowrap > div { flex: 1; min-width: 0; }
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .action-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 .action-row > * { flex: 1 1 90px; }
@@ -490,7 +492,7 @@ label.field, .field-label { display: block; font-size: 11px; color: var(--dim); 
 .deal-off { color: #052e16; background: #3dffb0; border-color: transparent; font-weight: 800; }
 .deal-price-row strong { font-size: 18px; }
 .deal-price-row s { color: var(--muted); }
-.deal-card .primary-btn, .deal-card .ghost-btn, .deal-compare-row a {
+.deal-card .primary-btn, .deal-card .ghost-btn, .deal-compare-row a, #dealFallbacks a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
