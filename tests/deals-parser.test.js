@@ -38,6 +38,11 @@ test("RSS parser extracts title and link without inventing prices", () => {
   assert.equal(parseDealMagnetDescription(items[0].description).priceInr, null);
 });
 
+test("title prices like Rs.107 are read when the feed published them", async () => {
+  const { parseInr } = await import("../src/services/deals.js");
+  assert.equal(parseInr("Hot Wheels Toys | Starts At Rs.107/-"), 107);
+});
+
 test("Flipkart INITIAL_STATE parser keeps only products with real display prices", () => {
   const html = `<script>window.__INITIAL_STATE__ = {"multiWidgetState":{"widgetsData":{"slots":[{"slotData":{"widget":{"data":{"products":[{"value":{"titles":{"title":"Apple AirPods"},"pricing":{"displayPrice":9999,"strikeOffPrice":12999,"discountPercentage":23},"productMeta":{"productId":"ABC123"}}}]}}}}]}}}};</script>`;
   const items = parseFlipkartSearchHtml(html);

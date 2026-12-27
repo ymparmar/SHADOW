@@ -58,7 +58,7 @@ function compareRow(query) {
 }
 
 function dealCard(item, { watchable = true } = {}) {
-  const price = Number.isFinite(Number(item.priceInr)) ? money(item.priceInr) : "";
+  const price = Number(item.priceInr) > 0 ? money(item.priceInr) : "";
   const mrp = Number(item.mrpInr) > 0 ? money(item.mrpInr) : "";
   const discount = Number(item.discountPct) > 0 ? `${item.discountPct}% off` : "";
   const stamp = item.updatedLabel || item.fetchedAtIst || "";

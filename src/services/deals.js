@@ -284,7 +284,7 @@ async function loadDealMagnetFeed() {
       id: item.link,
       title: item.title,
       store: storeFromText(`${item.title} ${item.description} ${item.link}`),
-      priceInr: parsed.priceInr,
+      priceInr: parsed.priceInr ?? parseInr(item.title),
       mrpInr: parsed.mrpInr,
       discountPct: parsed.discountPct,
       discountInr: parsed.discountInr,
