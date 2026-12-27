@@ -2,7 +2,7 @@
 
 SHADOW v7.2.0 is the reliability and India-deals release: background Auto-Trade now refreshes every open position, Auto-UPI capture is stricter and wider, cashflow days follow IST, and a live Deal Finder compares real Indian store prices.
 
-The Android wrapper in `app/` loads `https://ymparmar.github.io/SHADOW/`. After this release lands on `main`, reinstall the new APK so notification channels, Auto-UPI access, background Auto-Trade, UPI summaries, and the home-screen icon update.
+The Android wrapper in `app/` loads `https://ymparmar.github.io/SHADOW/`. GitHub Actions debug APKs are signed with the committed `app/debug.keystore`, so later debug builds can be installed as an update over the existing SHADOW app and keep on-device data and API keys. The first APK signed with this keystore still needs a one-time reinstall if the phone currently has a CI debug build signed with a runner-generated key.
 
 ## What's real in v7.2.0
 
@@ -29,7 +29,7 @@ Paste the key in **Profile → AI Engine**, then tap **Test Connection**.
 
 ## Phone setup
 
-1. Install the latest APK from the Android GitHub Actions artifacts (`assembleDebug` and `assembleRelease`).
+1. Install the latest APK from the Android GitHub Actions artifacts (`assembleDebug` and `assembleRelease`). Later debug APKs signed with `app/debug.keystore` can be installed as an update.
 2. Tap **Enable Notifications** and allow the Android permission dialog.
 3. On Android 13+ sideloaded APKs: **Settings → Apps → SHADOW → ⋮ → Allow restricted settings**.
 4. Tap **Enable Auto-UPI Tracker** and turn on SHADOW in notification access.
