@@ -1,5 +1,6 @@
 import { $, escapeHtml, isAndroidApp, loadJson, saveJson, toast } from "./core.js";
 import { getAlertConfig, whatsappUrl } from "./alerts.js";
+import { istDayKey } from "./ist.js";
 import { closeSheets, openSheet } from "./sheets.js";
 import {
   formatExpenseReport,
@@ -16,6 +17,7 @@ import {
 const CASH_KEY = "shadow_cash_v6";
 const UPI_KEY = "shadow_upi_id_v6";
 const HABIT_KEY = "shadow_habits_v6";
+const UPI_ALERT_KEY = "shadow_upi_alert_cfg_v72";
 
 const HABITS = [
   { id: "focus", label: "Deep work block" },
@@ -24,7 +26,37 @@ const HABITS = [
 ];
 
 function today() {
-  return new Date().toISOString().slice(0, 10);
+  return istDayKey();
+}
+
+function getUpiAlertConfig() {
+  return {
+    instantTelegram: false,
+    dailySummary: true,
+    ...loadJson(UPI_ALERT_KEY, {})
+  };
+}
+
+function saveUpiAlertConfig(patch) {
+  const next = { ...getUpiAlertConfig(), ...patch };
+  saveJson(UPI_ALERT_KEY, next);
+  syncNativeUpiAlerts();
+  return next;
+}
+
+function syncNativeUpiAlerts() {
+  const alerts = getAlertConfig();
+  const cfg = getUpiAlertConfig();
+  try {
+    window.AndroidBridge?.syncUpiAlerts?.(JSON.stringify({
+      telegramToken: alerts.telegramToken || "",
+      telegramChatId: alerts.telegramChatId || "",
+      instantTelegram: Boolean(cfg.instantTelegram),
+      dailySummary: cfg.dailySummary !== false
+    }));
+  } catch {
+    // Browser preview has no native UPI bridge.
+  }
 }
 
 function cashState() {
@@ -41,7 +73,7 @@ function streakFor(habitId, days) {
   let streak = 0;
   const cursor = new Date();
   while (true) {
-    const key = cursor.toISOString().slice(0, 10);
+    const key = istDayKey(cursor);
     if (days[key]?.[habitId]) {
       streak += 1;
       cursor.setDate(cursor.getDate() - 1);
@@ -84,7 +116,7 @@ function importAutoTransactions() {
       type,
       amount,
       category: row.merchant || row.source || "UPI",
-      day: (row.at ? new Date(row.at) : new Date()).toISOString().slice(0, 10),
+      day: istDayKey(row.at ? new Date(row.at) : new Date()),
       source: row.source || "upi-auto"
     });
     data.balance += type === "income" ? amount : -amount;
@@ -128,8 +160,38 @@ function renderUpiTrackerStatus() {
   }
   const enabled = window.AndroidBridge?.hasNotificationListener?.() === "true";
   hint.textContent = enabled
-    ? "Auto-UPI Tracker is listening for GPay, PhonePe, Paytm, BHIM, Amazon Pay, and bank alerts."
+    ? "Auto-UPI Tracker is listening for GPay, PhonePe, Paytm, BHIM, Amazon Pay, CRED, bank apps, and SMS alerts."
     : "Tap Enable Auto-UPI Tracker, then turn on SHADOW in Android notification access.";
+}
+
+function renderUpiAlertControls() {
+  const cfg = getUpiAlertConfig();
+  const instant = $("#upiTelegramToggle");
+  if (instant) {
+    instant.classList.toggle("on", Boolean(cfg.instantTelegram));
+    instant.setAttribute("aria-pressed", String(Boolean(cfg.instantTelegram)));
+  }
+  const daily = $("#upiDailyToggle");
+  if (daily) {
+    daily.classList.toggle("on", cfg.dailySummary !== false);
+    daily.setAttribute("aria-pressed", String(cfg.dailySummary !== false));
+  }
+  const summary = $("#upiDailyHint");
+  if (summary) {
+    try {
+      const raw = window.AndroidBridge?.getUpiDailySummary?.();
+      const data = raw ? JSON.parse(raw) : null;
+      if (data) {
+        summary.textContent = `Today IST · spent ₹${Number(data.spent || 0).toFixed(0)} · received ₹${Number(data.received || 0).toFixed(0)} · ${data.count || 0} UPI tx`;
+        return;
+      }
+    } catch { /* browser preview */ }
+    const day = today();
+    const rows = cashState().entries.filter((e) => e.day === day && (e.source === "upi-auto" || String(e.source || "").includes("upi")));
+    const spent = rows.filter((e) => e.type === "expense").reduce((s, e) => s + e.amount, 0);
+    const received = rows.filter((e) => e.type === "income").reduce((s, e) => s + e.amount, 0);
+    summary.textContent = `Today IST · spent ₹${spent.toFixed(0)} · received ₹${received.toFixed(0)} · ${rows.length} UPI tx`;
+  }
 }
 
 function renderMoney() {
@@ -152,6 +214,7 @@ function renderMoney() {
   `).join("") || '<p class="muted">No entries yet.</p>';
   renderMonthlyReport();
   renderUpiTrackerStatus();
+  renderUpiAlertControls();
 
   const habits = habitState();
   const todayMap = habits.days[day] || {};
@@ -184,6 +247,7 @@ function buildUpi() {
 
 export function initMoney() {
   $("#upiId").value = localStorage.getItem(UPI_KEY) || localStorage.getItem("shadow_upi_id_v5") || "";
+  syncNativeUpiAlerts();
   renderMoney();
 
   $("#btnIncomeSheet").addEventListener("click", () => {
@@ -254,6 +318,39 @@ export function initMoney() {
   };
   $("#btnEnableUpiTracker")?.addEventListener("click", enableUpi);
   $("#btnEnableUpiTrackerProfile")?.addEventListener("click", enableUpi);
+  $("#btnOpenRestrictedSettings")?.addEventListener("click", () => {
+    if (window.AndroidBridge?.openAppDetailsSettings) {
+      window.AndroidBridge.openAppDetailsSettings();
+      toast("Open ⋮ → Allow restricted settings, then enable Notification Access.");
+      return;
+    }
+    toast("On Android 13+: Settings → Apps → SHADOW → ⋮ → Allow restricted settings.");
+  });
+  $("#upiTelegramToggle")?.addEventListener("click", () => {
+    const next = !getUpiAlertConfig().instantTelegram;
+    saveUpiAlertConfig({ instantTelegram: next });
+    renderUpiAlertControls();
+    toast(next ? "Instant UPI Telegram alerts ON." : "Instant UPI Telegram alerts OFF.");
+  });
+  $("#upiDailyToggle")?.addEventListener("click", () => {
+    const next = getUpiAlertConfig().dailySummary === false;
+    saveUpiAlertConfig({ dailySummary: next });
+    renderUpiAlertControls();
+    toast(next ? "Daily UPI summary ON." : "Daily UPI summary OFF.");
+  });
+  $("#btnUpiDailySummary")?.addEventListener("click", () => {
+    try {
+      const raw = window.AndroidBridge?.showUpiDailySummary?.();
+      if (raw) {
+        const data = JSON.parse(raw);
+        renderUpiAlertControls();
+        toast(`UPI today · spent ₹${Number(data.spent || 0).toFixed(0)} · received ₹${Number(data.received || 0).toFixed(0)}`);
+        return;
+      }
+    } catch { /* browser preview */ }
+    renderUpiAlertControls();
+    toast($("#upiDailyHint")?.textContent || "Today's UPI summary updated.");
+  });
 
   $("#autoMonthlyToggle")?.addEventListener("click", () => {
     const next = !getReportConfig().autoMonthlyTelegram;

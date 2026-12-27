@@ -9,7 +9,7 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="public/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="public/apple-touch-icon.png">
-  <title>SHADOW v7.0</title>
+  <title>SHADOW v7.2.0</title>
   <link rel="stylesheet" href="public/css/styles.css">
 </head>
 <body>
@@ -19,7 +19,7 @@
         <button class="icon-btn" id="btnToggleThreads" title="Conversations" aria-label="Toggle conversations">☰</button>
         <img class="brand-mark" src="public/icons/icon-192.png" alt="SHADOW">
         <div>
-          <div class="brand">SHADOW <span class="ver">v7.0</span></div>
+          <div class="brand">SHADOW <span class="ver">v7.2.0</span></div>
           <div class="brand-sub" id="brandSub">COMMAND SUPER-APP</div>
         </div>
       </div>
@@ -196,6 +196,15 @@
             <button type="button" class="chip active" id="paperModeBtn">Paper Mode</button>
             <button type="button" class="chip" id="liveModeBtn">Real Live Exchange</button>
           </div>
+          <div class="row" style="justify-content:space-between;margin-top:12px">
+            <div>
+              <div class="kicker">AUTO-ADAPTIVE MODE</div>
+              <p class="muted" id="adaptiveMeta">Live Fear & Greed and headlines load with the scanner.</p>
+            </div>
+            <button class="switch" id="adaptiveToggle" aria-pressed="false" aria-label="Toggle auto-adaptive market regime"><i></i></button>
+          </div>
+          <div class="stat-row" id="adaptiveStats"></div>
+          <div id="adaptiveHeadlines" class="muted"></div>
           <div class="bot-heartbeat" id="botHeartbeat"></div>
           <p class="muted" id="botScanNote">Auto-trade scanner starts with live prices.</p>
           <div class="stat-row" id="pnlStats"></div>
@@ -259,6 +268,64 @@
         </div>
       </section>
 
+
+      <section class="tab-panel" id="tab-deals" data-tab="deals">
+        <div class="page-head">
+          <div>
+            <div class="kicker">INDIA PRICE FINDER</div>
+            <h2>Deals</h2>
+          </div>
+        </div>
+        <div class="card quiet-card">
+          <div class="kicker">CHEAPEST LIVE SEARCH</div>
+          <h3>Compare real INR prices</h3>
+          <p class="muted">SHADOW fetches live public store and deal pages. If a scrape is blocked, you get labeled store search links — never made-up prices.</p>
+          <div class="deal-cats">
+            <button type="button" class="chip active" id="dealModeShop">Shopping</button>
+            <button type="button" class="chip" id="dealModeFood">Food & Grocery</button>
+          </div>
+          <form class="deal-search" id="dealSearchForm">
+            <input id="dealQuery" type="search" maxlength="120" placeholder="iPhone 16, AirPods, I'm thinking of buying…" aria-label="Search a product">
+            <button class="primary-btn" type="submit">Find</button>
+          </form>
+          <p class="muted" id="dealSearchMeta">Search any product, dish, or grocery item. Natural phrases like “I'm thinking of buying iPhone 16” work.</p>
+          <div class="deal-grid" id="dealResults"></div>
+          <div id="dealFallbacks"></div>
+        </div>
+        <div class="card quiet-card">
+          <div class="kicker">LIVE COUPONS & BANK OFFERS</div>
+          <h3>Public coupon feed</h3>
+          <p class="muted">Codes and bank offers appear only when GrabOn published them.</p>
+          <div class="deal-grid" id="dealCoupons"><p class="muted">Search a product or dish to load live coupons and bank offers.</p></div>
+          <div class="deal-compare-row" id="dealCouponLinks"></div>
+        </div>
+        <div class="card quiet-card">
+          <div class="kicker">TODAY'S LIVE DISCOUNTS</div>
+          <h3>Trending Indian deals</h3>
+          <div class="deal-cats" id="dealCats">
+            <button type="button" class="chip active" data-deal-cat="all">All</button>
+            <button type="button" class="chip" data-deal-cat="electronics">Electronics</button>
+            <button type="button" class="chip" data-deal-cat="mobiles">Mobiles</button>
+            <button type="button" class="chip" data-deal-cat="fashion">Fashion</button>
+            <button type="button" class="chip" data-deal-cat="home">Home</button>
+            <button type="button" class="chip" data-deal-cat="grocery">Grocery</button>
+          </div>
+          <p class="muted" id="dealTrendMeta">Loading live deal feed…</p>
+          <div class="deal-grid" id="dealTrending"></div>
+        </div>
+        <div class="card quiet-card">
+          <div class="row" style="justify-content:space-between">
+            <div>
+              <div class="kicker">WATCHLIST</div>
+              <h3>Saved deals</h3>
+            </div>
+            <button class="switch" id="dealTelegramToggle" aria-pressed="false" aria-label="Toggle watchlist Telegram deal alerts"><i></i></button>
+          </div>
+          <p class="muted">Turn on Telegram alerts to ping when a new top deal matches a watched title.</p>
+          <div class="deal-grid" id="dealWatchlist"></div>
+        </div>
+      </section>
+
       <section class="tab-panel" id="tab-money" data-tab="money">
         <div class="page-head">
           <div>
@@ -275,7 +342,28 @@
           <div class="kicker">AUTO UPI TRACKER</div>
           <h3>Capture GPay, PhonePe, Paytm & bank alerts</h3>
           <p class="muted" id="upiTrackerHint">Auto-UPI capture runs inside the SHADOW Android app after Notification Access is enabled.</p>
+          <ol class="setup-list" id="upiRestrictedHint">
+            <li>Android 13+ sideloaded APK: Settings → Apps → SHADOW → ⋮ → Allow restricted settings.</li>
+            <li>Then enable Notification Access for SHADOW.</li>
+            <li>Disable Battery Optimization so Auto-UPI and Auto-Trade keep running with the screen locked.</li>
+          </ol>
           <button class="primary-btn full-width" id="btnEnableUpiTracker">Enable Auto-UPI Tracker</button>
+          <button class="ghost-btn full-width" id="btnOpenRestrictedSettings" style="margin-top:8px">Open SHADOW app settings</button>
+          <div class="row" style="justify-content:space-between;margin-top:14px">
+            <div>
+              <div class="kicker">INSTANT UPI TELEGRAM</div>
+              <p class="muted">Send a Telegram ping when a real debit or credit is captured.</p>
+            </div>
+            <button class="switch" id="upiTelegramToggle" aria-pressed="false" aria-label="Toggle instant UPI Telegram alerts"><i></i></button>
+          </div>
+          <div class="row" style="justify-content:space-between;margin-top:10px">
+            <div>
+              <div class="kicker">DAILY UPI SUMMARY</div>
+              <p class="muted" id="upiDailyHint">Today IST · spent ₹0 · received ₹0 · 0 UPI tx</p>
+            </div>
+            <button class="switch on" id="upiDailyToggle" aria-pressed="true" aria-label="Toggle daily UPI summary"><i></i></button>
+          </div>
+          <button class="ghost-btn full-width" id="btnUpiDailySummary" style="margin-top:8px">Show today's UPI summary</button>
         </div>
         <div class="card quiet-card">
           <div class="row" style="justify-content:space-between">
@@ -353,6 +441,47 @@
         </div>
       </section>
 
+
+      <section class="tab-panel" id="tab-me" data-tab="me">
+        <div class="page-head">
+          <div>
+            <div class="kicker">PERSONAL HUB</div>
+            <h2>Me</h2>
+          </div>
+        </div>
+        <div class="card quiet-card">
+          <div class="kicker">INTEREST FEED</div>
+          <h3>Speak, search, or share</h3>
+          <p class="muted">Voice, search, and Share → SHADOW save the topic, fetch live deals, and can ping Telegram.</p>
+          <form class="deal-search" id="meSearchForm">
+            <input id="meQuery" type="search" maxlength="160" placeholder="biryani, iPhone 16, a YouTube topic…" aria-label="Track an interest">
+            <button class="primary-btn" type="submit">Track</button>
+          </form>
+          <div class="action-row">
+            <button type="button" class="ghost-btn" id="btnMeVoice">Voice Input</button>
+          </div>
+          <div class="row" style="justify-content:space-between;margin-top:12px">
+            <div>
+              <div class="kicker">TELEGRAM INTEREST ALERTS</div>
+              <p class="muted">Send a Telegram summary when a new interest is captured.</p>
+            </div>
+            <button class="switch on" id="meTelegramToggle" aria-pressed="true" aria-label="Toggle interest Telegram alerts"><i></i></button>
+          </div>
+          <div class="deal-grid" id="meInterest"></div>
+        </div>
+        <div class="card quiet-card">
+          <div class="row" style="justify-content:space-between">
+            <div>
+              <div class="kicker">GPS TIMELINE</div>
+              <h3>Today in IST</h3>
+            </div>
+            <button class="switch" id="meTimelineToggle" aria-pressed="false" aria-label="Toggle GPS location timeline"><i></i></button>
+          </div>
+          <p class="muted">Opt-in location logger. SHADOW records arrival, departure, duration, and reverse-geocoded places. Nothing is stored until you turn this on.</p>
+          <div class="deal-grid" id="meTimeline"></div>
+        </div>
+      </section>
+
       <section class="tab-panel" id="tab-profile" data-tab="profile">
         <div class="page-head">
           <div>
@@ -408,7 +537,11 @@
         <div class="card quiet-card">
           <div class="kicker">AUTO UPI</div>
           <h3>Notification access</h3>
-          <p class="muted">One tap opens Android notification-listener settings so SHADOW can log GPay, PhonePe, Paytm, BHIM, Amazon Pay, and bank UPI alerts into Pulse.</p>
+          <p class="muted">One tap opens Android notification-listener settings so SHADOW can log GPay, PhonePe, Paytm, BHIM, Amazon Pay, CRED, bank, and SMS UPI alerts into Pulse.</p>
+          <ol class="setup-list">
+            <li>Android 13+ sideload: Settings → Apps → SHADOW → ⋮ → Allow restricted settings.</li>
+            <li>Enable Notification Access, then disable Battery Optimization.</li>
+          </ol>
           <button class="primary-btn full-width" id="btnEnableUpiTrackerProfile">Enable Auto-UPI Tracker</button>
         </div>
 
@@ -462,8 +595,10 @@
     <nav class="bottom-nav" aria-label="Primary">
       <button class="nav-btn tab-btn active" data-tab="chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/></svg>Chat</button>
       <button class="nav-btn tab-btn" data-tab="trade"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5M4 19h16"/><path d="M7 14l4-4 3 3 5-7"/></svg>Trade<span class="nav-badge" id="badgeTrade">0</span></button>
+      <button class="nav-btn tab-btn" data-tab="deals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12V7a2 2 0 0 0-2-2h-5"/><path d="M4 12v5a2 2 0 0 0 2 2h5"/><path d="M15 4l5 5-9.5 9.5a2.1 2.1 0 0 1-3 0L4 15"/></svg>Deals</button>
       <button class="nav-btn tab-btn" data-tab="freeze"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M5 8l14 8M19 8L5 16"/></svg>Freeze<span class="nav-badge" id="badgeFreeze">0</span></button>
       <button class="nav-btn tab-btn" data-tab="money"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M9 10h4a2 2 0 1 1 0 4H9"/></svg>Pulse</button>
+      <button class="nav-btn tab-btn" data-tab="me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Me</button>
       <button class="nav-btn tab-btn" data-tab="profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3"/><path d="M5 19a7 7 0 0 1 14 0"/></svg>Profile</button>
     </nav>
 

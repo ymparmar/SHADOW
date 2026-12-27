@@ -118,7 +118,7 @@ object AutoTradeStore {
 
     private fun copyConfig(from: JSONObject, to: JSONObject) {
         val keys = listOf(
-            "auto", "liveMode", "pair", "strategy", "size", "tp", "sl", "trail",
+            "auto", "liveMode", "adaptiveMode", "pair", "strategy", "size", "tp", "sl", "trail",
             "dailyMaxLoss", "dailyTarget", "maxOrderUsdt", "exchange", "apiKey",
             "apiSecret", "telegramToken", "telegramChatId"
         )

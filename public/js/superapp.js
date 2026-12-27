@@ -5,6 +5,8 @@ import { initMoney } from "./money.js";
 import { initProfile } from "./profile.js";
 import { initPulse } from "./pulse.js";
 import { initSheets } from "./sheets.js";
+import { initDeals } from "./deals.js";
+import { initMe } from "./me.js";
 
 export function switchTab(tab) {
   $$(".tab-panel").forEach((panel) => panel.classList.toggle("active", panel.dataset.tab === tab));
@@ -46,6 +48,8 @@ export function initSuperApp() {
   initTrade();
   initFreeze();
   initMoney();
+  initDeals();
+  initMe();
   initProfile();
   initPulse();
   updateBadges();

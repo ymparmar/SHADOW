@@ -88,6 +88,38 @@ object AutoTradeHttp {
         )
     }
 
+    data class SentimentHint(
+        val fearGreed: Int,
+        val btcChangePct: Double,
+        val regime: String,
+        val strategy: String?,
+        val pauseEntries: Boolean,
+        val reason: String
+    )
+
+    fun fetchSentimentHint(): SentimentHint {
+        val fngRaw = get("https://api.alternative.me/fng/?limit=1")
+        val fng = JSONObject(fngRaw).optJSONArray("data")?.optJSONObject(0)
+        val value = fng?.optString("value")?.toIntOrNull() ?: fng?.optInt("value", -1) ?: -1
+        if (value < 0) throw IllegalStateException("Fear & Greed unavailable")
+        var change = 0.0
+        try {
+            val ticker = JSONObject(get("https://data-api.binance.vision/api/v3/ticker/24hr?symbol=BTCUSDT"))
+            change = ticker.optString("priceChangePercent").toDoubleOrNull() ?: ticker.optDouble("priceChangePercent", 0.0)
+        } catch (_: Exception) {
+            val ticker = JSONObject(get("https://api.binance.com/api/v3/ticker/24hr?symbol=BTCUSDT"))
+            change = ticker.optString("priceChangePercent").toDoubleOrNull() ?: 0.0
+        }
+        val pause = kotlin.math.abs(change) >= 8.0 || (change <= -3.5 && value <= 25)
+        return if (pause) {
+            SentimentHint(value, change, "Safe Pause", null, true, "Extreme fear or BTC move. New entries paused; TP/SL stay active.")
+        } else if (value >= 55 && change >= 1.5) {
+            SentimentHint(value, change, "Momentum", "momentum", false, "Live greed and BTC uptrend.")
+        } else {
+            SentimentHint(value, change, "Dip Buyer", "dip", false, "Neutral or mild-dip regime.")
+        }
+    }
+
     fun sendTelegram(token: String, chatId: String, text: String) {
         if (token.isBlank() || chatId.isBlank() || text.isBlank()) return
         val url = "https://api.telegram.org/bot${enc(token)}/sendMessage"
@@ -110,7 +142,7 @@ object AutoTradeHttp {
             connectTimeout = CONNECT_MS
             readTimeout = READ_MS
             setRequestProperty("Accept", "application/json")
-            setRequestProperty("User-Agent", "SHADOW-AutoTrade/7.1")
+            setRequestProperty("User-Agent", "SHADOW-AutoTrade/7.2")
         }
         return read(conn)
     }
@@ -126,7 +158,7 @@ object AutoTradeHttp {
             doOutput = true
             setRequestProperty("Content-Type", "application/json; charset=utf-8")
             setRequestProperty("Accept", "application/json")
-            setRequestProperty("User-Agent", "SHADOW-AutoTrade/7.1")
+            setRequestProperty("User-Agent", "SHADOW-AutoTrade/7.2")
         }
         conn.outputStream.use { it.write(bytes) }
         val code = conn.responseCode

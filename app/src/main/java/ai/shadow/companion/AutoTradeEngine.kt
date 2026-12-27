@@ -4,7 +4,6 @@ import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
-import java.time.ZoneOffset
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -34,21 +33,28 @@ object AutoTradeEngine {
         var note = state.optString("botNote", "Watching $pair")
 
         try {
-            val market = AutoTradeHttp.fetchMarket(pair)
-            price = market.price
-            putLastPrice(state, pair, price)
-            appendTick(state, pair, price)
-
-            val rsi = rsiFromCloses(market.closes.ifEmpty { ticksOf(state, pair) })
-            if (rsi != null) state.put("lastRsi", rsi)
-
-            managePositions(app, state, pair, price)
-            if (state.optBoolean("auto", false) && !state.optBoolean("halted", false)) {
-                note = runStrategy(app, state, pair, price, rsi)
-            } else if (state.optBoolean("halted", false)) {
-                note = "Daily guard halted the bot."
+            val refreshed = refreshMarketPrices(state, pair)
+            price = refreshed.selectedPrice
+            managePositions(app, state, refreshed.freshSymbols)
+            if (price > 0.0) {
+                val rsi = rsiFromCloses(refreshed.selectedCloses.ifEmpty { ticksOf(state, pair) })
+                if (rsi != null) state.put("lastRsi", rsi)
+                applyAdaptiveRegime(state)
+                if (state.optBoolean("auto", false) && !state.optBoolean("halted", false)) {
+                    note = if (state.optBoolean("adaptiveMode", false) && state.optBoolean("pauseEntries", false)) {
+                        "Safe Pause · managing open risk only · TP/SL still active"
+                    } else {
+                        runStrategy(app, state, pair, price, rsi)
+                    }
+                } else if (state.optBoolean("halted", false)) {
+                    note = "Daily guard halted the bot."
+                } else {
+                    note = "Auto-trade is off."
+                }
+            } else if (refreshed.freshSymbols.isNotEmpty()) {
+                note = "Watching open positions · $pair price unavailable"
             } else {
-                note = "Auto-trade is off."
+                note = refreshed.error ?: "Price feed unavailable"
             }
         } catch (err: Exception) {
             note = err.message ?: "Price feed unavailable"
@@ -58,7 +64,7 @@ object AutoTradeEngine {
         state.put("lastScanAt", now)
         state.put("nextScanAt", now + AutoTradeService.SCAN_MS)
         state.put("botNote", note)
-        val openPnl = unrealized(state, pair, price)
+        val openPnl = unrealized(state)
         val bumped = state.optBoolean("_bumped", false)
         state.remove("_bumped")
         AutoTradeStore.saveEngineState(app, state, price, note, bumpRevision = bumped)
@@ -74,14 +80,92 @@ object AutoTradeEngine {
         )
     }
 
+    private fun applyAdaptiveRegime(state: JSONObject) {
+        if (!state.optBoolean("adaptiveMode", false)) {
+            state.put("pauseEntries", false)
+            return
+        }
+        val last = state.optLong("sentimentAt", 0L)
+        if (System.currentTimeMillis() - last < 5 * 60_000L && state.has("pauseEntries")) return
+        try {
+            val hint = AutoTradeHttp.fetchSentimentHint()
+            state.put("fearGreed", hint.fearGreed)
+            state.put("btcChangePct", hint.btcChangePct)
+            state.put("regime", hint.regime)
+            state.put("pauseEntries", hint.pauseEntries)
+            state.put("sentimentAt", System.currentTimeMillis())
+            if (!hint.strategy.isNullOrBlank()) state.put("strategy", hint.strategy)
+            state.put("regimeReason", hint.reason)
+        } catch (_: Exception) {
+            // Keep the last known regime if the live feed blips.
+        }
+    }
+
     private fun liveArmed(state: JSONObject): Boolean {
         return state.optBoolean("liveMode", false) &&
             state.optString("apiKey").isNotBlank() &&
             state.optString("apiSecret").isNotBlank()
     }
 
+    data class RefreshResult(
+        val selectedPrice: Double,
+        val selectedCloses: List<Double>,
+        val freshSymbols: Set<String>,
+        val fetchedSymbols: List<String>,
+        val error: String? = null
+    )
+
+    fun symbolsToRefresh(pair: String, positions: JSONArray?): List<String> {
+        val symbols = linkedSetOf<String>()
+        val selected = pair.uppercase().ifBlank { "BTCUSDT" }
+        symbols.add(selected)
+        if (positions != null) {
+            for (i in 0 until positions.length()) {
+                val symbol = positions.optJSONObject(i)?.optString("symbol").orEmpty().uppercase()
+                if (symbol.isNotBlank()) symbols.add(symbol)
+            }
+        }
+        return symbols.toList()
+    }
+
+    fun refreshMarketPrices(
+        state: JSONObject,
+        pair: String,
+        fetch: (String) -> AutoTradeHttp.MarketTick = { AutoTradeHttp.fetchMarket(it) }
+    ): RefreshResult {
+        val selected = pair.uppercase().ifBlank { "BTCUSDT" }
+        val symbols = symbolsToRefresh(selected, state.optJSONArray("positions"))
+        val fresh = linkedSetOf<String>()
+        var selectedPrice = 0.0
+        var selectedCloses = emptyList<Double>()
+        var error: String? = null
+        for (symbol in symbols) {
+            try {
+                val tick = fetch(symbol)
+                if (tick.price > 0.0) {
+                    putLastPrice(state, symbol, tick.price)
+                    fresh.add(symbol)
+                    if (symbol == selected) {
+                        selectedPrice = tick.price
+                        selectedCloses = tick.closes
+                        appendTick(state, selected, tick.price)
+                    }
+                }
+            } catch (err: Exception) {
+                if (symbol == selected) error = err.message ?: "Price feed unavailable"
+            }
+        }
+        return RefreshResult(
+            selectedPrice = selectedPrice,
+            selectedCloses = selectedCloses,
+            freshSymbols = fresh,
+            fetchedSymbols = symbols,
+            error = error
+        )
+    }
+
     private fun resetDayIfNeeded(state: JSONObject) {
-        val today = Instant.now().atZone(ZoneOffset.UTC).toLocalDate().toString()
+        val today = IstCalendar.dayKey()
         if (state.optString("dayKey") != today) {
             state.put("dayKey", today)
             state.put("dayPnl", 0.0)
@@ -132,15 +216,16 @@ object AutoTradeEngine {
     private fun positions(state: JSONObject): JSONArray =
         state.optJSONArray("positions") ?: JSONArray().also { state.put("positions", it) }
 
-    private fun managePositions(context: Context, state: JSONObject, pair: String, price: Double) {
+    private fun managePositions(context: Context, state: JSONObject, freshSymbols: Set<String>) {
         val list = positions(state)
         val snapshot = mutableListOf<JSONObject>()
         for (i in 0 until list.length()) {
             list.optJSONObject(i)?.let { snapshot.add(it) }
         }
         for (pos in snapshot) {
-            val symbol = pos.optString("symbol", pair)
-            val px = if (symbol == pair) price else state.optJSONObject("lastPrices")?.optDouble(symbol, 0.0) ?: 0.0
+            val symbol = pos.optString("symbol").uppercase()
+            if (symbol.isBlank() || symbol !in freshSymbols) continue
+            val px = state.optJSONObject("lastPrices")?.optDouble(symbol, 0.0) ?: 0.0
             if (px <= 0.0) continue
             val side = pos.optString("side", "buy")
             val entry = pos.optDouble("entry", px)
@@ -447,17 +532,13 @@ object AutoTradeEngine {
         }
     }
 
-    private fun unrealized(state: JSONObject, pair: String, price: Double): Double {
+    private fun unrealized(state: JSONObject): Double {
         val list = positions(state)
         var sum = 0.0
         for (i in 0 until list.length()) {
             val pos = list.optJSONObject(i) ?: continue
-            val px = if (pos.optString("symbol") == pair && price > 0.0) {
-                price
-            } else {
-                state.optJSONObject("lastPrices")?.optDouble(pos.optString("symbol"), pos.optDouble("entry"))
-                    ?: pos.optDouble("entry")
-            }
+            val px = state.optJSONObject("lastPrices")?.optDouble(pos.optString("symbol"), pos.optDouble("entry"))
+                ?: pos.optDouble("entry")
             val dir = if (pos.optString("side") == "buy") 1.0 else -1.0
             sum += (px - pos.optDouble("entry")) * pos.optDouble("qty") * dir
         }

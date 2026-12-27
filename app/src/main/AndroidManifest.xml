@@ -10,6 +10,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
 
     <queries>
         <package android:name="com.whatsapp" />
@@ -22,6 +25,16 @@
         <package android:name="net.one97.paytm" />
         <package android:name="in.org.npci.upiapp" />
         <package android:name="in.amazon.mShop.android.shopping" />
+        <package android:name="com.dreamplug.androidapp" />
+        <package android:name="money.jupiter" />
+        <package android:name="com.epifi.paisa" />
+        <package android:name="indwin.c3.shareapp" />
+        <package android:name="com.naviapp" />
+        <package android:name="money.super.payments" />
+        <package android:name="com.fampay.in" />
+        <package android:name="com.google.android.apps.messaging" />
+        <package android:name="com.samsung.android.messaging" />
+        <package android:name="com.truecaller" />
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="upi" />
@@ -46,6 +59,11 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
 
@@ -90,5 +108,18 @@
                 <action android:name="ai.shadow.companion.AUTOTRADE_BACKUP_SCAN" />
             </intent-filter>
         </receiver>
+
+        <receiver
+            android:name=".UpiSummaryReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="ai.shadow.companion.UPI_DAILY_SUMMARY" />
+            </intent-filter>
+        </receiver>
+
+        <service
+            android:name=".LocationTimelineService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
     </application>
 </manifest>

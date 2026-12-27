@@ -2,6 +2,8 @@ import { $, COINS, escapeHtml, haptic, loadJson, playChime, saveJson, toast, web
 import { fetchKlines, fetchLivePrices } from "./market.js";
 import { getAlertConfig, pingAlert } from "./alerts.js";
 import { closeSheets, openSheet } from "./sheets.js";
+import { istDayKey } from "./ist.js";
+import { pairAfterCoinTap } from "./trade-pair.js";
 
 const STATE_KEY = "shadow_trade_v7";
 const ALERT_KEY = "shadow_price_alerts_v6";
@@ -20,6 +22,8 @@ const defaultState = () => ({
   liveMode: false,
   pair: "BTCUSDT",
   strategy: "momentum",
+  adaptiveMode: false,
+  pauseEntries: false,
   size: 100,
   tp: 1.2,
   sl: 0.8,
@@ -31,7 +35,7 @@ const defaultState = () => ({
   realized: 0,
   wins: 0,
   losses: 0,
-  dayKey: new Date().toISOString().slice(0, 10),
+  dayKey: istDayKey(),
   dayPnl: 0,
   halted: false,
   positions: [],
@@ -49,6 +53,8 @@ let timer = null;
 let heartbeatTimer = null;
 let chartSymbol = "BTCUSDT";
 let scanning = false;
+let sentiment = null;
+let sentimentAt = 0;
 const loaded = loadJson(STATE_KEY, loadJson("shadow_trade_v6", loadJson("shadow_trade_v5", {})));
 let state = { ...defaultState(), ...loaded };
 if (loaded.schema !== 7) {
@@ -101,6 +107,8 @@ function buildNativeConfig(forcePositions = false) {
     liveMode: Boolean(state.liveMode),
     pair: state.pair,
     strategy: state.strategy,
+    adaptiveMode: Boolean(state.adaptiveMode),
+    pauseEntries: Boolean(state.pauseEntries),
     size: Number(state.size) || 100,
     tp: Number(state.tp) || 1.2,
     sl: Number(state.sl) || 0.8,
@@ -186,7 +194,7 @@ function renderBackgroundBadge() {
 }
 
 function todayKey() {
-  return new Date().toISOString().slice(0, 10);
+  return istDayKey();
 }
 
 function resetDayIfNeeded() {
@@ -431,9 +439,64 @@ function managePositions() {
   }
 }
 
+async function refreshSentiment() {
+  if (sentiment && Date.now() - sentimentAt < 60_000) return sentiment;
+  try {
+    const res = await fetch(`${API_ORIGIN}/api/crypto/sentiment`, { headers: { Accept: "application/json" } });
+    const data = await res.json();
+    if (!res.ok || !data?.ok) throw new Error(data.error || "Sentiment unavailable");
+    sentiment = data;
+    sentimentAt = Date.now();
+  } catch {
+    sentiment = sentiment || null;
+  }
+  return sentiment;
+}
+
+function applyAdaptiveRegime() {
+  if (!state.adaptiveMode || !sentiment?.recommendation) return;
+  const rec = sentiment.recommendation;
+  state.pauseEntries = Boolean(rec.pauseEntries);
+  if (rec.strategy && rec.strategy !== state.strategy) {
+    state.strategy = rec.strategy;
+  }
+}
+
+function renderAdaptive() {
+  const toggle = $("#adaptiveToggle");
+  if (toggle) {
+    toggle.classList.toggle("on", Boolean(state.adaptiveMode));
+    toggle.setAttribute("aria-pressed", String(Boolean(state.adaptiveMode)));
+  }
+  const meta = $("#adaptiveMeta");
+  const stats = $("#adaptiveStats");
+  const news = $("#adaptiveHeadlines");
+  if (!meta || !stats || !news) return;
+  if (!sentiment?.fearGreed) {
+    meta.textContent = "Live Fear & Greed is unavailable right now. Auto-adaptive mode will retry on the next scan.";
+    stats.innerHTML = "";
+    news.innerHTML = "";
+    return;
+  }
+  const rec = sentiment.recommendation || {};
+  meta.textContent = `${rec.regime || "Watching"} · ${rec.reason || sentiment.note || ""}`;
+  stats.innerHTML = `
+    <div class="stat"><small>FEAR & GREED</small><strong>${sentiment.fearGreed.value}</strong></div>
+    <div class="stat"><small>REGIME</small><strong>${escapeHtml(rec.regime || "—")}</strong></div>
+    <div class="stat"><small>BTC 24H</small><strong>${sentiment.btcChangePct == null ? "—" : `${Number(sentiment.btcChangePct).toFixed(2)}%`}</strong></div>
+  `;
+  news.innerHTML = (sentiment.headlines || []).slice(0, 4).map((item) => `
+    <div class="trade-row"><a href="${escapeHtml(item.url)}" target="_blank" rel="noopener">${escapeHtml(item.title)}</a><span class="muted">${escapeHtml(item.source)}</span></div>
+  `).join("") || '<p class="muted">No live headlines returned.</p>';
+}
+
 async function runStrategy() {
   if (!state.auto || state.halted) {
     state.botNote = state.halted ? "Daily guard halted the bot." : "Auto-trade is off.";
+    return;
+  }
+  if (state.adaptiveMode && state.pauseEntries) {
+    state.botNote = `Safe Pause · managing open risk only · TP/SL still active`;
     return;
   }
   const symbol = state.pair;
@@ -642,6 +705,7 @@ function renderTrade() {
 
   $("#autoTradeToggle").classList.toggle("on", state.auto);
   $("#autoTradeToggle").setAttribute("aria-pressed", String(state.auto));
+  renderAdaptive();
   renderBackgroundBadge();
 }
 
@@ -651,6 +715,8 @@ async function refreshMarket() {
   try {
     market = await fetchLivePrices();
     for (const coin of market.coins) state.lastPrices[coin.symbol] = coin.priceUsd;
+    await refreshSentiment();
+    applyAdaptiveRegime();
     if (nativeOwnsScanner()) {
       mergeNativeAutoTradeState();
     } else {
@@ -720,6 +786,14 @@ export function initTrade() {
     persist();
     renderTrade();
     refreshChart();
+  });
+  $("#adaptiveToggle")?.addEventListener("click", () => {
+    state.adaptiveMode = !state.adaptiveMode;
+    if (!state.adaptiveMode) state.pauseEntries = false;
+    applyAdaptiveRegime();
+    persist(true);
+    renderTrade();
+    toast(state.adaptiveMode ? "Auto-adaptive regime ON. TP/SL and size limits stay unchanged." : "Auto-adaptive regime OFF.");
   });
   $("#autoTradeToggle").addEventListener("click", () => {
     state.auto = !state.auto;
@@ -806,8 +880,14 @@ export function initTrade() {
   $("#coinList").addEventListener("click", (e) => {
     const row = e.target.closest("[data-coin]");
     if (!row) return;
-    chartSymbol = row.dataset.coin;
-    state.pair = chartSymbol;
+    const tapped = row.dataset.coin;
+    chartSymbol = tapped;
+    const nextPair = pairAfterCoinTap(state.pair, tapped, state.positions.length);
+    if (nextPair !== state.pair) {
+      state.pair = nextPair;
+    } else if (tapped !== state.pair && state.positions.length) {
+      toast(`Chart ${tapped}. Auto-Trade stays on ${state.pair} while a position is open.`);
+    }
     persist();
     renderTrade();
     refreshChart();

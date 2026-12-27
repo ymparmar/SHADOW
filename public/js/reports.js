@@ -1,5 +1,6 @@
 import { loadJson, saveJson } from "./core.js";
 import { getAlertConfig, openWhatsAppAlert, sendTelegramAlert } from "./alerts.js";
+import { istDayKey, istDayOfMonth, istMonthKey } from "./ist.js";
 
 const CASH_KEY = "shadow_cash_v6";
 const REPORT_KEY = "shadow_report_cfg_v7";
@@ -24,11 +25,11 @@ export function saveReportConfig(patch) {
 }
 
 function monthKey(date = new Date()) {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+  return istMonthKey(date);
 }
 
 function dayKey(date = new Date()) {
-  return date.toISOString().slice(0, 10);
+  return istDayKey(date);
 }
 
 function inMonth(entry, key) {
@@ -106,10 +107,10 @@ export async function maybeAutoSendReports() {
   if (cfg.lastDailySent !== day) {
     await sendDailyTelegramReport();
   }
-  const today = new Date();
-  if (today.getDate() === 1 && cfg.lastMonthlySent !== month) {
+  const dayOfMonth = istDayOfMonth();
+  if (dayOfMonth === 1 && cfg.lastMonthlySent !== month) {
     await sendMonthlyTelegramReport();
-  } else if (cfg.lastMonthlySent !== month && today.getDate() >= 28) {
+  } else if (cfg.lastMonthlySent !== month && dayOfMonth >= 28) {
     await sendMonthlyTelegramReport();
   }
 }

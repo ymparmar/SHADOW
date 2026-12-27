@@ -1,16 +1,22 @@
-# SHADOW v7.0
+# SHADOW v7.2.0
 
-SHADOW v7.0 is the full-automation and bug-fix release: dark Crypto Desk candles, real Android heads-up notifications, automatic paper/live trading, Auto-UPI capture, and monthly Telegram/WhatsApp expense reports.
+SHADOW v7.2.0 is the reliability and India-deals release: background Auto-Trade now refreshes every open position, Auto-UPI capture is stricter and wider, cashflow days follow IST, and a live Deal Finder compares real Indian store prices.
 
-The Android wrapper in `app/` loads `https://ymparmar.github.io/SHADOW/`. After this release lands on `main`, reinstall the new APK so notification channels, Auto-UPI access, background Auto-Trade, and the home-screen icon update.
+The Android wrapper in `app/` loads `https://ymparmar.github.io/SHADOW/`. After this release lands on `main`, reinstall the new APK so notification channels, Auto-UPI access, background Auto-Trade, UPI summaries, and the home-screen icon update.
 
-## What's real in v7.0
+## What's real in v7.2.0
 
-1. **Crypto Desk contrast** — coin rows use a dark obsidian surface with white prices and emerald/coral 24h badges. The chart draws true OHLC candlesticks from Binance `/api/v3/klines`.
-2. **Native Android alerts** — Enable Notifications requests `POST_NOTIFICATIONS` on the UI thread, and Test Alert fires a real high-importance heads-up notification into the status bar.
-3. **Auto-Trade Bot** — Paper Mode scans every 15s with RSI/momentum/dip logic, auto-opens and auto-closes on TP/SL, shows Last Scan / Next Scan / Bot Status, and pings Telegram. Real Live Exchange Mode sends HMAC-signed Binance/Bybit/CoinDCX orders through `POST /api/trade/live-order` with max-order and daily-loss guards. On the Android app, Auto-Trade ON starts a 24×7 foreground service so scans continue after you leave SHADOW or lock the phone.
-4. **Auto-UPI Tracker** — Android `NotificationListenerService` parses GPay, PhonePe, Paytm, BHIM, Amazon Pay, HDFC, SBI, ICICI, Axis, and Kotak alerts into Pulse cashflow.
-5. **Monthly expense reports** — Pulse shows month spent/income/net/count, with Telegram auto-send plus Send Report Now for Telegram and WhatsApp.
+1. **Background Auto-Trade price refresh** — every scan fetches live prices for the selected pair **and** every open position, so TP/SL/trailing keeps working if you browse another coin. Coin List taps change the chart only while a position is open.
+2. **Auto-UPI capture** — failed, declined, pending, OTP, and collect/request alerts are ignored. Bank SMS without ₹ (`debited by 450.00`) is parsed. Google Messages, Samsung Messages, Truecaller, CRED, Jupiter, Fi, Slice, Amazon Pay, Navi, Super.money, FamPay, and WhatsApp Pay are included. Multi-line InboxStyle text is read.
+3. **IST day keys** — payments, habits, reports, and daily trade guards use `Asia/Kolkata`, so 00:00–05:30 IST stays on the Indian calendar day.
+4. **Android 13+ setup hint** — Pulse explains Allow restricted settings → Notification Access → Battery Optimization.
+5. **Instant UPI Telegram alerts** — optional toggle. When a real debit/credit is stored and Telegram is configured, SHADOW sends amount, merchant, type, and IST time.
+6. **Daily UPI summary** — on-demand plus 21:00 IST Android notification with today's spent, received, and count.
+7. **Live Deal Finder** — `/api/deals/search` and `/api/deals/trending` return real Flipkart search prices plus Dealsmagnet/GrabOn deal feeds. No fabricated prices.
+8. **Deal intelligence** — natural intent queries, live GrabOn coupons/bank offers, nearby Google Maps compare, and optional Telegram watchlist alerts.
+9. **Food & Grocery** — Swiggy, Zomato, Blinkit, Zepto, Instamart, BigBasket, EatSure, and Domino's live coupons plus 1-tap search links.
+10. **Me / Timeline** — opt-in GPS timeline, Share → SHADOW, voice/search interest feed, and Telegram summaries.
+11. **Auto-adaptive regime** — `/api/crypto/sentiment` uses live Fear & Greed, crypto RSS headlines, and BTC 24h change to recommend Dip Buyer, Momentum, or Safe Pause. TP/SL and size limits stay in force.
 
 ## Free AI keys
 
@@ -25,11 +31,12 @@ Paste the key in **Profile → AI Engine**, then tap **Test Connection**.
 
 1. Install the latest APK from the Android GitHub Actions artifacts (`assembleDebug` and `assembleRelease`).
 2. Tap **Enable Notifications** and allow the Android permission dialog.
-3. Tap **Enable Auto-UPI Tracker** and turn on SHADOW in notification access.
-4. Allow exact alarms if Android shows that prompt.
-5. Keep Auto-Trade ON, allow the persistent SHADOW Auto-Trade notification, and exempt SHADOW from battery optimization so background scans continue with the screen locked.
-6. Add a free AI key.
-7. Optional: Telegram bot token + chat ID, WhatsApp number, UPI ID, trade-only exchange keys.
+3. On Android 13+ sideloaded APKs: **Settings → Apps → SHADOW → ⋮ → Allow restricted settings**.
+4. Tap **Enable Auto-UPI Tracker** and turn on SHADOW in notification access.
+5. Allow exact alarms if Android shows that prompt.
+6. Keep Auto-Trade ON, allow the persistent SHADOW Auto-Trade notification, and exempt SHADOW from battery optimization so background scans continue with the screen locked.
+7. Add a free AI key.
+8. Optional: Telegram bot token + chat ID, WhatsApp number, UPI ID, trade-only exchange keys.
 
 ## Run locally
 
@@ -37,6 +44,7 @@ Paste the key in **Profile → AI Engine**, then tap **Test Connection**.
 npm install
 cp .env.example .env   # optional server keys
 npm start
+npm test
 ```
 
 Open [http://localhost:3000](http://localhost:3000).
@@ -46,6 +54,8 @@ Health checks:
 - `GET /api/status`
 - `GET /api/crypto/prices`
 - `GET /api/crypto/klines?symbol=BTCUSDT`
+- `GET /api/deals/search?q=iphone`
+- `GET /api/deals/trending`
 - `POST /api/alerts/telegram`
 - `POST /api/trade/live-order`
 
@@ -53,4 +63,4 @@ Health checks:
 
 - **Node / any host**: `npm start`
 - **Vercel**: `api/index.js` + `vercel.json`
-- **GitHub Pages**: publishes `/` from `main`. Static hosting uses on-device storage and direct provider/price fetches. Live signed orders need the SHADOW backend.
+- **GitHub Pages**: publishes `/` from `main`. Static hosting uses on-device storage and direct provider/price fetches. Live signed orders and deal search need the SHADOW backend.

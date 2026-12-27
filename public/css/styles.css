@@ -84,13 +84,15 @@ img, svg, canvas { max-width: 100%; }
   background: rgba(5, 6, 12, 0.72);
   backdrop-filter: blur(18px);
 }
-.brand-wrap { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 auto; overflow: hidden; }
+.brand-wrap { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 auto; overflow: visible; }
+.brand-wrap > div { min-width: 0; }
 .brand-mark { width: 34px; height: 34px; border-radius: 11px; box-shadow: 0 0 18px rgba(34, 240, 255, 0.28); }
 .brand { font-family: Syne, Outfit, sans-serif; font-weight: 800; letter-spacing: 0.12em; font-size: 15px; white-space: nowrap; }
 .ver {
   font-size: 10px; letter-spacing: 0.08em; color: #071018;
   background: linear-gradient(135deg, var(--cyan), var(--violet));
   border-radius: 999px; padding: 2px 7px; margin-left: 6px; vertical-align: middle;
+  flex-shrink: 0;
 }
 .brand-sub { color: var(--muted); font-size: 10px; letter-spacing: 0.14em; }
 .topbar-right { display: flex; align-items: center; gap: 6px; }
@@ -300,7 +302,7 @@ label.field, .field-label { display: block; font-size: 11px; color: var(--dim); 
 
 .bottom-nav {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 4px;
   padding: 8px 8px calc(8px + var(--safe-b));
   background: rgba(6, 8, 16, 0.94);
@@ -317,7 +319,7 @@ label.field, .field-label { display: block; font-size: 11px; color: var(--dim); 
   display: grid;
   place-items: center;
   gap: 2px;
-  font-size: 10px;
+  font-size: 9px;
 }
 .nav-btn svg { width: 20px; height: 20px; }
 .nav-btn.active {
@@ -471,6 +473,26 @@ label.field, .field-label { display: block; font-size: 11px; color: var(--dim); 
 .progress-track { height: 6px; background: #151a2b; border-radius: 99px; overflow: hidden; margin: 8px 0; }
 #goalsProgressFill { height: 100%; width: 0; background: linear-gradient(90deg, var(--cyan), var(--violet)); }
 .setup-list { margin: 8px 0 0; padding-left: 18px; color: var(--dim); font-size: 13px; line-height: 1.6; }
+.deal-grid { display: grid; gap: 10px; }
+.deal-card {
+  border: 1px solid var(--line);
+  background: rgba(15, 19, 32, 0.92);
+  border-radius: 16px;
+  padding: 12px 14px;
+}
+.deal-card h3 { margin: 8px 0; font-size: 15px; line-height: 1.35; }
+.deal-top, .deal-price-row, .deal-compare-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.deal-store, .deal-off {
+  font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase;
+  border-radius: 999px; padding: 3px 8px; border: 1px solid var(--line);
+}
+.deal-store { color: var(--cyan); }
+.deal-off { color: #052e16; background: #3dffb0; border-color: transparent; font-weight: 800; }
+.deal-price-row strong { font-size: 18px; }
+.deal-price-row s { color: var(--muted); }
+.deal-search { display: flex; gap: 8px; }
+.deal-search input { flex: 1; }
+.deal-cats { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
 
 @media (min-width: 900px) {
   .app-shell { max-width: 980px; margin: 0 auto; border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
