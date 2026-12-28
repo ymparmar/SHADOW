@@ -9,8 +9,8 @@ android {
         applicationId = "ai.shadow.companion"
         minSdk = 26
         targetSdk = 36
-        versionCode = 73
-        versionName = "7.3.0"
+        versionCode = 74
+        versionName = "7.4.0"
     }
     testOptions {
         unitTests.isReturnDefaultValues = true

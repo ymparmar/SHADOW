@@ -1,8 +1,13 @@
-# SHADOW v7.3.0
+# SHADOW v7.4.0
 
-SHADOW v7.3.0 is the live Auto-Trade reliability release: `[LIVE]` vs `[PAPER]` Telegram labels, no silent paper fallback, Spot USDT sizing with a `$5.50` minimum, break-even + trailing stops, a trend filter, and a post-loss cooldown.
+SHADOW v7.4.0 adds a dedicated live **AI Feed** tab on top of the v7.3.0 Auto-Trade reliability release. The feed aggregates real public lab blogs, research papers, community tips, and open-source tools. Nothing in that tab is invented.
 
 The Android wrapper in `app/` loads `https://ymparmar.github.io/SHADOW/`. After this release lands on `main`, reinstall the new APK so background Auto-Trade uses the new live-order, risk, and alert rules.
+
+## What's real in v7.4.0
+
+1. **Live AI Feed** — `GET /api/ai/feed` pulls real RSS/Atom/JSON from OpenAI, Google DeepMind, Google AI, Hugging Face, TechCrunch, The Verge, MIT Technology Review, Ars Technica, The Decoder, NVIDIA, Simon Willison, Dev.to prompt/LLM posts, Latent Space, Hacker News, Hugging Face Daily Papers, arXiv, and GitHub. Items are categorized as Breaking, Tips, Models, or Tools, cached for 8 minutes, and never fabricated.
+2. **AI Feed tab** — mobile highlights, filters, search, save/bookmark, Read, and 1-tap Telegram send. A Breaking AI Telegram toggle can push newly discovered must-read items.
 
 ## What's real in v7.3.0
 
@@ -61,9 +66,10 @@ Health checks:
 - `POST /api/trade/live-order`
 - `POST /api/trade/spot-balance`
 - `GET /api/app/version`
+- `GET /api/ai/feed`
 
 ## Deploy
 
 - **Node / any host**: `npm start`
 - **Vercel**: `api/index.js` + `vercel.json`
-- **GitHub Pages**: publishes `/` from `main`. Static hosting uses on-device storage and direct provider/price fetches. Live signed orders and deal search need the SHADOW backend.
+- **GitHub Pages**: publishes `/` from `main`. Static hosting uses on-device storage and direct provider/price fetches. Live signed orders, deal search, and the AI Feed need the SHADOW backend.

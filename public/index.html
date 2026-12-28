@@ -9,7 +9,7 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <title>SHADOW v7.3.0</title>
+  <title>SHADOW v7.4.0</title>
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
@@ -19,7 +19,7 @@
         <button class="icon-btn" id="btnToggleThreads" title="Conversations" aria-label="Toggle conversations">☰</button>
         <img class="brand-mark" src="icons/icon-192.png" alt="SHADOW">
         <div>
-          <div class="brand">SHADOW <span class="ver">v7.3.0</span></div>
+          <div class="brand">SHADOW <span class="ver">v7.4.0</span></div>
           <div class="brand-sub" id="brandSub">COMMAND SUPER-APP</div>
         </div>
       </div>
@@ -270,6 +270,44 @@
         </div>
       </section>
 
+
+
+      <section class="tab-panel" id="tab-ai" data-tab="ai">
+        <div class="page-head">
+          <div>
+            <div class="kicker">LIVE INTELLIGENCE</div>
+            <h2>AI Feed</h2>
+          </div>
+          <span class="ai-live-pill" id="aiFeedStatus">Connecting…</span>
+        </div>
+        <p class="muted page-meta">Real updates from lab blogs, research papers, community tips, and open-source tools. SHADOW never invents feed items.</p>
+        <div class="card quiet-card">
+          <div class="row" style="justify-content:space-between">
+            <div>
+              <div class="kicker">BREAKING ALERTS</div>
+              <h3>Telegram must-reads</h3>
+            </div>
+            <button class="switch" id="aiTelegramToggle" aria-pressed="false" aria-label="Toggle breaking AI Telegram alerts"><i></i></button>
+          </div>
+          <p class="muted">When this is on, newly discovered hot breaking AI updates are sent to your SHADOW Telegram bot.</p>
+        </div>
+        <div class="kicker">MUST-READ NOW</div>
+        <div class="ai-highlights" id="aiHighlights"><p class="muted">Loading live highlights…</p></div>
+        <div class="ai-toolbar">
+          <input id="aiFeedSearch" type="search" maxlength="80" placeholder="Search models, tips, tools…" aria-label="Search AI Feed">
+          <button type="button" class="ghost-btn" id="btnAiRefresh">Refresh</button>
+        </div>
+        <div class="deal-cats" id="aiFeedCats">
+          <button type="button" class="chip active" data-ai-cat="all">All</button>
+          <button type="button" class="chip" data-ai-cat="breaking">🔥 Breaking</button>
+          <button type="button" class="chip" data-ai-cat="tips">💡 Tips & Guides</button>
+          <button type="button" class="chip" data-ai-cat="models">🚀 Models</button>
+          <button type="button" class="chip" data-ai-cat="tools">🛠️ Tools</button>
+          <button type="button" class="chip" data-ai-cat="saved">⭐ Saved</button>
+        </div>
+        <p class="muted" id="aiFeedMeta">Fetching live AI updates…</p>
+        <div class="ai-feed-list" id="aiFeedList"></div>
+      </section>
 
       <section class="tab-panel" id="tab-deals" data-tab="deals">
         <div class="page-head">
@@ -607,6 +645,7 @@
     <nav class="bottom-nav" aria-label="Primary">
       <button class="nav-btn tab-btn active" data-tab="chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/></svg>Chat</button>
       <button class="nav-btn tab-btn" data-tab="trade"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5M4 19h16"/><path d="M7 14l4-4 3 3 5-7"/></svg>Trade<span class="nav-badge" id="badgeTrade">0</span></button>
+      <button class="nav-btn tab-btn" data-tab="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z"/></svg>AI</button>
       <button class="nav-btn tab-btn" data-tab="deals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12V7a2 2 0 0 0-2-2h-5"/><path d="M4 12v5a2 2 0 0 0 2 2h5"/><path d="M15 4l5 5-9.5 9.5a2.1 2.1 0 0 1-3 0L4 15"/></svg>Deals</button>
       <button class="nav-btn tab-btn" data-tab="freeze"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M5 8l14 8M19 8L5 16"/></svg>Freeze<span class="nav-badge" id="badgeFreeze">0</span></button>
       <button class="nav-btn tab-btn" data-tab="money"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M9 10h4a2 2 0 1 1 0 4H9"/></svg>Pulse</button>

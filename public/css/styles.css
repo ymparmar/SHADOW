@@ -357,9 +357,9 @@ label.field, .field-label { display: block; font-size: 11px; color: var(--dim); 
 
 .bottom-nav {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 4px;
-  padding: 8px 8px calc(8px + var(--safe-b));
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 2px;
+  padding: 8px 4px calc(8px + var(--safe-b));
   background: rgba(5, 7, 14, 0.92);
   backdrop-filter: blur(18px);
   border-top: 1px solid var(--line);
@@ -371,13 +371,15 @@ label.field, .field-label { display: block; font-size: 11px; color: var(--dim); 
   background: transparent;
   color: var(--muted);
   min-height: 52px;
-  border-radius: 16px;
+  border-radius: 14px;
   display: grid;
   place-items: center;
   gap: 2px;
-  font-size: 9px;
+  font-size: 8px;
+  letter-spacing: 0.01em;
+  padding: 4px 0;
 }
-.nav-btn svg { width: 20px; height: 20px; }
+.nav-btn svg { width: 18px; height: 18px; }
 .nav-btn.active {
   color: var(--text);
   background: linear-gradient(180deg, rgba(34, 240, 255, 0.16), rgba(181, 107, 255, 0.12));
@@ -557,6 +559,56 @@ label.field, .field-label { display: block; font-size: 11px; color: var(--dim); 
 .deal-search { display: flex; gap: 8px; }
 .deal-search input { flex: 1; }
 .deal-cats { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
+
+.ai-live-pill {
+  font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase;
+  color: #04120c; background: linear-gradient(135deg, var(--ok), var(--cyan));
+  border-radius: 999px; padding: 6px 10px; font-weight: 800; white-space: nowrap;
+}
+.ai-live-pill.warn { color: white; background: linear-gradient(135deg, var(--danger), var(--violet)); }
+.ai-highlights {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(220px, 78%);
+  gap: 10px; overflow-x: auto; padding: 4px 0 12px; scroll-snap-type: x mandatory;
+}
+.ai-highlight {
+  scroll-snap-align: start; text-align: left; border: 1px solid var(--line-strong);
+  background: linear-gradient(160deg, rgba(60,240,255,0.12), rgba(181,107,255,0.12));
+  border-radius: 18px; padding: 14px; color: inherit; min-height: 118px;
+  display: grid; gap: 8px; box-shadow: var(--shadow);
+}
+.ai-highlight strong { font-family: Syne, sans-serif; font-size: 15px; line-height: 1.3; }
+.ai-highlight small, .ai-source { color: var(--dim); font-size: 11px; }
+.ai-toolbar { display: flex; gap: 8px; margin: 4px 0 8px; }
+.ai-toolbar input { flex: 1; }
+.ai-feed-list { display: grid; gap: 12px; }
+.ai-card {
+  border: 1px solid var(--line);
+  background: linear-gradient(180deg, rgba(18, 24, 42, 0.86), rgba(10, 13, 24, 0.78));
+  border-radius: 18px; padding: 14px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+  transition: transform 0.18s ease, border-color 0.18s ease;
+}
+.ai-card.hot { border-color: rgba(240, 195, 106, 0.45); box-shadow: 0 0 24px rgba(240, 195, 106, 0.08); }
+.ai-card.breaking { box-shadow: 0 0 0 1px rgba(255, 107, 138, 0.12), inset 0 1px 0 rgba(255,255,255,0.04); }
+.ai-card.tips { box-shadow: 0 0 0 1px rgba(61, 255, 176, 0.12), inset 0 1px 0 rgba(255,255,255,0.04); }
+.ai-card.models { box-shadow: 0 0 0 1px rgba(181, 107, 255, 0.16), inset 0 1px 0 rgba(255,255,255,0.04); }
+.ai-card.tools { box-shadow: 0 0 0 1px rgba(60, 240, 255, 0.14), inset 0 1px 0 rgba(255,255,255,0.04); }
+.ai-card h3 { margin: 8px 0; font-size: 16px; line-height: 1.35; font-family: Syne, sans-serif; }
+.ai-card p { margin: 0; color: var(--dim); font-size: 13px; line-height: 1.5; }
+.ai-card-top { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.ai-badge, .ai-cat, .ai-hot {
+  font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase;
+  border-radius: 999px; padding: 3px 8px; border: 1px solid var(--line);
+}
+.ai-badge { color: var(--cyan); }
+.ai-source-name { color: var(--muted); font-size: 12px; }
+.ai-cat.breaking { color: #ffd0da; border-color: rgba(255,107,138,0.4); }
+.ai-cat.tips { color: #b9ffe0; border-color: rgba(61,255,176,0.35); }
+.ai-cat.models { color: #e4d0ff; border-color: rgba(181,107,255,0.4); }
+.ai-cat.tools { color: #c9fbff; border-color: rgba(60,240,255,0.35); }
+.ai-hot { color: #1a1204; background: var(--gold); border-color: transparent; font-weight: 800; }
+.ai-card time { margin-left: auto; color: var(--muted); font-size: 11px; }
+.ai-card .primary-btn, .ai-card .ghost-btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 
 @media (min-width: 900px) {
   .app-shell { max-width: 980px; margin: 0 auto; border-left: 1px solid var(--line); border-right: 1px solid var(--line); }

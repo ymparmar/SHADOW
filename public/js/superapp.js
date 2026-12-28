@@ -6,6 +6,7 @@ import { initProfile } from "./profile.js";
 import { initPulse } from "./pulse.js";
 import { initSheets } from "./sheets.js";
 import { initDeals } from "./deals.js";
+import { initAiFeed } from "./ai-feed.js";
 import { initMe } from "./me.js";
 import { initUpdater } from "./updater.js";
 
@@ -50,6 +51,7 @@ export function initSuperApp() {
   initFreeze();
   initMoney();
   initDeals();
+  initAiFeed();
   initMe();
   initProfile();
   initPulse();

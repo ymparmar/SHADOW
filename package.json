@@ -1,7 +1,7 @@
 {
   "name": "shadow-digital-companion",
-  "version": "7.3.0",
-  "description": "SHADOW v7.3.0 — live/paper truth, Spot sizing, trailing SL, and crash cooldown",
+  "version": "7.4.0",
+  "description": "SHADOW v7.4.0 — live AI Feed plus v7.3.0 live-risk Auto-Trade",
   "private": true,
   "type": "module",
   "scripts": {

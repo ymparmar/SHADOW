@@ -16,6 +16,7 @@ import { fetchCoupons } from "../services/coupons.js";
 import { searchFood } from "../services/food.js";
 import { reverseGeocode } from "../services/geo.js";
 import { extractProductQuery } from "../services/intent.js";
+import { getAiFeed } from "../services/aiFeed.js";
 
 export const apiRouter = Router();
 const chatRateLimiter = createRateLimiter();
@@ -25,6 +26,7 @@ const priceRateLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 90 }
 const liveOrderRateLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 12 });
 const spotBalanceRateLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 20 });
 const dealsRateLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 30 });
+const aiFeedRateLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 40 });
 
 apiRouter.get("/health", (_req, res) => {
   res.json({
@@ -40,11 +42,25 @@ apiRouter.get("/app/version", (_req, res) => {
   res.json({
     ok: true,
     version: config.version,
-    versionCode: 73,
-    notes: "SHADOW v7.3.0 live Auto-Trade reliability, in-app updater, and self-tuning risk.",
+    versionCode: 74,
+    notes: "SHADOW v7.4.0 live AI Feed with real lab, research, tips, and open-source updates.",
     apkUrl: "https://github.com/ymparmar/SHADOW/releases/latest/download/SHADOW-app-debug.apk",
     releaseApi: "https://api.github.com/repos/ymparmar/SHADOW/releases/latest"
   });
+});
+
+apiRouter.get("/ai/feed", aiFeedRateLimiter, async (req, res, next) => {
+  try {
+    const payload = await getAiFeed({
+      category: String(req.query.category || "all"),
+      q: String(req.query.q || ""),
+      limit: Number(req.query.limit || 40),
+      refresh: String(req.query.refresh || "") === "1"
+    });
+    res.json(payload);
+  } catch (err) {
+    next(Object.assign(new Error("Live AI feed is temporarily unavailable."), { status: 502, cause: err }));
+  }
 });
 
 apiRouter.get("/deals/search", dealsRateLimiter, async (req, res, next) => {
