@@ -34,6 +34,8 @@ class MainActivity : Activity() {
         if (UpiAlertStore.dailySummaryEnabled(this)) {
             UpiSummaryScheduler.schedule(this)
         }
+        BillReminderScheduler.schedule(this)
+        BillReminderScheduler.checkNow(this)
         requestRuntimePermissions()
         handleShareIntent(intent)
         if (LocationStore.isEnabled(this)) {
@@ -80,6 +82,8 @@ class MainActivity : Activity() {
         NotificationHub.ensureChannels(this)
         pushPermissionState()
         notifyAutoTransactions()
+        notifySmartAlerts()
+        BillReminderScheduler.checkNow(this)
         resumeAutoTradeIfNeeded()
         notifyAutoTradeState()
         notifyTimeline()
@@ -266,6 +270,14 @@ class MainActivity : Activity() {
         )
     }
 
+    fun pushSmartAlerts() {
+        if (!::web.isInitialized) return
+        web.evaluateJavascript(
+            "window.ShadowOnSmartAlerts && window.ShadowOnSmartAlerts();",
+            null
+        )
+    }
+
     fun pushAutoTradeState() {
         if (!::web.isInitialized) return
         web.evaluateJavascript(
@@ -344,6 +356,33 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun getAutoTransactions(): String {
             return UpiNotificationListener.dump(this@MainActivity)
+        }
+
+        @JavascriptInterface
+        fun getSmartAlerts(): String {
+            return SmartAlertStore.dumpAlerts(this@MainActivity)
+        }
+
+        @JavascriptInterface
+        fun markSmartAlertHandled(id: String): String {
+            return if (SmartAlertStore.markHandled(this@MainActivity, id)) "handled" else "missing"
+        }
+
+        @JavascriptInterface
+        fun dismissSmartAlert(id: String): String {
+            return if (SmartAlertStore.dismiss(this@MainActivity, id)) "dismissed" else "missing"
+        }
+
+        @JavascriptInterface
+        fun syncSmartAlertConfig(jsonConfig: String): String {
+            SmartAlertStore.applyConfig(this@MainActivity, jsonConfig)
+            BillReminderScheduler.checkNow(this@MainActivity)
+            return "synced"
+        }
+
+        @JavascriptInterface
+        fun checkBillReminders(): String {
+            return BillReminderScheduler.checkNow(this@MainActivity).toString()
         }
 
         @JavascriptInterface
@@ -706,6 +745,11 @@ class MainActivity : Activity() {
         fun notifyAutoTransactions() {
             val activity = instance ?: return
             activity.runOnUiThread { activity.pushAutoTransactions() }
+        }
+
+        fun notifySmartAlerts() {
+            val activity = instance ?: return
+            activity.runOnUiThread { activity.pushSmartAlerts() }
         }
 
         fun notifyAutoTradeState() {

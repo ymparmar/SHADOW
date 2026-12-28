@@ -1,8 +1,13 @@
-# SHADOW v7.4.0
+# SHADOW v7.5.0
 
-SHADOW v7.4.0 adds a dedicated live **AI Feed** tab on top of the v7.3.0 Auto-Trade reliability release. The feed aggregates real public lab blogs, research papers, community tips, and open-source tools. Nothing in that tab is invented.
+SHADOW v7.5.0 adds **Smart Alerts & Bills** on top of the live AI Feed and v7.3.0 Auto-Trade work. SHADOW can capture real payment-failure, renewal, and bill-due notifications on Android, and it can remind you about bills you add yourself. Nothing in that center is pre-filled with dummy data.
 
 The Android wrapper in `app/` loads `https://ymparmar.github.io/SHADOW/`. After this release lands on `main`, reinstall the new APK so background Auto-Trade uses the new live-order, risk, and alert rules.
+
+## What's real in v7.5.0
+
+1. **Smart Alerts** — the existing Notification Access listener still parses UPI, and now also detects payment failures, subscription renewals, and bill/EMI/card due alerts from mail, SMS, Play, telecom, OTT, and bank apps. OTPs and promo spam are ignored.
+2. **Alerts & Bills center** — header bell, urgent banner, Mark Paid / Telegram / Dismiss, and a manual watchlist with 3-day, 1-day, and due-day reminders. Auto-capture needs the Android APK; manual reminders work in the browser too.
 
 ## What's real in v7.4.0
 

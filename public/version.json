@@ -1,7 +1,7 @@
 {
-  "version": "7.4.0",
-  "versionCode": 74,
-  "notes": "SHADOW v7.4.0: live AI Feed with real lab blogs, research, tips, and open-source tools, plus the v7.3.0 Auto-Trade reliability work.",
+  "version": "7.5.0",
+  "versionCode": 75,
+  "notes": "SHADOW v7.5.0: Smart Alerts & Bills for payment failures, subscription renewals, and due dates, plus the live AI Feed.",
   "apkUrl": "https://github.com/ymparmar/SHADOW/releases/latest/download/SHADOW-app-debug.apk",
   "releaseApi": "https://api.github.com/repos/ymparmar/SHADOW/releases/latest",
   "pages": "https://ymparmar.github.io/SHADOW/version.json"

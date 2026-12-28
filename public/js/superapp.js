@@ -8,6 +8,7 @@ import { initSheets } from "./sheets.js";
 import { initDeals } from "./deals.js";
 import { initAiFeed } from "./ai-feed.js";
 import { initMe } from "./me.js";
+import { initSmartAlerts } from "./smart-alerts.js";
 import { initUpdater } from "./updater.js";
 
 export function switchTab(tab) {
@@ -53,6 +54,7 @@ export function initSuperApp() {
   initDeals();
   initAiFeed();
   initMe();
+  initSmartAlerts();
   initProfile();
   initPulse();
   initUpdater();

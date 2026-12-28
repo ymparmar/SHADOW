@@ -9,7 +9,7 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <title>SHADOW v7.4.0</title>
+  <title>SHADOW v7.5.0</title>
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
@@ -19,7 +19,7 @@
         <button class="icon-btn" id="btnToggleThreads" title="Conversations" aria-label="Toggle conversations">☰</button>
         <img class="brand-mark" src="icons/icon-192.png" alt="SHADOW">
         <div>
-          <div class="brand">SHADOW <span class="ver">v7.4.0</span></div>
+          <div class="brand">SHADOW <span class="ver">v7.5.0</span></div>
           <div class="brand-sub" id="brandSub">COMMAND SUPER-APP</div>
         </div>
       </div>
@@ -29,6 +29,7 @@
           <span id="statusLabel">Connecting…</span>
         </button>
         <button class="icon-btn" id="btnMemoryDrawer" title="Memory" aria-label="Open Memory">✦</button>
+        <button class="icon-btn smart-bell" id="btnSmartAlerts" title="Alerts & Bills" aria-label="Open Alerts and Bills">🔔<span class="nav-badge" id="smartAlertBadge">0</span></button>
         <button class="icon-btn settings-btn" id="btnSettings" title="Settings" aria-label="Settings">⚙</button>
         <button class="pill-btn pro-btn" id="btnPro" hidden>Pro</button>
         <button class="pill-btn focus-btn" id="btnFocusDrawer" hidden>
@@ -73,6 +74,8 @@
 
     <div class="freeze-banner" id="freezeBanner" aria-live="polite"></div>
     <div class="update-banner" id="updateBanner" hidden></div>
+    <div class="smart-alert-banner" id="smartAlertBanner" hidden></div>
+
 
     <div class="stage-wrap">
       <section class="tab-panel active" id="tab-chat" data-tab="chat">
@@ -483,6 +486,13 @@
 
 
       <section class="tab-panel" id="tab-me" data-tab="me">
+        <div class="card quiet-card">
+          <div class="kicker">ALERTS & BILLS</div>
+          <h3>Payments, renewals, due dates</h3>
+          <p class="muted">Open Smart Alerts to review captured payment failures, subscription renewals, and bill reminders.</p>
+          <button type="button" class="primary-btn full-width" id="btnMeSmartAlerts">Open Alerts & Bills</button>
+        </div>
+
         <div class="page-head">
           <div>
             <div class="kicker">PERSONAL HUB</div>
@@ -890,6 +900,64 @@
         <button type="submit" class="primary-btn small" id="btnJoinWaitlist">Reserve</button>
         <p class="muted" id="waitlistFeedback" hidden></p>
       </form>
+    </section>
+
+    
+    <div class="smart-backdrop" id="smartAlertsBackdrop" hidden></div>
+    <section class="smart-panel" id="smartAlertsPanel" hidden aria-label="Smart Alerts and Bills">
+      <div class="row" style="justify-content:space-between">
+        <div>
+          <div class="kicker">SMART ALERTS</div>
+          <h2>Alerts & Bills</h2>
+        </div>
+        <button class="icon-btn" id="btnCloseSmartAlerts" aria-label="Close alerts">✕</button>
+      </div>
+      <div class="card quiet-card">
+        <div class="kicker">AUTO-CAPTURE</div>
+        <h3>Phone notification detector</h3>
+        <p class="muted" id="smartCaptureStatus">Auto-capture needs the SHADOW Android APK. Manual bill reminders work everywhere.</p>
+        <button type="button" class="primary-btn full-width" id="btnEnableSmartCapture">Enable Notification Access</button>
+        <div class="row" style="justify-content:space-between;margin-top:12px">
+          <div>
+            <div class="kicker">TELEGRAM ALERTS</div>
+            <p class="muted">Forward critical payment, bill, and renewal alerts to Telegram.</p>
+          </div>
+          <button class="switch on" id="smartTelegramToggle" aria-pressed="true" aria-label="Toggle Telegram smart alerts"><i></i></button>
+        </div>
+      </div>
+      <div class="card quiet-card">
+        <div class="kicker">LIVE IMPORTANT ALERTS</div>
+        <h3>Captured from this phone</h3>
+        <div id="smartAlertFeed"></div>
+      </div>
+      <div class="card quiet-card">
+        <div class="row" style="justify-content:space-between">
+          <div>
+            <div class="kicker">WATCHLIST</div>
+            <h3>Bills & subscriptions</h3>
+          </div>
+        </div>
+        <form class="smart-form" id="smartBillForm">
+          <input id="billService" maxlength="80" placeholder="Vi Postpaid, Netflix, HDFC card…" required>
+          <input id="billAmount" maxlength="24" placeholder="Amount ₹ / $">
+          <input id="billDueDate" type="date" required>
+          <select id="billCategory">
+            <option value="bill">Bill</option>
+            <option value="subscription">Subscription</option>
+            <option value="emi">EMI</option>
+            <option value="card">Card</option>
+          </select>
+          <select id="billRecurrence">
+            <option value="one-time">One-time</option>
+            <option value="weekly">Weekly</option>
+            <option value="monthly" selected>Monthly</option>
+            <option value="yearly">Yearly</option>
+          </select>
+          <p class="muted">Reminders fire 3 days before, 1 day before, and on the due day.</p>
+          <button class="primary-btn" type="submit">+ Add Bill / Subscription</button>
+        </form>
+        <div id="smartBillList" style="margin-top:12px"></div>
+      </div>
     </section>
 
     <div class="toast" id="toast" hidden></div>

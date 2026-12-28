@@ -42,8 +42,8 @@ apiRouter.get("/app/version", (_req, res) => {
   res.json({
     ok: true,
     version: config.version,
-    versionCode: 74,
-    notes: "SHADOW v7.4.0 live AI Feed with real lab, research, tips, and open-source updates.",
+    versionCode: 75,
+    notes: "SHADOW v7.5.0 Smart Alerts & Bills for payment failures, renewals, and due dates.",
     apkUrl: "https://github.com/ymparmar/SHADOW/releases/latest/download/SHADOW-app-debug.apk",
     releaseApi: "https://api.github.com/repos/ymparmar/SHADOW/releases/latest"
   });

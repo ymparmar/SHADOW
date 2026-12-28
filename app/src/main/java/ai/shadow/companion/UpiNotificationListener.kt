@@ -13,7 +13,6 @@ class UpiNotificationListener : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         if (sbn == null) return
         val pkg = sbn.packageName ?: return
-        val source = UpiPaymentParser.sourceFor(pkg) ?: return
         val extras = sbn.notification?.extras ?: return
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
         val text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
@@ -24,6 +23,8 @@ class UpiNotificationListener : NotificationListenerService() {
         val lines = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)
         val combined = UpiPaymentParser.combineNotificationText(title, text, big, lines, sub, summary, info)
         if (combined.isBlank()) return
+        SmartAlertCapture.handle(applicationContext, pkg, title, combined, sbn.postTime)
+        val source = UpiPaymentParser.sourceFor(pkg) ?: return
         val parsed = UpiPaymentParser.parsePayment(combined) ?: return
         val row = JSONObject()
             .put("id", "${pkg}_${sbn.postTime}_${parsed.amount}_${parsed.type}")

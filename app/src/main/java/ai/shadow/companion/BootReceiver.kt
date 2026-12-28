@@ -17,6 +17,8 @@ class BootReceiver : BroadcastReceiver() {
             if (UpiAlertStore.dailySummaryEnabled(app)) {
                 UpiSummaryScheduler.schedule(app)
             }
+            BillReminderScheduler.schedule(app)
+            BillReminderScheduler.checkNow(app)
             if (LocationStore.isEnabled(app)) {
                 LocationTimelineService.start(app)
             }

@@ -1,12 +1,12 @@
 {
-  "name": "SHADOW v7.4.0",
+  "name": "SHADOW v7.5.0",
   "short_name": "SHADOW",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#05060c",
   "theme_color": "#05060c",
-  "description": "SHADOW v7.4.0 — live AI Feed plus live-risk Auto-Trade",
+  "description": "SHADOW v7.5.0 — Smart Alerts & Bills plus live AI Feed",
   "icons": [
     { "src": "public/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
     { "src": "public/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }

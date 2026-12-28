@@ -118,6 +118,14 @@
             </intent-filter>
         </receiver>
 
+        <receiver
+            android:name=".BillReminderReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="ai.shadow.companion.BILL_REMINDER_CHECK" />
+            </intent-filter>
+        </receiver>
+
         <service
             android:name=".LocationTimelineService"
             android:exported="false"
