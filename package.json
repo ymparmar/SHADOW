@@ -1,7 +1,7 @@
 {
   "name": "shadow-digital-companion",
-  "version": "7.2.0",
-  "description": "SHADOW v7.2.0 — live Auto-Trade, Auto-UPI, IST cashflow, and India deal finder",
+  "version": "7.3.0",
+  "description": "SHADOW v7.3.0 — live/paper truth, Spot sizing, trailing SL, and crash cooldown",
   "private": true,
   "type": "module",
   "scripts": {

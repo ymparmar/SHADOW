@@ -11,6 +11,7 @@ object AutoTradeStore {
     private const val KEY_REVISION = "native_revision"
     private const val KEY_UPDATED_AT = "updated_at"
     private const val KEY_LIVE_ERROR_AT = "live_error_alert_at"
+    private const val KEY_BALANCE_ERROR_AT = "live_balance_alert_at"
     private const val KEY_LAST_PRICE = "last_price"
     private const val KEY_BOT_NOTE = "bot_note"
     private const val KEY_LAST_SCAN = "last_scan_at"
@@ -58,6 +59,12 @@ object AutoTradeStore {
 
     fun markLiveErrorAlert(context: Context, at: Long = System.currentTimeMillis()) = synchronized(lock) {
         prefs(context).edit().putLong(KEY_LIVE_ERROR_AT, at).apply()
+    }
+
+    fun balanceAlertAt(context: Context): Long = prefs(context).getLong(KEY_BALANCE_ERROR_AT, 0L)
+
+    fun markBalanceAlert(context: Context, at: Long = System.currentTimeMillis()) = synchronized(lock) {
+        prefs(context).edit().putLong(KEY_BALANCE_ERROR_AT, at).apply()
     }
 
     fun applyWebConfig(context: Context, raw: String, forcePositions: Boolean): JSONObject = synchronized(lock) {
@@ -119,6 +126,7 @@ object AutoTradeStore {
     private fun copyConfig(from: JSONObject, to: JSONObject) {
         val keys = listOf(
             "auto", "liveMode", "adaptiveMode", "pair", "strategy", "size", "tp", "sl", "trail",
+            "trailEnabled", "trailActivate", "beTrigger", "beOffset", "cooldownHours", "trendFilter", "autoTune",
             "dailyMaxLoss", "dailyTarget", "maxOrderUsdt", "exchange", "apiKey",
             "apiSecret", "telegramToken", "telegramChatId"
         )
@@ -134,7 +142,7 @@ object AutoTradeStore {
         val keys = listOf(
             "cash", "realized", "wins", "losses", "dayKey", "dayPnl", "halted",
             "positions", "history", "lastPrices", "ticks", "lastRsi", "botNote",
-            "lastScanAt", "nextScanAt"
+            "lastScanAt", "nextScanAt", "cooldowns", "spotUsdt", "spotMinNotional"
         )
         for (key in keys) {
             if (from.has(key)) to.put(key, from.get(key))

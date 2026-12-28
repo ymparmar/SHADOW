@@ -4,6 +4,20 @@ import { getAlertConfig, pingAlert } from "./alerts.js";
 import { closeSheets, openSheet } from "./sheets.js";
 import { istDayKey } from "./ist.js";
 import { pairAfterCoinTap } from "./trade-pair.js";
+import {
+  TRADE_DEFAULTS,
+  evaluateExit,
+  formatLiveFailureAlert,
+  formatMinBalanceAlert,
+  formatTradeAlert,
+  isCoolingDown,
+  realizedPnl,
+  remainingCooldownMs,
+  cooldownUntil,
+  trendAllowsBuy,
+  updatePositionRisk,
+  autoTuneRisk
+} from "./trade-risk.js";
 
 const STATE_KEY = "shadow_trade_v7";
 const ALERT_KEY = "shadow_price_alerts_v6";
@@ -11,12 +25,14 @@ const EX_KEY = "shadow_exchange_v6";
 const SCAN_MS = 15000;
 const LIVE_ERROR_ALERT_KEY = "shadow_live_error_alert_at";
 const LIVE_ERROR_ALERT_MS = 10 * 60 * 1000;
+const BALANCE_ALERT_KEY = "shadow_live_balance_alert_at";
+const BALANCE_ALERT_MS = 30 * 60 * 1000;
 const API_ORIGIN = location.hostname.endsWith("github.io")
   ? "https://shadow-v2-kohl.vercel.app"
   : "";
 
 const defaultState = () => ({
-  schema: 7,
+  schema: 8,
   currency: "usd",
   auto: true,
   liveMode: false,
@@ -25,9 +41,19 @@ const defaultState = () => ({
   adaptiveMode: false,
   pauseEntries: false,
   size: 100,
-  tp: 1.2,
-  sl: 0.8,
-  trail: 0.6,
+  tp: TRADE_DEFAULTS.tp,
+  sl: TRADE_DEFAULTS.sl,
+  trail: TRADE_DEFAULTS.trail,
+  trailEnabled: TRADE_DEFAULTS.trailEnabled,
+  trailActivate: TRADE_DEFAULTS.trailActivate,
+  beTrigger: TRADE_DEFAULTS.beTrigger,
+  beOffset: TRADE_DEFAULTS.beOffset,
+  cooldownHours: TRADE_DEFAULTS.cooldownHours,
+  trendFilter: TRADE_DEFAULTS.trendFilter,
+  autoTune: true,
+  cooldowns: {},
+  spotUsdt: null,
+  spotMinNotional: TRADE_DEFAULTS.minNotional,
   dailyMaxLoss: 50,
   dailyTarget: 40,
   maxOrderUsdt: 50,
@@ -57,10 +83,21 @@ let sentiment = null;
 let sentimentAt = 0;
 const loaded = loadJson(STATE_KEY, loadJson("shadow_trade_v6", loadJson("shadow_trade_v5", {})));
 let state = { ...defaultState(), ...loaded };
-if (loaded.schema !== 7) {
-  state.schema = 7;
+if (loaded.schema !== 8) {
+  state.schema = 8;
   state.auto = true;
   state.liveMode = Boolean(loaded.liveMode);
+  if (!Number.isFinite(Number(loaded.sl)) || Number(loaded.sl) <= 0.8) state.sl = TRADE_DEFAULTS.sl;
+  if (!Number.isFinite(Number(loaded.tp)) || Number(loaded.tp) <= 1.2) state.tp = TRADE_DEFAULTS.tp;
+  if (!Number.isFinite(Number(loaded.trail)) || Number(loaded.trail) === 0.6) state.trail = TRADE_DEFAULTS.trail;
+  state.trailEnabled = loaded.trailEnabled !== false;
+  state.trailActivate = Number(loaded.trailActivate) || TRADE_DEFAULTS.trailActivate;
+  state.beTrigger = Number(loaded.beTrigger) || TRADE_DEFAULTS.beTrigger;
+  state.beOffset = Number(loaded.beOffset) || TRADE_DEFAULTS.beOffset;
+  state.cooldownHours = Number(loaded.cooldownHours) || TRADE_DEFAULTS.cooldownHours;
+  state.trendFilter = loaded.trendFilter !== false;
+  state.autoTune = loaded.autoTune !== false;
+  state.cooldowns = loaded.cooldowns && typeof loaded.cooldowns === "object" ? loaded.cooldowns : {};
 }
 
 function persist(forcePositions = false) {
@@ -110,9 +147,17 @@ function buildNativeConfig(forcePositions = false) {
     adaptiveMode: Boolean(state.adaptiveMode),
     pauseEntries: Boolean(state.pauseEntries),
     size: Number(state.size) || 100,
-    tp: Number(state.tp) || 1.2,
-    sl: Number(state.sl) || 0.8,
-    trail: Number(state.trail) || 0.6,
+    tp: Number(state.tp) || TRADE_DEFAULTS.tp,
+    sl: Number(state.sl) || TRADE_DEFAULTS.sl,
+    trail: Number(state.trail) || TRADE_DEFAULTS.trail,
+    trailEnabled: state.trailEnabled !== false,
+    trailActivate: Number(state.trailActivate) || TRADE_DEFAULTS.trailActivate,
+    beTrigger: Number(state.beTrigger) || TRADE_DEFAULTS.beTrigger,
+    beOffset: Number(state.beOffset) || TRADE_DEFAULTS.beOffset,
+    cooldownHours: Number(state.cooldownHours) || TRADE_DEFAULTS.cooldownHours,
+    trendFilter: state.trendFilter !== false,
+    autoTune: state.autoTune !== false,
+    cooldowns: state.cooldowns || {},
     dailyMaxLoss: Number(state.dailyMaxLoss) || 50,
     dailyTarget: Number(state.dailyTarget) || 40,
     maxOrderUsdt: Number(state.maxOrderUsdt) || 50,
@@ -172,6 +217,13 @@ function mergeNativeAutoTradeState() {
     if (typeof native.halted === "boolean") state.halted = native.halted;
     if (typeof native.auto === "boolean") state.auto = native.auto;
     if (typeof native.liveMode === "boolean") state.liveMode = native.liveMode;
+    if (native.cooldowns && typeof native.cooldowns === "object") state.cooldowns = native.cooldowns;
+    if (Number.isFinite(Number(native.spotUsdt))) state.spotUsdt = Number(native.spotUsdt);
+    if (Number.isFinite(Number(native.activeSl))) state.activeSl = Number(native.activeSl);
+    if (Number.isFinite(Number(native.activeTp))) state.activeTp = Number(native.activeTp);
+    if (Number.isFinite(Number(native.activeTrail))) state.activeTrail = Number(native.activeTrail);
+    if (Number.isFinite(Number(native.activeCooldown))) state.activeCooldown = Number(native.activeCooldown);
+    if (native.tuneRegime) state.tuneRegime = native.tuneRegime;
     if (native.lastPrices && typeof native.lastPrices === "object") {
       state.lastPrices = { ...state.lastPrices, ...native.lastPrices };
     }
@@ -235,8 +287,49 @@ function exchangeReady() {
   return Boolean(ex.key && ex.secret);
 }
 
-function liveArmed() {
-  return Boolean(state.liveMode && exchangeReady());
+function liveModeOn() {
+  return Boolean(state.liveMode);
+}
+
+function applyAutoTune(closes = []) {
+  if (state.autoTune === false) {
+    state.activeSl = Number(state.sl) || TRADE_DEFAULTS.sl;
+    state.activeTp = Number(state.tp) || TRADE_DEFAULTS.tp;
+    state.activeTrail = Number(state.trail) || TRADE_DEFAULTS.trail;
+    state.activeCooldown = Number(state.cooldownHours) || TRADE_DEFAULTS.cooldownHours;
+    state.tuneRegime = "manual";
+    return;
+  }
+  const tuned = autoTuneRisk({
+    closes,
+    fearGreed: sentiment?.fearGreed?.value,
+    btcChangePct: sentiment?.btcChangePct,
+    enabled: true
+  });
+  state.activeSl = tuned.sl;
+  state.activeTp = tuned.tp;
+  state.activeTrail = tuned.trail;
+  state.activeCooldown = tuned.cooldownHours;
+  state.tuneRegime = tuned.regime;
+  state.tuneVol = tuned.vol;
+}
+
+function riskConfig() {
+  const tuned = state.autoTune !== false;
+  return {
+    tp: Number(tuned ? state.activeTp : state.tp) || TRADE_DEFAULTS.tp,
+    sl: Number(tuned ? state.activeSl : state.sl) || TRADE_DEFAULTS.sl,
+    trail: Number(tuned ? state.activeTrail : state.trail) || TRADE_DEFAULTS.trail,
+    trailEnabled: state.trailEnabled !== false,
+    trailActivate: Number(state.trailActivate) || TRADE_DEFAULTS.trailActivate,
+    beTrigger: Number(state.beTrigger) || TRADE_DEFAULTS.beTrigger,
+    beOffset: Number(state.beOffset) || TRADE_DEFAULTS.beOffset
+  };
+}
+
+function activeCooldownHours() {
+  if (state.autoTune === false) return Number(state.cooldownHours) || TRADE_DEFAULTS.cooldownHours;
+  return Number(state.activeCooldown) || Number(state.cooldownHours) || TRADE_DEFAULTS.cooldownHours;
 }
 
 function clock(ts) {
@@ -248,23 +341,49 @@ function botStatusLabel() {
   if (state.halted) return "HALTED";
   if (!state.auto) return "OFF";
   if (scanning) return "SCANNING";
-  if (state.positions.length) return liveArmed() ? "LIVE · IN POS" : "PAPER · IN POS";
-  return liveArmed() ? "LIVE · WATCHING" : "PAPER · WATCHING";
+  if (state.positions.length) return liveModeOn() ? "LIVE · IN POS" : "PAPER · IN POS";
+  return liveModeOn() ? "LIVE · WATCHING" : "PAPER · WATCHING";
 }
 
 async function notifyTrade(text) {
   playChime("success");
   haptic(24);
   webNotify("SHADOW Trade", text, "shadow-trade");
-  await pingAlert(`SHADOW Trade\n${text}`);
+  await pingAlert(text);
 }
 
-async function pingLiveOrderFailure(text) {
+async function pingLiveOrderFailure(text, { balance = false } = {}) {
   const now = Date.now();
-  const last = Number(localStorage.getItem(LIVE_ERROR_ALERT_KEY) || 0);
-  if (Number.isFinite(last) && now - last < LIVE_ERROR_ALERT_MS) return;
-  localStorage.setItem(LIVE_ERROR_ALERT_KEY, String(now));
+  const key = balance ? BALANCE_ALERT_KEY : LIVE_ERROR_ALERT_KEY;
+  const wait = balance ? BALANCE_ALERT_MS : LIVE_ERROR_ALERT_MS;
+  const last = Number(localStorage.getItem(key) || 0);
+  if (Number.isFinite(last) && now - last < wait) return;
+  localStorage.setItem(key, String(now));
   await pingAlert(text);
+}
+
+async function fetchSpotBalance() {
+  if (!exchangeReady()) return null;
+  const ex = exchangeConfig();
+  try {
+    const res = await fetch(`${API_ORIGIN}/api/trade/spot-balance`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        exchange: ex.name || "binance",
+        apiKey: ex.key,
+        apiSecret: ex.secret,
+        symbol: state.pair
+      })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) return null;
+    state.spotUsdt = Number(data.usdtFree);
+    state.spotMinNotional = Number(data.minNotional) || TRADE_DEFAULTS.minNotional;
+    return data;
+  } catch {
+    return null;
+  }
 }
 
 function rsiFromCloses(closes, period = 14) {
@@ -306,7 +425,11 @@ async function placeLiveOrder(side, reason, symbolOverride) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok || !data.ok) {
     const reasonText = data.error || data.reason || `Live order failed (${res.status || "network"})`;
-    throw new Error(reasonText);
+    const err = new Error(reasonText);
+    err.code = data.code || "";
+    err.availableUsdt = data.availableUsdt;
+    err.minNotional = data.minNotional;
+    throw err;
   }
   return { ...data, reason, px: Number(data.fillPrice || px), qty: Number(data.executedQty || quote / px) };
 }
@@ -333,20 +456,61 @@ async function openPosition(side, reason = "manual") {
   let notional;
   let venue = "paper";
 
-  if (liveArmed()) {
+  if (liveModeOn()) {
+    if (!exchangeReady()) {
+      state.botNote = "Live Mode is on, but trade-only API keys are missing. No paper fallback.";
+      persist(true);
+      renderTrade();
+      toast(state.botNote);
+      await pingLiveOrderFailure(formatLiveFailureAlert({
+        live: true,
+        action: `${side.toUpperCase()} ${symbol}`,
+        reason: "Trade-only API key and secret are required. Live Mode stayed on."
+      }));
+      return;
+    }
     try {
+      if (side === "buy") {
+        const bal = await fetchSpotBalance();
+        const minNeed = Number(bal?.minNotional || state.spotMinNotional || TRADE_DEFAULTS.minNotional);
+        if (bal && Number(bal.usdtFree) < minNeed) {
+          state.botNote = `Live BUY waiting · Spot USDT ${Number(bal.usdtFree).toFixed(3)} < ${minNeed.toFixed(2)} minimum.`;
+          persist(true);
+          renderTrade();
+          await pingLiveOrderFailure(formatMinBalanceAlert({
+            live: true,
+            available: bal.usdtFree,
+            minNotional: minNeed
+          }), { balance: true });
+          return;
+        }
+      }
       const live = await placeLiveOrder(side, reason);
       fillPx = live.px || px;
       qty = live.qty;
       notional = Number(live.quoteQty || qty * fillPx);
       venue = "live";
     } catch (err) {
-      state.liveMode = false;
-      state.botNote = "Live Mode paused, switched back to Paper Mode.";
+      const balanceSkip = err.code === "INSUFFICIENT_MIN_NOTIONAL" || /5\.50|minimum|insufficient/i.test(err.message || "");
+      state.botNote = balanceSkip
+        ? `Live BUY waiting · ${err.message}`
+        : `Live order failed. Live Mode stayed on. ${err.message || ""}`.trim();
       persist(true);
       renderTrade();
       toast(state.botNote);
-      await pingLiveOrderFailure(`SHADOW live order failed\n${err.message || "Live order rejected."}`);
+      if (balanceSkip) {
+        await pingLiveOrderFailure(formatMinBalanceAlert({
+          live: true,
+          available: err.availableUsdt ?? state.spotUsdt,
+          minNotional: err.minNotional || TRADE_DEFAULTS.minNotional
+        }), { balance: true });
+      } else {
+        await pingLiveOrderFailure(formatLiveFailureAlert({
+          live: true,
+          action: `${side.toUpperCase()} ${symbol}`,
+          reason: err.message || "Live order rejected."
+        }));
+      }
       return;
     }
   } else {
@@ -359,7 +523,7 @@ async function openPosition(side, reason = "manual") {
     state.cash -= notional;
   }
 
-  state.positions.push({
+  const opened = updatePositionRisk({
     id: `pos_${Date.now()}`,
     symbol,
     side,
@@ -367,75 +531,111 @@ async function openPosition(side, reason = "manual") {
     entry: fillPx,
     peak: fillPx,
     notional,
-    tp: Number(state.tp) || 1.2,
-    sl: Number(state.sl) || 0.8,
-    trail: Number(state.trail) || 0.6,
+    tp: riskConfig().tp,
+    sl: riskConfig().sl,
+    trail: riskConfig().trail,
+    trailEnabled: state.trailEnabled !== false,
+    trailActivate: Number(state.trailActivate) || TRADE_DEFAULTS.trailActivate,
+    beTrigger: Number(state.beTrigger) || TRADE_DEFAULTS.beTrigger,
+    beOffset: Number(state.beOffset) || TRADE_DEFAULTS.beOffset,
     reason,
     venue
-  });
+  }, fillPx, riskConfig());
+  state.positions.push(opened);
   persist(true);
   renderTrade();
-  notifyTrade(`${side.toUpperCase()} ${symbol} @ ${fillPx.toFixed(2)} · ${reason} · ${venue} fill`);
+  notifyTrade(formatTradeAlert({
+    live: venue === "live",
+    side: side.toUpperCase(),
+    symbol,
+    price: fillPx,
+    reason
+  }));
 }
 
 async function closePosition(pos, reason = "manual") {
   let px = priceOf(pos.symbol) || pos.entry;
-  if (pos.venue === "live" && !liveArmed()) {
+  const livePos = pos.venue === "live";
+  if (livePos && !liveModeOn()) {
     toast("Turn Live Mode ON to close a live exchange position.");
     return;
   }
-  if (pos.venue === "live" && liveArmed()) {
+  if (livePos && liveModeOn()) {
+    if (!exchangeReady()) {
+      toast("Live Mode is on, but API keys are missing. Live position stays open.");
+      return;
+    }
     try {
       const live = await placeLiveOrder(pos.side === "buy" ? "sell" : "buy", reason, pos.symbol);
       px = live.px || px;
     } catch (err) {
       toast(err.message || "Live close failed.");
-      await pingLiveOrderFailure(`SHADOW live close failed\n${err.message || "unknown error"}`);
+      await pingLiveOrderFailure(formatLiveFailureAlert({
+        live: true,
+        action: `close ${pos.symbol}`,
+        reason: err.message || "unknown error"
+      }));
       return;
     }
   }
-  const dir = pos.side === "buy" ? 1 : -1;
-  const pnl = (px - pos.entry) * pos.qty * dir;
+  const pnlInfo = realizedPnl({
+    side: pos.side,
+    entry: pos.entry,
+    exit: px,
+    qty: pos.qty,
+    notional: pos.notional
+  });
+  const pnl = pnlInfo.netUsd;
   if (pos.venue !== "live") state.cash += pos.notional + pnl;
   state.realized += pnl;
   state.dayPnl += pnl;
   if (pnl >= 0) state.wins += 1;
   else state.losses += 1;
   state.positions = state.positions.filter((p) => p.id !== pos.id);
+  if (reason === "sl") {
+    state.cooldowns = { ...(state.cooldowns || {}), [pos.symbol]: cooldownUntil(Date.now(), activeCooldownHours()) };
+  }
   state.history.unshift({
     symbol: pos.symbol,
     side: pos.side,
     entry: pos.entry,
     exit: px,
     pnl,
+    pnlPct: pnlInfo.netPct,
     reason,
     venue: pos.venue || "paper",
     at: new Date().toISOString()
   });
   state.history = state.history.slice(0, 80);
+  const live = pos.venue === "live";
   if (state.dayPnl <= -Math.abs(state.dailyMaxLoss) || state.dayPnl >= Math.abs(state.dailyTarget)) {
     state.halted = true;
     state.auto = false;
-    pingAlert(`SHADOW daily guard hit. Day PnL ${state.dayPnl.toFixed(2)} USDT.`, { whatsapp: true });
+    pingAlert(`SHADOW [${live ? "LIVE" : "PAPER"}] daily guard hit. Day PnL ${state.dayPnl.toFixed(2)} USDT.`, { whatsapp: true });
   }
   persist(true);
   renderTrade();
-  notifyTrade(`${reason.toUpperCase()} ${pos.symbol} PnL ${pnl.toFixed(2)} USDT · ${pos.venue || "paper"}`);
+  const closeSide = pos.side === "buy" ? "SELL" : "BUY";
+  notifyTrade(formatTradeAlert({
+    live,
+    side: closeSide,
+    symbol: pos.symbol,
+    price: px,
+    reason,
+    entry: pos.entry,
+    exit: px,
+    pnlPct: pnlInfo.netPct,
+    pnlUsd: pnlInfo.netUsd
+  }));
 }
 
 function managePositions() {
   for (const pos of [...state.positions]) {
     const px = priceOf(pos.symbol);
     if (!px) continue;
-    if (pos.side === "buy") pos.peak = Math.max(pos.peak || pos.entry, px);
-    else pos.peak = Math.min(pos.peak || pos.entry, px);
-    const move = ((px - pos.entry) / pos.entry) * 100 * (pos.side === "buy" ? 1 : -1);
-    const trailMove = pos.side === "buy"
-      ? ((pos.peak - px) / pos.peak) * 100
-      : ((px - pos.peak) / pos.peak) * 100;
-    if (move >= pos.tp) closePosition(pos, "tp");
-    else if (move <= -pos.sl) closePosition(pos, "sl");
-    else if (move > 0 && trailMove >= (pos.trail || state.trail)) closePosition(pos, "trail");
+    const decision = evaluateExit(pos, px, riskConfig());
+    Object.assign(pos, decision.position);
+    if (decision.close) closePosition(pos, decision.reason);
   }
 }
 
@@ -472,14 +672,23 @@ function renderAdaptive() {
   const stats = $("#adaptiveStats");
   const news = $("#adaptiveHeadlines");
   if (!meta || !stats || !news) return;
-  if (!sentiment?.fearGreed) {
+  if (state.autoTune !== false && state.tuneRegime) {
+    meta.textContent = `Self-tune ${state.tuneRegime} · SL ${Number(state.activeSl || state.sl).toFixed(2)}% · TP ${Number(state.activeTp || state.tp).toFixed(2)}% · Trail ${Number(state.activeTrail || state.trail).toFixed(2)}% · Cooldown ${Number(state.activeCooldown || state.cooldownHours).toFixed(1)}h`;
+  } else if (!sentiment?.fearGreed) {
     meta.textContent = "Live Fear & Greed is unavailable right now. Auto-adaptive mode will retry on the next scan.";
+    stats.innerHTML = "";
+    news.innerHTML = "";
+    return;
+  } else {
+    const rec = sentiment.recommendation || {};
+    meta.textContent = `${rec.regime || "Watching"} · ${rec.reason || sentiment.note || ""}`;
+  }
+  if (!sentiment?.fearGreed) {
     stats.innerHTML = "";
     news.innerHTML = "";
     return;
   }
   const rec = sentiment.recommendation || {};
-  meta.textContent = `${rec.regime || "Watching"} · ${rec.reason || sentiment.note || ""}`;
   stats.innerHTML = `
     <div class="stat"><small>FEAR & GREED</small><strong>${sentiment.fearGreed.value}</strong></div>
     <div class="stat"><small>REGIME</small><strong>${escapeHtml(rec.regime || "—")}</strong></div>
@@ -510,19 +719,32 @@ async function runStrategy() {
   state.ticks[symbol] = ticks.slice(-16);
 
   let rsi = state.lastRsi;
+  let closes = ticks;
   try {
     const candles = await fetchKlines(symbol, "15m", 48);
-    rsi = rsiFromCloses(candles.map((c) => Number(c.c)).filter((n) => Number.isFinite(n)));
+    closes = candles.map((c) => Number(c.c)).filter((n) => Number.isFinite(n));
+    rsi = rsiFromCloses(closes);
     state.lastRsi = rsi;
   } catch {
     rsi = rsiFromCloses(ticks);
     state.lastRsi = rsi;
   }
+  applyAutoTune(closes);
 
   if (state.positions.some((p) => p.symbol === symbol)) {
     state.botNote = `Managing open ${symbol} · RSI ${rsi == null ? "—" : rsi.toFixed(1)}`;
     return;
   }
+  if (isCoolingDown(state.cooldowns, symbol)) {
+    const mins = Math.ceil(remainingCooldownMs(state.cooldowns, symbol) / 60000);
+    state.botNote = `Cooldown after stop-loss · ${symbol} · ${mins}m left`;
+    return;
+  }
+  const trend = trendAllowsBuy({
+    closes,
+    strategy: state.strategy,
+    enabled: state.trendFilter !== false
+  });
   if (ticks.length < 4) {
     state.botNote = `Collecting ticks ${ticks.length}/4 · RSI ${rsi == null ? "—" : rsi.toFixed(1)}`;
     return;
@@ -532,17 +754,29 @@ async function runStrategy() {
   const rsiText = rsi == null ? "n/a" : rsi.toFixed(1);
 
   if (state.strategy === "momentum" && (change >= 0.12 || (rsi != null && rsi >= 55 && change > 0))) {
+    if (!trend.ok) {
+      state.botNote = trend.reason;
+      return;
+    }
     state.botNote = `Momentum signal · RSI ${rsiText} · Δ ${change.toFixed(2)}%`;
     await openPosition("buy", "momentum");
     return;
   }
   if (state.strategy === "dip" && (change <= -0.18 || (rsi != null && rsi <= 35))) {
+    if (!trend.ok) {
+      state.botNote = trend.reason;
+      return;
+    }
     state.botNote = `Dip signal · RSI ${rsiText} · Δ ${change.toFixed(2)}%`;
     await openPosition("buy", "dip");
     return;
   }
   if (state.strategy === "grid") {
     if (change <= -0.1 || (rsi != null && rsi <= 40)) {
+      if (!trend.ok) {
+        state.botNote = trend.reason;
+        return;
+      }
       state.botNote = `Grid buy · RSI ${rsiText}`;
       await openPosition("buy", "grid");
       return;
@@ -664,33 +898,45 @@ function renderTrade() {
     : "Fetching live prices…";
 
   const ready = exchangeReady();
-  const live = liveArmed();
-  $("#tradeModePill").textContent = live ? "REAL LIVE EXCHANGE" : ready ? "EXCHANGE KEYS SAVED" : "LIVE PAPER MODE";
+  const live = liveModeOn();
+  $("#tradeModePill").textContent = live ? "[LIVE] REAL EXCHANGE" : "[PAPER] SIMULATED FILLS";
   $("#tradeModePill").classList.toggle("ready", ready);
+  $("#tradeModePill").classList.toggle("live", live);
   $("#tradeModeNote").textContent = live
-    ? "Live Mode is on. SHADOW sends real signed exchange orders and never fakes a fill."
-    : "Paper Mode is default. Real market prices, automatic RSI/momentum/dip scans, TP/SL, and Telegram alerts.";
+    ? "Live Mode is on. SHADOW sends real signed exchange orders, never falls back to paper, and labels every Telegram alert [LIVE]."
+    : "Paper Mode is on. Real market prices, simulated fills, and Telegram alerts labeled [PAPER].";
 
   $("#paperModeBtn")?.classList.toggle("active", !state.liveMode);
   $("#liveModeBtn")?.classList.toggle("active", Boolean(state.liveMode));
 
+  const warn = $("#spotBalanceWarn");
+  if (warn) {
+    const minNeed = Number(state.spotMinNotional) || TRADE_DEFAULTS.minNotional;
+    const usdt = Number(state.spotUsdt);
+    const show = live && Number.isFinite(usdt) && usdt < minNeed;
+    warn.hidden = !show;
+    warn.textContent = show
+      ? `Spot USDT ${usdt.toFixed(3)} is below the ${minNeed.toFixed(2)} USDT minimum. Live buys wait until the wallet is funded.`
+      : "";
+  }
+
   $("#pnlStats").innerHTML = `
     <div class="stat"><small>${live ? "LIVE DAY PNL" : "PAPER CASH"}</small><strong>${live ? state.dayPnl.toFixed(2) : fmt(state.cash)}</strong></div>
     <div class="stat"><small>DAY PNL</small><strong class="${state.dayPnl >= 0 ? "up" : "down"}">${state.dayPnl.toFixed(2)}</strong></div>
-    <div class="stat"><small>OPEN</small><strong>${state.positions.length}</strong></div>
+    <div class="stat"><small>${live ? "SPOT USDT" : "OPEN"}</small><strong>${live ? (Number.isFinite(Number(state.spotUsdt)) ? Number(state.spotUsdt).toFixed(3) : "—") : state.positions.length}</strong></div>
   `;
   renderHeartbeat();
 
   $("#openPositions").innerHTML = state.positions.map((p) => `
     <div class="trade-row">
-      <div><strong>${p.side.toUpperCase()} ${p.symbol}</strong><div class="muted">${p.venue || "paper"} · Entry ${p.entry.toFixed(2)} · TP ${p.tp}% · SL ${p.sl}% · Trail ${p.trail}%</div></div>
+      <div><strong>${p.side.toUpperCase()} ${p.symbol}</strong><div class="muted">${p.venue === "live" ? "[LIVE]" : "[PAPER]"} · Entry ${p.entry.toFixed(2)} · TP ${p.tp}% · SL ${p.sl}% · BE ${p.beArmed ? "ON" : "wait"} · Trail ${p.trailArmed ? "ON" : p.trailEnabled === false ? "off" : `${p.trail}%`}</div></div>
       <div>${fmt(priceOf(p.symbol))}</div>
     </div>
   `).join("") || '<p class="muted">No open positions.</p>';
 
   $("#tradeHistory").innerHTML = state.history.slice(0, 8).map((h) => `
     <div class="trade-row">
-      <div><strong>${h.side.toUpperCase()} ${h.symbol}</strong><div class="muted">${h.reason} · ${h.venue || "paper"} · ${new Date(h.at).toLocaleTimeString()}</div></div>
+      <div><strong>${h.side.toUpperCase()} ${h.symbol}</strong><div class="muted">${h.reason} · ${h.venue === "live" ? "[LIVE]" : "[PAPER]"} · ${new Date(h.at).toLocaleTimeString()}</div></div>
       <div class="${h.pnl >= 0 ? "up" : "down"}">${h.pnl.toFixed(2)}</div>
     </div>
   `).join("") || '<p class="muted">No trades yet.</p>';
@@ -717,6 +963,8 @@ async function refreshMarket() {
     for (const coin of market.coins) state.lastPrices[coin.symbol] = coin.priceUsd;
     await refreshSentiment();
     applyAdaptiveRegime();
+    applyAutoTune(Object.values(state.lastPrices).length ? (state.ticks[state.pair] || []) : []);
+    if (liveModeOn() && exchangeReady()) await fetchSpotBalance();
     if (nativeOwnsScanner()) {
       mergeNativeAutoTradeState();
     } else {
@@ -759,6 +1007,11 @@ function fillStrategyForm() {
   $("#tradeTp").value = state.tp;
   $("#tradeSl").value = state.sl;
   $("#tradeTrail").value = state.trail;
+  if ($("#tradeTrailEnabled")) $("#tradeTrailEnabled").checked = state.trailEnabled !== false;
+  if ($("#tradeBe")) $("#tradeBe").value = state.beTrigger;
+  if ($("#tradeCooldown")) $("#tradeCooldown").value = state.cooldownHours;
+  if ($("#tradeTrendFilter")) $("#tradeTrendFilter").checked = state.trendFilter !== false;
+  if ($("#tradeAutoTune")) $("#tradeAutoTune").checked = state.autoTune !== false;
   $("#dailyMaxLoss").value = state.dailyMaxLoss;
   $("#dailyTarget").value = state.dailyTarget;
 }
@@ -803,7 +1056,7 @@ export function initTrade() {
       try { nativeBridge()?.stopAutoTrade?.(); } catch { /* browser preview */ }
     }
     renderTrade();
-    toast(state.auto ? `Auto-trade ON · ${liveArmed() ? "live exchange" : "paper"} mode` : "Auto-trade OFF");
+    toast(state.auto ? `Auto-trade ON · ${liveModeOn() ? "[LIVE]" : "[PAPER]"} mode` : "Auto-trade OFF");
     haptic();
   });
   $("#paperModeBtn")?.addEventListener("click", () => {
@@ -837,15 +1090,23 @@ export function initTrade() {
     state.pair = $("#tradePair").value;
     state.strategy = $("#tradeStrategy").value;
     state.size = Number($("#tradeSize").value) || 100;
-    state.tp = Number($("#tradeTp").value) || 1.2;
-    state.sl = Number($("#tradeSl").value) || 0.8;
-    state.trail = Number($("#tradeTrail").value) || 0.6;
+    state.tp = Number($("#tradeTp").value) || TRADE_DEFAULTS.tp;
+    state.sl = Number($("#tradeSl").value) || TRADE_DEFAULTS.sl;
+    state.trail = Number($("#tradeTrail").value) || TRADE_DEFAULTS.trail;
+    state.trailEnabled = $("#tradeTrailEnabled") ? $("#tradeTrailEnabled").checked : true;
+    state.beTrigger = Number($("#tradeBe")?.value) || TRADE_DEFAULTS.beTrigger;
+    state.cooldownHours = Number($("#tradeCooldown")?.value) || TRADE_DEFAULTS.cooldownHours;
+    state.trendFilter = $("#tradeTrendFilter") ? $("#tradeTrendFilter").checked : true;
+    state.autoTune = $("#tradeAutoTune") ? $("#tradeAutoTune").checked : true;
     state.dailyMaxLoss = Number($("#dailyMaxLoss").value) || 50;
     state.dailyTarget = Number($("#dailyTarget").value) || 40;
     for (const pos of state.positions) {
       pos.tp = state.tp;
       pos.sl = state.sl;
       pos.trail = state.trail;
+      pos.trailEnabled = state.trailEnabled;
+      pos.beTrigger = state.beTrigger;
+      pos.trailActivate = state.trailActivate;
     }
     persist(true);
     renderTrade();

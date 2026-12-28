@@ -5,7 +5,7 @@ import { generateReply, isAiConnected, sanitizeByokKey, sanitizeModelName, strea
 import { createRateLimiter, isValidId } from "../middleware/security.js";
 import { getCryptoKlines, getCryptoPrices } from "../services/crypto.js";
 import { getMarketSentiment } from "../services/sentiment.js";
-import { placeLiveOrder } from "../services/exchange.js";
+import { getSpotBalances, placeLiveOrder } from "../services/exchange.js";
 import {
   sanitizeTelegramChatId,
   sanitizeTelegramToken,
@@ -23,6 +23,7 @@ const waitlistRateLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 1
 const alertRateLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 20 });
 const priceRateLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 90 });
 const liveOrderRateLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 12 });
+const spotBalanceRateLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 20 });
 const dealsRateLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 30 });
 
 apiRouter.get("/health", (_req, res) => {
@@ -32,6 +33,17 @@ apiRouter.get("/health", (_req, res) => {
     version: config.version,
     service: "shadow-v7",
     time: new Date().toISOString()
+  });
+});
+
+apiRouter.get("/app/version", (_req, res) => {
+  res.json({
+    ok: true,
+    version: config.version,
+    versionCode: 73,
+    notes: "SHADOW v7.3.0 live Auto-Trade reliability, in-app updater, and self-tuning risk.",
+    apkUrl: "",
+    releaseApi: "https://api.github.com/repos/ymparmar/SHADOW/releases/latest"
   });
 });
 
@@ -135,6 +147,15 @@ apiRouter.get("/crypto/klines", priceRateLimiter, async (req, res, next) => {
 apiRouter.post("/trade/live-order", liveOrderRateLimiter, async (req, res, next) => {
   try {
     const result = await placeLiveOrder(req.body || {});
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+apiRouter.post("/trade/spot-balance", spotBalanceRateLimiter, async (req, res, next) => {
+  try {
+    const result = await getSpotBalances(req.body || {});
     res.json(result);
   } catch (err) {
     next(err);

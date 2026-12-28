@@ -9,7 +9,7 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <title>SHADOW v7.2.0</title>
+  <title>SHADOW v7.3.0</title>
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
@@ -19,7 +19,7 @@
         <button class="icon-btn" id="btnToggleThreads" title="Conversations" aria-label="Toggle conversations">☰</button>
         <img class="brand-mark" src="icons/icon-192.png" alt="SHADOW">
         <div>
-          <div class="brand">SHADOW <span class="ver">v7.2.0</span></div>
+          <div class="brand">SHADOW <span class="ver">v7.3.0</span></div>
           <div class="brand-sub" id="brandSub">COMMAND SUPER-APP</div>
         </div>
       </div>
@@ -72,6 +72,7 @@
     </section>
 
     <div class="freeze-banner" id="freezeBanner" aria-live="polite"></div>
+    <div class="update-banner" id="updateBanner" hidden></div>
 
     <div class="stage-wrap">
       <section class="tab-panel active" id="tab-chat" data-tab="chat">
@@ -185,7 +186,7 @@
         <div class="card quiet-card">
           <div class="row" style="justify-content:space-between">
             <div>
-              <div class="mode-pill" id="tradeModePill">LIVE PAPER MODE</div>
+              <div class="mode-pill" id="tradeModePill">[PAPER] SIMULATED FILLS</div>
               <div class="bg-trade-badge" id="bgTradeBadge" hidden>24×7 Background Active</div>
               <h2>Auto-Trade Bot</h2>
             </div>
@@ -196,7 +197,8 @@
             <button type="button" class="chip active" id="paperModeBtn">Paper Mode</button>
             <button type="button" class="chip" id="liveModeBtn">Real Live Exchange</button>
           </div>
-          <div class="row" style="justify-content:space-between;margin-top:12px">
+          <p class="spot-balance-warn" id="spotBalanceWarn" hidden></p>
+          <div class="row adaptive-head">
             <div>
               <div class="kicker">AUTO-ADAPTIVE MODE</div>
               <p class="muted" id="adaptiveMeta">Live Fear & Greed and headlines load with the scanner.</p>
@@ -566,6 +568,16 @@
         </div>
 
         <div class="card quiet-card">
+          <div class="kicker">APP UPDATE</div>
+          <h3>In-app updater</h3>
+          <p class="muted" id="updateStatus">SHADOW checks GitHub Releases and version.json for a newer build.</p>
+          <div class="action-row">
+            <button class="primary-btn" id="btnCheckUpdate">Check for updates</button>
+            <button class="ghost-btn" id="btnInstallUpdateProfile" hidden>Update now</button>
+          </div>
+        </div>
+
+        <div class="card quiet-card">
           <div class="kicker">YOUR SETUP</div>
           <ol class="setup-list">
             <li>Install the latest SHADOW APK, then allow notifications and exact alarms.</li>
@@ -656,19 +668,27 @@
       <div class="grid-2">
         <div>
           <label class="field" for="tradeSize">Order size (USDT)</label>
-          <input id="tradeSize" type="number" min="10" step="10" value="100">
+          <input id="tradeSize" type="number" min="5.5" step="0.5" value="100">
         </div>
         <div>
           <label class="field" for="tradeTrail">Trailing stop %</label>
-          <input id="tradeTrail" type="number" min="0.1" step="0.1" value="0.6">
+          <input id="tradeTrail" type="number" min="0.1" step="0.1" value="0.7">
         </div>
         <div>
           <label class="field" for="tradeTp">Take-profit %</label>
-          <input id="tradeTp" type="number" min="0.1" step="0.1" value="1.2">
+          <input id="tradeTp" type="number" min="0.1" step="0.1" value="2.4">
         </div>
         <div>
           <label class="field" for="tradeSl">Stop-loss %</label>
-          <input id="tradeSl" type="number" min="0.1" step="0.1" value="0.8">
+          <input id="tradeSl" type="number" min="0.1" step="0.1" value="1.6">
+        </div>
+        <div>
+          <label class="field" for="tradeBe">Break-even trigger %</label>
+          <input id="tradeBe" type="number" min="0.2" step="0.1" value="0.8">
+        </div>
+        <div>
+          <label class="field" for="tradeCooldown">Loss cooldown (hours)</label>
+          <input id="tradeCooldown" type="number" min="0" step="0.5" value="2">
         </div>
         <div>
           <label class="field" for="dailyMaxLoss">Daily max loss</label>
@@ -679,6 +699,18 @@
           <input id="dailyTarget" type="number" min="1" step="1" value="40">
         </div>
       </div>
+      <label class="check-row" for="tradeTrailEnabled">
+        <input id="tradeTrailEnabled" type="checkbox" checked>
+        Trailing stop after +1.2% profit
+      </label>
+      <label class="check-row" for="tradeTrendFilter">
+        <input id="tradeTrendFilter" type="checkbox" checked>
+        Trend filter · skip falling-knife buys
+      </label>
+      <label class="check-row" for="tradeAutoTune">
+        <input id="tradeAutoTune" type="checkbox" checked>
+        Self-tune SL / TP / trail / cooldown from live volatility
+      </label>
       <button class="primary-btn full-width" id="btnSaveStrategy" style="margin-top:14px">Save Strategy</button>
     </section>
 

@@ -629,6 +629,33 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
+        fun checkForUpdate(): String {
+            return try {
+                UpdateChecker.toJson(UpdateChecker.check())
+            } catch (err: Exception) {
+                org.json.JSONObject()
+                    .put("ok", false)
+                    .put("updateAvailable", false)
+                    .put("error", err.message ?: "Update check failed")
+                    .toString()
+            }
+        }
+
+        @JavascriptInterface
+        fun downloadAndInstallUpdate(): String {
+            return try {
+                val info = UpdateChecker.check()
+                if (!info.updateAvailable) return "current"
+                AppUpdater.start(this@MainActivity, info.apkUrl)
+            } catch (err: Exception) {
+                err.message ?: "Update failed"
+            }
+        }
+
+        @JavascriptInterface
+        fun getUpdateState(): String = AppUpdater.stateJson()
+
+        @JavascriptInterface
         fun startSpeechRecognition(): String {
             runOnUiThread {
                 try {

@@ -1,22 +1,23 @@
-# SHADOW v7.2.0
+# SHADOW v7.3.0
 
-SHADOW v7.2.0 is the reliability and India-deals release: background Auto-Trade now refreshes every open position, Auto-UPI capture is stricter and wider, cashflow days follow IST, and a live Deal Finder compares real Indian store prices.
+SHADOW v7.3.0 is the live Auto-Trade reliability release: `[LIVE]` vs `[PAPER]` Telegram labels, no silent paper fallback, Spot USDT sizing with a `$5.50` minimum, break-even + trailing stops, a trend filter, and a post-loss cooldown.
 
-The Android wrapper in `app/` loads `https://ymparmar.github.io/SHADOW/`. After this release lands on `main`, reinstall the new APK so notification channels, Auto-UPI access, background Auto-Trade, UPI summaries, and the home-screen icon update.
+The Android wrapper in `app/` loads `https://ymparmar.github.io/SHADOW/`. After this release lands on `main`, reinstall the new APK so background Auto-Trade uses the new live-order, risk, and alert rules.
 
-## What's real in v7.2.0
+## What's real in v7.3.0
 
-1. **Background Auto-Trade price refresh** — every scan fetches live prices for the selected pair **and** every open position, so TP/SL/trailing keeps working if you browse another coin. Coin List taps change the chart only while a position is open.
-2. **Auto-UPI capture** — failed, declined, pending, OTP, and collect/request alerts are ignored. Bank SMS without ₹ (`debited by 450.00`) is parsed. Google Messages, Samsung Messages, Truecaller, CRED, Jupiter, Fi, Slice, Amazon Pay, Navi, Super.money, FamPay, and WhatsApp Pay are included. Multi-line InboxStyle text is read.
-3. **IST day keys** — payments, habits, reports, and daily trade guards use `Asia/Kolkata`, so 00:00–05:30 IST stays on the Indian calendar day.
-4. **Android 13+ setup hint** — Pulse explains Allow restricted settings → Notification Access → Battery Optimization.
-5. **Instant UPI Telegram alerts** — optional toggle. When a real debit/credit is stored and Telegram is configured, SHADOW sends amount, merchant, type, and IST time.
-6. **Daily UPI summary** — on-demand plus 21:00 IST Android notification with today's spent, received, and count.
-7. **Live Deal Finder** — `/api/deals/search` and `/api/deals/trending` return real Flipkart search prices plus Dealsmagnet/GrabOn deal feeds. No fabricated prices.
-8. **Deal intelligence** — natural intent queries, live GrabOn coupons/bank offers, nearby Google Maps compare, and optional Telegram watchlist alerts.
-9. **Food & Grocery** — Swiggy, Zomato, Blinkit, Zepto, Instamart, BigBasket, EatSure, and Domino's live coupons plus 1-tap search links.
-10. **Me / Timeline** — opt-in GPS timeline, Share → SHADOW, voice/search interest feed, and Telegram summaries.
-11. **Auto-adaptive regime** — `/api/crypto/sentiment` uses live Fear & Greed, crypto RSS headlines, and BTC 24h change to recommend Dip Buyer, Momentum, or Safe Pause. TP/SL and size limits stay in force.
+1. **`[LIVE]` / `[PAPER]` alerts** — every BUY, SELL, and order-failure Telegram message starts with the true venue. Live Mode never silently falls back to paper after a Binance error.
+2. **Spot balance sizing** — live buys query free USDT, skip doomed orders below `$5.50`, and otherwise spend up to 98% of available balance rounded to Binance filters.
+3. **Break-even + trailing SL** — default hard SL is 1.6%. After +0.8% the stop moves to entry + 0.15%. After +1.2% a trailing stop follows the peak so winners are not cut at +0.3%.
+4. **Trend filter + cooldown** — 15m EMA/momentum blocks falling-knife buys. A stop-loss exit cools that pair down for 2 hours by default.
+5. **SELL P&L** — every SELL alert includes entry, exit, net `%` and `$` after ~0.2% fees, and the exit reason.
+6. **In-app updater** — Android checks GitHub Releases and `version.json`, downloads a published APK with progress, and opens the native installer through FileProvider. The web app shows the same update banner.
+7. **Self-tuning risk** — Auto-Trade adapts SL, TP, trailing stop, and cooldown from live 15m volatility plus Fear & Greed.
+8. **Background Auto-Trade price refresh** — every scan fetches live prices for the selected pair **and** every open position, so TP/SL/trailing keeps working if you browse another coin. Coin List taps change the chart only while a position is open.
+9. **Auto-UPI capture** — failed, declined, pending, OTP, and collect/request alerts are ignored. Bank SMS without ₹ (`debited by 450.00`) is parsed. Google Messages, Samsung Messages, Truecaller, CRED, Jupiter, Fi, Slice, Amazon Pay, Navi, Super.money, FamPay, and WhatsApp Pay are included. Multi-line InboxStyle text is read.
+10. **IST day keys** — payments, habits, reports, and daily trade guards use `Asia/Kolkata`, so 00:00–05:30 IST stays on the Indian calendar day.
+11. **Live Deal Finder** — `/api/deals/search` and `/api/deals/trending` return real Flipkart search prices plus Dealsmagnet/GrabOn deal feeds. No fabricated prices.
+12. **Auto-adaptive regime** — `/api/crypto/sentiment` uses live Fear & Greed, crypto RSS headlines, and BTC 24h change to recommend Dip Buyer, Momentum, or Safe Pause. Self-tune still adjusts SL/TP/trail/cooldown from live volatility.
 
 ## Free AI keys
 
@@ -58,6 +59,8 @@ Health checks:
 - `GET /api/deals/trending`
 - `POST /api/alerts/telegram`
 - `POST /api/trade/live-order`
+- `POST /api/trade/spot-balance`
+- `GET /api/app/version`
 
 ## Deploy
 

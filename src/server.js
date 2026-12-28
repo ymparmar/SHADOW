@@ -68,11 +68,15 @@ app.use((err, _req, res, _next) => {
   if (status >= 500) {
     console.error("server_error", err?.message || "unknown");
   }
-  res.status(status).json({
+  const payload = {
     error: status >= 500 && !err.exchange
       ? "SHADOW encountered an internal error. Check server logs and try again."
       : err.message || "Request failed."
-  });
+  };
+  if (err?.code) payload.code = err.code;
+  if (err?.availableUsdt != null) payload.availableUsdt = err.availableUsdt;
+  if (err?.minNotional != null) payload.minNotional = err.minNotional;
+  res.status(status).json(payload);
 });
 
 await store.init();

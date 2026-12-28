@@ -3,6 +3,7 @@ import { getAlertConfig, openWhatsAppAlert, saveAlertConfig, sendTelegramAlert }
 import { PROVIDERS, getAiConfig, saveAiConfig, testAiConnection } from "./ai-client.js";
 import { openSheet } from "./sheets.js";
 import { syncNativeAutoTrade } from "./trade.js";
+import { checkForAppUpdate, renderUpdateBanner, startNativeUpdate } from "./updater.js";
 
 const EX_KEY = "shadow_exchange_v6";
 
@@ -102,6 +103,30 @@ export function initProfile() {
   });
 
   $("#btnVoiceProfile").addEventListener("click", () => $("#btnTts")?.click());
+
+  $("#btnCheckUpdate")?.addEventListener("click", async () => {
+    const status = $("#updateStatus");
+    if (status) status.textContent = "Checking GitHub Releases and version.json…";
+    const info = await checkForAppUpdate();
+    await renderUpdateBanner();
+    const installBtn = $("#btnInstallUpdateProfile");
+    if (!info?.updateAvailable) {
+      if (status) status.textContent = `SHADOW ${info?.localVersion || "7.3.0"} is current.`;
+      if (installBtn) installBtn.hidden = true;
+      toast("SHADOW is up to date.");
+      return;
+    }
+    if (status) status.textContent = `SHADOW ${info.latestVersion} is available. ${info.apkUrl ? "APK download is ready." : "No APK asset is published yet."}`;
+    if (installBtn) installBtn.hidden = false;
+  });
+  $("#btnInstallUpdateProfile")?.addEventListener("click", () => {
+    if (window.ShadowNative?.downloadAndInstallUpdate) {
+      const result = startNativeUpdate();
+      toast(result === "permission" ? "Allow SHADOW to install updates." : "Downloading the APK inside SHADOW…");
+      return;
+    }
+    location.reload();
+  });
 
   $("#themePick").addEventListener("change", (e) => {
     const theme = e.target.value;

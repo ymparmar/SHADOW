@@ -1,0 +1,8 @@
+{
+  "version": "7.3.0",
+  "versionCode": 73,
+  "notes": "SHADOW v7.3.0: live/paper truth, Spot sizing, trailing SL, crash cooldown, in-app updater, and self-tuning risk.",
+  "apkUrl": "",
+  "releaseApi": "https://api.github.com/repos/ymparmar/SHADOW/releases/latest",
+  "pages": "https://ymparmar.github.io/SHADOW/version.json"
+}

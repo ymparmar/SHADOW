@@ -11,6 +11,7 @@ import java.nio.charset.StandardCharsets
 
 object AutoTradeHttp {
     private const val LIVE_ORDER_URL = "https://shadow-v2-kohl.vercel.app/api/trade/live-order"
+    private const val SPOT_BALANCE_URL = "https://shadow-v2-kohl.vercel.app/api/trade/spot-balance"
     private const val CONNECT_MS = 15_000
     private const val READ_MS = 20_000
 
@@ -24,6 +25,20 @@ object AutoTradeHttp {
         val executedQty: Double,
         val quoteQty: Double
     )
+
+    data class SpotBalance(
+        val usdtFree: Double,
+        val baseFree: Double,
+        val minNotional: Double,
+        val belowMinimum: Boolean
+    )
+
+    class LiveOrderException(
+        message: String,
+        val code: String = "",
+        val availableUsdt: Double? = null,
+        val minNotional: Double? = null
+    ) : IllegalStateException(message)
 
     fun fetchMarket(symbol: String): MarketTick {
         val safe = symbol.uppercase()
@@ -76,7 +91,12 @@ object AutoTradeHttp {
             val reason = json.optString("error").ifBlank {
                 json.optString("reason").ifBlank { "Live order failed (${body.code})" }
             }
-            throw IllegalStateException(reason)
+            throw LiveOrderException(
+                reason,
+                code = json.optString("code"),
+                availableUsdt = if (json.has("availableUsdt")) json.optDouble("availableUsdt") else null,
+                minNotional = if (json.has("minNotional")) json.optDouble("minNotional") else null
+            )
         }
         val fillPrice = json.optDouble("fillPrice", payload.optDouble("price", 0.0))
         val executedQty = json.optDouble("executedQty", 0.0)
@@ -85,6 +105,27 @@ object AutoTradeHttp {
             fillPrice = if (fillPrice > 0.0) fillPrice else payload.optDouble("price", 0.0),
             executedQty = executedQty,
             quoteQty = quoteQty
+        )
+    }
+
+    fun fetchSpotBalance(payload: JSONObject): SpotBalance {
+        val body = postJson(SPOT_BALANCE_URL, payload)
+        val json = try {
+            JSONObject(body.text)
+        } catch (_: Exception) {
+            JSONObject()
+        }
+        if (body.code !in 200..299 || !json.optBoolean("ok", false)) {
+            val reason = json.optString("error").ifBlank { "Spot balance unavailable (${body.code})" }
+            throw IllegalStateException(reason)
+        }
+        val usdt = json.optDouble("usdtFree", 0.0)
+        val minNotional = json.optDouble("minNotional", AutoTradeRisk.MIN_NOTIONAL)
+        return SpotBalance(
+            usdtFree = usdt,
+            baseFree = json.optDouble("baseFree", 0.0),
+            minNotional = minNotional,
+            belowMinimum = json.optBoolean("belowMinimum", usdt < minNotional)
         )
     }
 
@@ -142,7 +183,7 @@ object AutoTradeHttp {
             connectTimeout = CONNECT_MS
             readTimeout = READ_MS
             setRequestProperty("Accept", "application/json")
-            setRequestProperty("User-Agent", "SHADOW-AutoTrade/7.2")
+            setRequestProperty("User-Agent", "SHADOW-AutoTrade/7.3")
         }
         return read(conn)
     }
@@ -158,7 +199,7 @@ object AutoTradeHttp {
             doOutput = true
             setRequestProperty("Content-Type", "application/json; charset=utf-8")
             setRequestProperty("Accept", "application/json")
-            setRequestProperty("User-Agent", "SHADOW-AutoTrade/7.2")
+            setRequestProperty("User-Agent", "SHADOW-AutoTrade/7.3")
         }
         conn.outputStream.use { it.write(bytes) }
         val code = conn.responseCode
