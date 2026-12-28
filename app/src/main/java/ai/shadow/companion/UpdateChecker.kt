@@ -46,11 +46,7 @@ object UpdateChecker {
                 }
             }
         }
-        val best = candidates.maxWithOrNull { a, b ->
-            compareVersions(a.optString("version"), b.optString("version")).let { cmp ->
-                if (cmp != 0) cmp else a.optInt("versionCode").compareTo(b.optInt("versionCode"))
-            }
-        }
+        val best = pickBest(candidates)
         val latestVersion = best?.optString("version") ?: LOCAL_VERSION
         val latestCode = best?.optInt("versionCode") ?: LOCAL_CODE
         val newer = compareVersions(latestVersion, LOCAL_VERSION) > 0 || latestCode > LOCAL_CODE
@@ -63,6 +59,40 @@ object UpdateChecker {
             apkUrl = best?.optString("apkUrl").orEmpty(),
             source = best?.optString("source") ?: "local"
         )
+    }
+
+    fun pickBest(candidates: List<JSONObject>): JSONObject? {
+        if (candidates.isEmpty()) return null
+        val ranked = candidates.sortedWith { a, b ->
+            val versionCmp = compareVersions(b.optString("version"), a.optString("version"))
+            if (versionCmp != 0) versionCmp else b.optInt("versionCode").compareTo(a.optInt("versionCode"))
+        }
+        val topVersion = ranked.first().optString("version")
+        val tied = ranked.filter { compareVersions(it.optString("version"), topVersion) == 0 }
+        val merged = JSONObject(tied.first().toString())
+        var bestCode = 0
+        var apkUrl = ""
+        var notes = ""
+        var source = tied.first().optString("source")
+        for (row in tied) {
+            bestCode = maxOf(bestCode, row.optInt("versionCode"))
+            val rowApk = row.optString("apkUrl")
+            val rowNotes = row.optString("notes")
+            val rowSource = row.optString("source")
+            if (rowApk.isNotBlank() && (apkUrl.isBlank() || rowSource == "github-releases")) {
+                apkUrl = rowApk
+                source = rowSource.ifBlank { source }
+            }
+            if (rowNotes.isNotBlank() && (notes.isBlank() || rowSource == "github-releases")) {
+                notes = rowNotes
+            }
+        }
+        merged.put("version", topVersion)
+        merged.put("versionCode", bestCode)
+        merged.put("apkUrl", apkUrl)
+        merged.put("notes", notes)
+        merged.put("source", source)
+        return merged
     }
 
     fun toJson(info: UpdateInfo): String {
@@ -92,13 +122,16 @@ object UpdateChecker {
 
     private fun apkFromRelease(release: JSONObject): String {
         val assets = release.optJSONArray("assets") ?: JSONArray()
+        var fallback = ""
         for (i in 0 until assets.length()) {
             val asset = assets.optJSONObject(i) ?: continue
             val name = asset.optString("name")
             val url = asset.optString("browser_download_url")
-            if (name.endsWith(".apk", ignoreCase = true) && url.startsWith("https://")) return url
+            if (!name.endsWith(".apk", ignoreCase = true) || !url.startsWith("https://")) continue
+            if (name.equals("SHADOW-app-debug.apk", ignoreCase = true)) return url
+            if (fallback.isBlank()) fallback = url
         }
-        return ""
+        return fallback
     }
 
     private fun fetchJson(url: String): JSONObject? {

@@ -12,7 +12,7 @@ import {
   trendAllowsBuy,
   updatePositionRisk
 } from "../public/js/trade-risk.js";
-import { isNewerVersion } from "../public/js/updater.js";
+import { isNewerVersion, pickBestUpdate } from "../public/js/updater.js";
 
 test("trade alerts always start with [LIVE] or [PAPER]", () => {
   const liveBuy = formatTradeAlert({ live: true, background: true, side: "BUY", symbol: "BTCUSDT", price: 64000 });
@@ -112,4 +112,28 @@ test("self-tune widens risk in volatile tape and tightens it when calm", () => {
   assert.ok(hotTune.cooldownHours >= 3);
   assert.equal(isNewerVersion("7.3.1", "7.3.0"), true);
   assert.equal(isNewerVersion("7.3.0", "7.3.0"), false);
+});
+
+test("same-version updater merge keeps the GitHub APK URL", () => {
+  const best = pickBestUpdate([
+    {
+      version: "7.3.0",
+      versionCode: 73,
+      notes: "",
+      apkUrl: "",
+      source: "https://ymparmar.github.io/SHADOW/version.json"
+    },
+    {
+      version: "7.3.0",
+      versionCode: 0,
+      notes: "GitHub release notes",
+      apkUrl: "https://github.com/ymparmar/SHADOW/releases/latest/download/SHADOW-app-debug.apk",
+      source: "github-releases"
+    }
+  ]);
+  assert.equal(best.version, "7.3.0");
+  assert.equal(best.versionCode, 73);
+  assert.equal(best.apkUrl, "https://github.com/ymparmar/SHADOW/releases/latest/download/SHADOW-app-debug.apk");
+  assert.equal(best.notes, "GitHub release notes");
+  assert.equal(best.source, "github-releases");
 });

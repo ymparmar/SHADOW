@@ -32,8 +32,34 @@ async function fetchJson(url) {
 
 function apkFromRelease(release) {
   const assets = Array.isArray(release?.assets) ? release.assets : [];
-  const apk = assets.find((asset) => /\.apk$/i.test(asset?.name || "") && asset?.browser_download_url);
+  const preferred = assets.find((asset) => /^SHADOW-app-debug\.apk$/i.test(asset?.name || "") && asset?.browser_download_url);
+  const apk = preferred || assets.find((asset) => /\.apk$/i.test(asset?.name || "") && asset?.browser_download_url);
   return apk?.browser_download_url || "";
+}
+
+function sameVersion(a, b) {
+  return !isNewerVersion(a, b) && !isNewerVersion(b, a);
+}
+
+export function pickBestUpdate(found = []) {
+  if (!found.length) return null;
+  const ranked = [...found].sort((a, b) => {
+    if (isNewerVersion(a.version, b.version)) return -1;
+    if (isNewerVersion(b.version, a.version)) return 1;
+    return Number(b.versionCode || 0) - Number(a.versionCode || 0);
+  });
+  const topVersion = ranked[0].version;
+  const tied = found.filter((row) => sameVersion(row.version, topVersion));
+  const merged = { ...tied[0] };
+  merged.versionCode = Math.max(...tied.map((row) => Number(row.versionCode || 0)));
+  const releaseHit = tied.find((row) => row.source === "github-releases" && row.apkUrl);
+  const anyApk = tied.find((row) => row.apkUrl);
+  merged.apkUrl = (releaseHit || anyApk)?.apkUrl || "";
+  const releaseNotes = tied.find((row) => row.source === "github-releases" && row.notes);
+  const anyNotes = tied.find((row) => row.notes);
+  merged.notes = (releaseNotes || anyNotes)?.notes || "";
+  merged.source = (releaseHit || anyApk || tied[0]).source || "local";
+  return merged;
 }
 
 export async function checkForAppUpdate() {
@@ -77,8 +103,7 @@ export async function checkForAppUpdate() {
     // No public release yet.
   }
 
-  found.sort((a, b) => (isNewerVersion(a.version, b.version) ? -1 : 1));
-  const latest = found[0] || { version: LOCAL_VERSION, versionCode: LOCAL_CODE };
+  const latest = pickBestUpdate(found) || { version: LOCAL_VERSION, versionCode: LOCAL_CODE };
   const newer = isNewerVersion(latest.version, LOCAL_VERSION) || Number(latest.versionCode || 0) > LOCAL_CODE;
   return {
     ok: true,

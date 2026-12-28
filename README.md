@@ -11,7 +11,7 @@ The Android wrapper in `app/` loads `https://ymparmar.github.io/SHADOW/`. After 
 3. **Break-even + trailing SL** — default hard SL is 1.6%. After +0.8% the stop moves to entry + 0.15%. After +1.2% a trailing stop follows the peak so winners are not cut at +0.3%.
 4. **Trend filter + cooldown** — 15m EMA/momentum blocks falling-knife buys. A stop-loss exit cools that pair down for 2 hours by default.
 5. **SELL P&L** — every SELL alert includes entry, exit, net `%` and `$` after ~0.2% fees, and the exit reason.
-6. **In-app updater** — Android checks GitHub Releases and `version.json`, downloads a published APK with progress, and opens the native installer through FileProvider. The web app shows the same update banner.
+6. **In-app updater** — Android checks GitHub Releases and `version.json`, downloads `SHADOW-app-debug.apk` from the latest GitHub Release, and opens the native installer through FileProvider. Debug APKs are signed with the committed `app/debug.keystore` so updates keep app data.
 7. **Self-tuning risk** — Auto-Trade adapts SL, TP, trailing stop, and cooldown from live 15m volatility plus Fear & Greed.
 8. **Background Auto-Trade price refresh** — every scan fetches live prices for the selected pair **and** every open position, so TP/SL/trailing keeps working if you browse another coin. Coin List taps change the chart only while a position is open.
 9. **Auto-UPI capture** — failed, declined, pending, OTP, and collect/request alerts are ignored. Bank SMS without ₹ (`debited by 450.00`) is parsed. Google Messages, Samsung Messages, Truecaller, CRED, Jupiter, Fi, Slice, Amazon Pay, Navi, Super.money, FamPay, and WhatsApp Pay are included. Multi-line InboxStyle text is read.

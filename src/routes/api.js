@@ -42,7 +42,7 @@ apiRouter.get("/app/version", (_req, res) => {
     version: config.version,
     versionCode: 73,
     notes: "SHADOW v7.3.0 live Auto-Trade reliability, in-app updater, and self-tuning risk.",
-    apkUrl: "",
+    apkUrl: "https://github.com/ymparmar/SHADOW/releases/latest/download/SHADOW-app-debug.apk",
     releaseApi: "https://api.github.com/repos/ymparmar/SHADOW/releases/latest"
   });
 });
