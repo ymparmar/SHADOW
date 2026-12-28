@@ -35,6 +35,7 @@ object SmartAlertParser {
         "com.jio.myjio" to "Jio",
         "com.jio.media.ondemand" to "JioCinema",
         "com.myairtelapp" to "Airtel",
+        "com.bsnl.selfcare" to "BSNL",
         "com.airtel.tv" to "Airtel Xstream",
         "com.netflix.mediaclient" to "Netflix",
         "com.hotstar.android" to "Hotstar",
@@ -67,7 +68,8 @@ object SmartAlertParser {
         "Prime Video" to Pattern.compile("\\b(prime video|amazon prime)\\b", Pattern.CASE_INSENSITIVE),
         "Spotify" to Pattern.compile("\\bspotify\\b", Pattern.CASE_INSENSITIVE),
         "YouTube Premium" to Pattern.compile("\\byoutube premium\\b", Pattern.CASE_INSENSITIVE),
-        "CRED" to Pattern.compile("\\bcred\\b", Pattern.CASE_INSENSITIVE)
+        "CRED" to Pattern.compile("\\bcred\\b", Pattern.CASE_INSENSITIVE),
+        "BSNL" to Pattern.compile("\\bbsnl\\b", Pattern.CASE_INSENSITIVE)
     )
 
     private val OTP = Pattern.compile(
@@ -89,6 +91,12 @@ object SmartAlertParser {
             "trial ending|subscription purchase|subscription will renew|membership renew",
         Pattern.CASE_INSENSITIVE
     )
+    private val TELECOM = Pattern.compile(
+        "([0-9]{1,3})\\s*%\\s*(?:of\\s+)?(?:daily\\s+)?data\\s+used|data\\s+exhausted|plan expires on|" +
+            "validity ends|recharge successful|daily data used|high speed data(?: is)? over",
+        Pattern.CASE_INSENSITIVE
+    )
+    private val USAGE_PCT = Pattern.compile("([0-9]{1,3})\\s*%\\s*(?:of\\s+)?(?:daily\\s+)?data", Pattern.CASE_INSENSITIVE)
     private val BILL = Pattern.compile(
         "bill due|payment will be due|due on|due date|overdue|late payment charges|late fee|" +
             "credit card bill|emi due|minimum amount due|amount due|pay by|payment due",
@@ -135,18 +143,23 @@ object SmartAlertParser {
         val failed = FAILED.matcher(combined).find()
         val renewal = RENEWAL.matcher(combined).find()
         val bill = BILL.matcher(combined).find()
-        if (!failed && !renewal && !bill) return null
-        if (PROMO.matcher(combined).find() && !failed && !CRITICAL_BILL.matcher(combined).find()) return null
+        val telecom = TELECOM.matcher(combined).find()
+        if (!failed && !renewal && !bill && !telecom) return null
+        if (PROMO.matcher(combined).find() && !failed && !CRITICAL_BILL.matcher(combined).find() && !telecom) return null
 
         val category = when {
             failed -> "payment_failed"
+            telecom && !bill -> "telecom_usage"
             bill -> "bill_due"
             else -> "subscription_renewal"
         }
         val dueDate = extractDueDate(combined, today)
+        val usagePct = USAGE_PCT.matcher(combined).let { if (it.find()) it.group(1)?.toIntOrNull() else null }
         val urgency = when {
             failed || CRITICAL_BILL.matcher(combined).find() -> "critical"
+            usagePct != null && usagePct >= 90 -> "critical"
             dueDate != null && daysUntil(dueDate, today) <= 3 -> "critical"
+            telecom && combined.contains("recharge successful", ignoreCase = true) -> "info"
             else -> "upcoming"
         }
         val pkg = packageName.orEmpty()

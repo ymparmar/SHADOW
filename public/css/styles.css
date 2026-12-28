@@ -565,6 +565,7 @@ label.field, .field-label { display: block; font-size: 11px; color: var(--dim); 
   color: #04120c; background: linear-gradient(135deg, var(--ok), var(--cyan));
   border-radius: 999px; padding: 6px 10px; font-weight: 800; white-space: nowrap;
 }
+.recharge-source a { color: var(--cyan); word-break: break-all; }
 .ai-live-pill.warn { color: white; background: linear-gradient(135deg, var(--danger), var(--violet)); }
 .ai-highlights {
   display: grid; grid-auto-flow: column; grid-auto-columns: minmax(220px, 78%);
@@ -667,4 +668,6 @@ label.field, .field-label { display: block; font-size: 11px; color: var(--dim); 
   #statusLabel { display: none; }
   .status-pill { width: 38px; min-width: 38px; padding: 0; justify-content: center; flex-shrink: 0; }
   .pulse-cell strong { font-size: 12px; }
+  #tab-ai .page-head { flex-wrap: wrap; align-items: flex-start; }
+  #tab-ai .ai-live-pill { max-width: 100%; }
 }

@@ -1,8 +1,14 @@
-# SHADOW v7.5.0
+# SHADOW v7.6.0
 
-SHADOW v7.5.0 adds **Smart Alerts & Bills** on top of the live AI Feed and v7.3.0 Auto-Trade work. SHADOW can capture real payment-failure, renewal, and bill-due notifications on Android, and it can remind you about bills you add yourself. Nothing in that center is pre-filled with dummy data.
+SHADOW v7.6.0 adds **Live Recharge & Mobile Data Usage** on top of Smart Alerts, the AI Feed, and v7.3.0 Auto-Trade. Plan prices come only from live official pages. If an operator blocks the fetch, SHADOW shows the official recharge link and does not invent a price.
 
 The Android wrapper in `app/` loads `https://ymparmar.github.io/SHADOW/`. After this release lands on `main`, reinstall the new APK so background Auto-Trade uses the new live-order, risk, and alert rules.
+
+## What's real in v7.6.0
+
+1. **Live usage** — the Android APK reads today's and 30-day mobile/Wi-Fi totals from `NetworkStatsManager` after Usage Access is granted. The browser explains that device usage needs the APK.
+2. **Live recharge recommender** — `GET /api/recharge/plans` fetches official operator pages, ranks live plans by ₹/day and ₹/GB, and marks blocked operators as unavailable with a 1-tap official link.
+3. **Freshness** — live views show `Live · Updated …` and can be refreshed manually or when you switch back to the tab.
 
 ## What's real in v7.5.0
 
@@ -72,6 +78,7 @@ Health checks:
 - `POST /api/trade/spot-balance`
 - `GET /api/app/version`
 - `GET /api/ai/feed`
+- `GET /api/recharge/plans?operator=vi&planType=prepaid`
 
 ## Deploy
 

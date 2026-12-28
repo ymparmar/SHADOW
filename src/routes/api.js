@@ -17,6 +17,7 @@ import { searchFood } from "../services/food.js";
 import { reverseGeocode } from "../services/geo.js";
 import { extractProductQuery } from "../services/intent.js";
 import { getAiFeed } from "../services/aiFeed.js";
+import { getRechargePlans } from "../services/rechargePlans.js";
 
 export const apiRouter = Router();
 const chatRateLimiter = createRateLimiter();
@@ -27,6 +28,7 @@ const liveOrderRateLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 
 const spotBalanceRateLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 20 });
 const dealsRateLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 30 });
 const aiFeedRateLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 40 });
+const rechargeRateLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 20 });
 
 apiRouter.get("/health", (_req, res) => {
   res.json({
@@ -42,11 +44,25 @@ apiRouter.get("/app/version", (_req, res) => {
   res.json({
     ok: true,
     version: config.version,
-    versionCode: 75,
-    notes: "SHADOW v7.5.0 Smart Alerts & Bills for payment failures, renewals, and due dates.",
+    versionCode: 76,
+    notes: "SHADOW v7.6.0 live recharge, data usage, Smart Alerts, and AI Feed.",
     apkUrl: "https://github.com/ymparmar/SHADOW/releases/latest/download/SHADOW-app-debug.apk",
     releaseApi: "https://api.github.com/repos/ymparmar/SHADOW/releases/latest"
   });
+});
+
+apiRouter.get("/recharge/plans", rechargeRateLimiter, async (req, res, next) => {
+  try {
+    const payload = await getRechargePlans({
+      operator: String(req.query.operator || "all"),
+      planType: String(req.query.planType || "prepaid"),
+      dailyGb: req.query.dailyGb == null || req.query.dailyGb === "" ? null : Number(req.query.dailyGb),
+      refresh: String(req.query.refresh || "") === "1"
+    });
+    res.json(payload);
+  } catch (err) {
+    next(Object.assign(new Error("Live recharge plans are temporarily unavailable."), { status: 502, cause: err }));
+  }
 });
 
 apiRouter.get("/ai/feed", aiFeedRateLimiter, async (req, res, next) => {

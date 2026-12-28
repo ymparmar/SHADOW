@@ -1,5 +1,6 @@
 import { $, $$, escapeHtml, loadJson, saveJson, toast } from "./core.js";
 import { sendTelegramAlert, getAlertConfig } from "./alerts.js";
+import { liveUpdatedLabel } from "./freshness.js";
 
 const SAVED_KEY = "shadow_ai_feed_saved_v74";
 const CFG_KEY = "shadow_ai_feed_cfg_v74";
@@ -142,7 +143,7 @@ function renderStatus(payload, error) {
   pill.classList.remove("warn");
   const count = payload?.items?.length || 0;
   const sources = payload?.sourcesActive || 0;
-  pill.textContent = `Live · ${count} updates · ${sources} sources`;
+  pill.textContent = liveUpdatedLabel(payload?.fetchedAt);
 }
 
 function findItem(id) {
@@ -202,9 +203,7 @@ async function loadFeed({ refresh = false } = {}) {
     renderHighlights(payload.highlights || []);
     renderStatus(payload);
     if (meta) {
-      meta.textContent = payload.cached
-        ? `Cached live feed · ${payload.sourcesActive} sources · ${new Date(payload.fetchedAt).toLocaleTimeString()}`
-        : `Live from ${payload.sourcesActive} sources · ${new Date(payload.fetchedAt).toLocaleTimeString()}`;
+      meta.textContent = `${liveUpdatedLabel(payload.fetchedAt)} · ${payload.sourcesActive} sources · ${payload.items?.length || 0} updates`;
     }
     renderList();
     await maybeBreakingAlerts(payload);
@@ -271,7 +270,7 @@ export function initAiFeed() {
   }
 
   document.querySelector('.nav-btn[data-tab="ai"]')?.addEventListener("click", () => {
-    if (!lastPayload) loadFeed();
+    loadFeed();
   });
 
   loadFeed();

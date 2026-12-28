@@ -38,7 +38,10 @@ export function initSuperApp() {
   document.documentElement.setAttribute("data-theme", saved);
 
   $$(".nav-btn").forEach((btn) => {
-    btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    btn.addEventListener("click", () => {
+      switchTab(btn.dataset.tab);
+      window.dispatchEvent(new CustomEvent("shadow:tab", { detail: btn.dataset.tab }));
+    });
   });
 
   $("#btnFocusDrawer")?.addEventListener("click", (e) => {

@@ -386,6 +386,23 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
+        fun getDataUsageStats(): String {
+            return UsageStatsHelper.snapshot(this@MainActivity).toString()
+        }
+
+        @JavascriptInterface
+        fun openUsageAccessSettings(): String {
+            runOnUiThread {
+                try {
+                    startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+                } catch (_: Exception) {
+                    Toast.makeText(this@MainActivity, "Could not open usage access settings.", Toast.LENGTH_SHORT).show()
+                }
+            }
+            return "opened"
+        }
+
+        @JavascriptInterface
         fun openNotificationListenerSettings(): String {
             runOnUiThread {
                 try {

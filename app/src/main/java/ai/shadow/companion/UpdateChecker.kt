@@ -6,8 +6,8 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 object UpdateChecker {
-    const val LOCAL_VERSION = "7.5.0"
-    const val LOCAL_CODE = 75
+    const val LOCAL_VERSION = "7.6.0"
+    const val LOCAL_CODE = 76
     private const val RELEASE_API = "https://api.github.com/repos/ymparmar/SHADOW/releases/latest"
     private const val PAGES_VERSION = "https://ymparmar.github.io/SHADOW/version.json"
     private const val BACKEND_VERSION = "https://shadow-v2-kohl.vercel.app/api/app/version"

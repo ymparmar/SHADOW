@@ -65,6 +65,7 @@ object SmartAlertCapture {
         "payment_failed" -> "Payment failed"
         "subscription_renewal" -> "Subscription renewal"
         "bill_due" -> "Bill due"
+        "telecom_usage" -> "Telecom usage"
         else -> "Important alert"
     }
 }

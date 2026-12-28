@@ -95,6 +95,33 @@ class SmartAlertParserTest {
     }
 
     @Test
+    fun parsesTelecomDataUsageAndValiditySms() {
+        val usage = SmartAlertParser.parse(
+            "Jio",
+            "Dear Jio user, 90% data exhausted. Plan expires on 01-Jan-2027.",
+            "com.google.android.apps.messaging",
+            1_767_000_000_000,
+            today
+        )
+        assertNotNull(usage)
+        assertEquals("Jio", usage!!.service)
+        assertEquals("telecom_usage", usage.category)
+        assertEquals("critical", usage.urgency)
+        assertEquals("2027-01-01", usage.dueDate)
+
+        val recharge = SmartAlertParser.parse(
+            "Airtel",
+            "Recharge successful for ₹299. Validity ends on 25-Jan-2027.",
+            "com.myairtelapp",
+            1_767_000_000_000,
+            today
+        )
+        assertNotNull(recharge)
+        assertEquals("Airtel", recharge!!.service)
+        assertEquals("telecom_usage", recharge.category)
+    }
+
+    @Test
     fun buildsStableDedupeKeyForDuplicateNotifications() {
         val first = SmartAlertParser.parse(
             "Netflix",

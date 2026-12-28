@@ -1,7 +1,7 @@
 {
   "name": "shadow-digital-companion",
-  "version": "7.5.0",
-  "description": "SHADOW v7.5.0 — Smart Alerts & Bills plus live AI Feed",
+  "version": "7.6.0",
+  "description": "SHADOW v7.6.0 — live recharge, data usage, Smart Alerts, and AI Feed",
   "private": true,
   "type": "module",
   "scripts": {

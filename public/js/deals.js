@@ -1,5 +1,6 @@
 import { $, escapeHtml, loadJson, saveJson, toast } from "./core.js";
 import { istDateTimeLabel } from "./ist.js";
+import { liveUpdatedLabel } from "./freshness.js";
 import { sendTelegramAlert } from "./alerts.js";
 
 const WATCH_KEY = "shadow_deal_watch_v72";
@@ -219,7 +220,7 @@ async function runSearch(query) {
     const loc = coords ? `&lat=${coords.lat}&lon=${coords.lon}` : "";
     const data = await fetchJson(`/api/deals/search?q=${encodeURIComponent(q)}${loc}`);
     if (seq !== searchSeq) return;
-    $("#dealSearchMeta").textContent = `${data.note || "Live results"} · extracted “${data.query}” · ${data.fetchedAtIst || istDateTimeLabel()}`;
+    $("#dealSearchMeta").textContent = `${liveUpdatedLabel(data.fetchedAt)} · ${data.note || "Live results"} · extracted “${data.query}”`;
     $("#dealResults").innerHTML = (data.items || []).map((item) => dealCard({ ...item, fetchedAtIst: data.fetchedAtIst })).join("")
       || '<p class="muted">No live priced matches came back for this query.</p>';
     renderCoupons(data.coupons || [], data.couponLinks || []);
@@ -237,7 +238,7 @@ async function runTrending() {
   try {
     const cat = mode === "food" ? "grocery" : category;
     const data = await fetchJson(`/api/deals/trending?category=${encodeURIComponent(cat)}`);
-    $("#dealTrendMeta").textContent = `${data.note || "Live feed"} · ${data.fetchedAtIst || istDateTimeLabel()}`;
+    $("#dealTrendMeta").textContent = `${liveUpdatedLabel(data.fetchedAt)} · ${data.note || "Live feed"}`;
     $("#dealTrending").innerHTML = (data.items || []).map((item) => dealCard({ ...item, fetchedAtIst: data.fetchedAtIst })).join("")
       || '<p class="muted">No live deals in this category right now.</p>';
     await maybeWatchlistTelegram(data.items || []);
@@ -344,4 +345,8 @@ export function initDeals() {
   }
   renderWatchlist();
   runTrending();
+  $("#btnDealRefresh")?.addEventListener("click", () => runTrending());
+  window.addEventListener("shadow:tab", (event) => {
+    if (event.detail === "deals") runTrending();
+  });
 }

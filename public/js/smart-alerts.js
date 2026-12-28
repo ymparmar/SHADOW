@@ -1,6 +1,8 @@
 import { $, escapeHtml, loadJson, saveJson, toast } from "./core.js";
 import { sendTelegramAlert, getAlertConfig } from "./alerts.js";
 import { istDayKey } from "./ist.js";
+import { initRecharge, refreshRechargeIfOpen } from "./recharge.js";
+import { liveUpdatedLabel } from "./freshness.js";
 import {
   billReminderHits,
   daysUntil,
@@ -125,6 +127,7 @@ function categoryLabel(value) {
     payment_failed: "Payment failed",
     subscription_renewal: "Renewal",
     bill_due: "Bill due",
+    telecom_usage: "Telecom usage",
     bill: "Bill",
     subscription: "Subscription",
     emi: "EMI",
@@ -406,7 +409,11 @@ export function initSmartAlerts() {
   window.ShadowOnSmartAlerts = () => renderPanel();
   syncNative();
   maybeBillReminders().then(renderPanel);
+  initRecharge();
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) maybeBillReminders().then(renderPanel);
+    if (!document.hidden) {
+      maybeBillReminders().then(renderPanel);
+      refreshRechargeIfOpen();
+    }
   });
 }

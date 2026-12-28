@@ -3,6 +3,7 @@ import { fetchKlines, fetchLivePrices } from "./market.js";
 import { getAlertConfig, pingAlert } from "./alerts.js";
 import { closeSheets, openSheet } from "./sheets.js";
 import { istDayKey } from "./ist.js";
+import { liveUpdatedLabel } from "./freshness.js";
 import { pairAfterCoinTap } from "./trade-pair.js";
 import {
   TRADE_DEFAULTS,
@@ -681,7 +682,7 @@ function renderAdaptive() {
     return;
   } else {
     const rec = sentiment.recommendation || {};
-    meta.textContent = `${rec.regime || "Watching"} · ${rec.reason || sentiment.note || ""}`;
+    meta.textContent = `${liveUpdatedLabel(sentiment.fetchedAt)} · ${rec.regime || "Watching"} · ${rec.reason || sentiment.note || ""}`;
   }
   if (!sentiment?.fearGreed) {
     stats.innerHTML = "";
@@ -894,7 +895,7 @@ function renderTrade() {
   `).join("") || '<p class="muted">No prices yet.</p>';
 
   $("#marketMeta").textContent = market
-    ? `${market.source} · USD/INR ${Number(market.usdInr).toFixed(2)} · ${new Date(market.updatedAt).toLocaleTimeString()}`
+    ? `${liveUpdatedLabel(market.updatedAt)} · ${market.source} · USD/INR ${Number(market.usdInr).toFixed(2)}`
     : "Fetching live prices…";
 
   const ready = exchangeReady();
@@ -1169,6 +1170,17 @@ export function initTrade() {
     if (document.visibilityState !== "visible") return;
     mergeNativeAutoTradeState();
     renderTrade();
+  });
+
+  $("#btnTradeRefresh")?.addEventListener("click", () => {
+    refreshMarket();
+    refreshChart();
+  });
+  window.addEventListener("shadow:tab", (event) => {
+    if (event.detail === "trade") {
+      refreshMarket();
+      refreshChart();
+    }
   });
 
   renderTrade();
