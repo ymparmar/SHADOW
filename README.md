@@ -1,8 +1,18 @@
-# SHADOW v7.8.0
+# SHADOW v7.9.0
 
-SHADOW v7.8.0 adds an offline Games feed of original canvas mini-games, on top of the Today home, saved library, news, calendar, recharge, Smart Alerts, AI Feed, and Auto-Trade.
+SHADOW v7.9.0 adds a Learn hub with must-read books, listen mode, articles, verified videos, and the AI Feed, on top of Games, Today, saved library, news, calendar, recharge, Smart Alerts, and Auto-Trade.
 
 The Android wrapper in `app/` loads `https://ymparmar.github.io/SHADOW/`. After this release lands on `main`, reinstall the new APK so background Auto-Trade uses the new live-order, risk, and alert rules.
+
+## What's real in v7.9.0
+
+1. **Learn hub** — bottom nav is Today, Learn, Chat, Trade, More. Learn groups Books, Listen, Articles, Videos, and AI Feed. Games and Saved stay under More.
+2. **Books** — Open Library titles, covers, and years. Full text only for public-domain or openly licensed books. Copyrighted books show original key ideas plus borrow, preview, and buy links.
+3. **Listen** — Web Speech on the web and Android TextToSpeech in the APK, with a mini player, full player, speed, voice, sleep timer, and sentence highlight. Copyrighted books read only SHADOW key ideas. Matching public-domain LibriVox recordings play when the live API returns tracks.
+4. **Articles** — curated original links such as Paul Graham essays, plus live RSS headlines. SHADOW does not paste copyrighted article text.
+5. **Videos** — official YouTube embeds. Every ID is checked with YouTube oEmbed; dead IDs are skipped.
+6. **Daily freshness** — Vercel cron `0 2 * * *` UTC hits `/api/cron/refresh-learn`. GitHub Actions `learn-refresh.yml` runs `15 2 * * *` UTC, writes `data/learn-snapshot.json`, and commits it. The app shows `Updated today HH:MM` and a stale warning after 36 hours.
+7. **Auto-Trade watchdog** — WorkManager checks every 15 minutes, restarts the foreground scanner, sends a 4-hour hold heartbeat, and alerts if no market check happened for 30 minutes. Daily and monthly reports are scheduled by WorkManager for 21:00 IST.
 
 ## What's real in v7.8.0
 

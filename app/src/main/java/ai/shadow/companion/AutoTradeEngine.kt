@@ -70,6 +70,7 @@ object AutoTradeEngine {
         val bumped = state.optBoolean("_bumped", false)
         state.remove("_bumped")
         AutoTradeStore.saveEngineState(app, state, price, note, bumpRevision = bumped)
+        maybeHoldHeartbeat(app, now)
 
         CycleResult(
             pair = pair,
@@ -550,6 +551,7 @@ object AutoTradeEngine {
             .put("maxOrderUsdt", state.optDouble("maxOrderUsdt", 50.0))
             .put("price", price)
             .put("dayPnl", state.optDouble("dayPnl", 0.0))
+            .put("clientOrderId", "shadow_${System.currentTimeMillis().toString(36)}_${symbol.lowercase()}")
             .put("dailyMaxLoss", state.optDouble("dailyMaxLoss", 50.0))
         return AutoTradeHttp.placeLiveOrder(payload)
     }

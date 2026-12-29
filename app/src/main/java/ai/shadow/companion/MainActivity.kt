@@ -43,6 +43,7 @@ class MainActivity : Activity() {
         if (LocationStore.isEnabled(this)) {
             LocationTimelineService.start(this)
         }
+        ShadowWorkScheduler.scheduleAll(this)
 
         web = WebView(this)
         web.settings.javaScriptEnabled = true
@@ -329,6 +330,10 @@ class MainActivity : Activity() {
                     data = Uri.parse("package:$packageName")
                 }
             )
+            try {
+                startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+            } catch (_: Exception) {
+            }
         } catch (_: Exception) {
         }
     }
@@ -692,6 +697,33 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
+        fun getBatteryStatus(): String {
+            val pm = getSystemService(PowerManager::class.java)
+            val ignoring = pm.isIgnoringBatteryOptimizations(packageName)
+            return org.json.JSONObject()
+                .put("unrestricted", ignoring)
+                .put("label", if (ignoring) "Unrestricted" else "Optimized · background trading can be killed")
+                .toString()
+        }
+
+        @JavascriptInterface
+        fun requestUnrestrictedBattery(): String {
+            runOnUiThread { maybeRequestIgnoreBatteryOptimizations() }
+            return getBatteryStatus()
+        }
+
+        @JavascriptInterface
+        fun syncExpenseLedger(jsonConfig: String): String {
+            ExpenseStore.applyWebConfig(this@MainActivity, jsonConfig)
+            return "synced"
+        }
+
+        @JavascriptInterface
+        fun getLearnSnapshot(): String {
+            return LearnSnapshotStore.read(this@MainActivity)
+        }
+
+        @JavascriptInterface
         fun startLocationTimeline(): String {
             val fine = ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.ACCESS_FINE_LOCATION)
             val coarse = ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.ACCESS_COARSE_LOCATION)
@@ -756,6 +788,40 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun getUpdateState(): String = AppUpdater.stateJson()
+
+        @JavascriptInterface
+        fun listenSpeak(text: String, rate: String, voice: String): String {
+            val intent = Intent(this@MainActivity, ListenPlaybackService::class.java).apply {
+                action = ListenPlaybackService.ACTION_SPEAK
+                putExtra(ListenPlaybackService.EXTRA_TEXT, text.take(3500))
+                putExtra(ListenPlaybackService.EXTRA_RATE, rate)
+                putExtra(ListenPlaybackService.EXTRA_VOICE, voice)
+                putExtra(ListenPlaybackService.EXTRA_TITLE, "SHADOW Listen")
+            }
+            if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
+            return "speaking"
+        }
+
+        @JavascriptInterface
+        fun listenStop(): String {
+            startService(Intent(this@MainActivity, ListenPlaybackService::class.java).setAction(ListenPlaybackService.ACTION_STOP))
+            return "stopped"
+        }
+
+        @JavascriptInterface
+        fun listenSetRate(rate: String): String {
+            startService(
+                Intent(this@MainActivity, ListenPlaybackService::class.java)
+                    .setAction(ListenPlaybackService.ACTION_RATE)
+                    .putExtra(ListenPlaybackService.EXTRA_RATE, rate)
+            )
+            return "rate"
+        }
+
+        @JavascriptInterface
+        fun listenVoices(): String {
+            return ListenPlaybackService.instance?.voicesJson() ?: "[]"
+        }
 
         @JavascriptInterface
         fun startSpeechRecognition(): String {
@@ -825,6 +891,18 @@ class MainActivity : Activity() {
         fun notifyTimeline() {
             val activity = instance ?: return
             activity.runOnUiThread { activity.pushTimeline() }
+        }
+
+        fun notifyListen(kind: String) {
+            val activity = instance ?: return
+            activity.runOnUiThread {
+                val js = if (kind == "end") {
+                    "window.ShadowListen && window.ShadowListen.onNativeEnd()"
+                } else {
+                    "window.ShadowListen && window.ShadowListen.onNativeRange()"
+                }
+                activity.web.evaluateJavascript(js, null)
+            }
         }
     }
 }

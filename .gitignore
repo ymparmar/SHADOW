@@ -1,9 +1,10 @@
 node_modules/
 .env
 .DS_Store
-data/
-data/store.json
-data/*.tmp
+/data/
+/data/store.json
+/data/*.tmp
+!/data/learn-snapshot.json
 *.log
 .gradle/
 **/build/

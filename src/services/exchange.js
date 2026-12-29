@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { SYMBOLS } from "./crypto.js";
 import { sizeLiveBuyQuote, TRADE_DEFAULTS } from "../../public/js/trade-risk.js";
+import { makeClientOrderId, placeIdempotentOrder } from "./orderRetry.js";
 
 const HARD_MAX_ORDER_USDT = 200;
 const DEFAULT_MAX_ORDER_USDT = 50;
@@ -288,34 +289,7 @@ export async function getSpotBalances(input = {}) {
   };
 }
 
-async function binanceOrder({ apiKey, apiSecret, symbol, side, quoteOrderQty, quantity }) {
-  const timestamp = Date.now();
-  const params = new URLSearchParams({
-    symbol,
-    side,
-    type: "MARKET",
-    timestamp: String(timestamp),
-    recvWindow: "5000",
-    newOrderRespType: "FULL"
-  });
-  if (side === "BUY") params.set("quoteOrderQty", quoteOrderQty.toFixed(2));
-  else params.set("quantity", quantity);
-  const signature = hmacSha256(apiSecret, params.toString());
-  const url = `https://api.binance.com/api/v3/order?${params.toString()}&signature=${signature}`;
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "X-MBX-APIKEY": apiKey }
-  });
-  const data = await readJson(res);
-  if (!res.ok) {
-    const msg = data.msg || data.message || `Binance HTTP ${res.status}`;
-    const hint = /permission|Invalid API-key|API-key format invalid|Signature/i.test(msg)
-      ? " Check that the key is trade-only, IP-unrestricted or this server IP is allowed, and Spot trading is enabled."
-      : /insufficient|balance/i.test(msg)
-        ? " Check Spot wallet balance for this pair."
-        : "";
-    throw fail(`${msg}${hint}`, res.status === 401 || res.status === 403 ? 403 : 400, { exchange: "binance", raw: data });
-  }
+function normalizeBinanceFill(data, fallbackSymbol, fallbackSide) {
   const fills = Array.isArray(data.fills) ? data.fills : [];
   const executedQty = asNumber(data.executedQty);
   const quoteQty = asNumber(data.cummulativeQuoteQty);
@@ -326,12 +300,79 @@ async function binanceOrder({ apiKey, apiSecret, symbol, side, quoteOrderQty, qu
     exchange: "binance",
     orderId: data.orderId,
     status: data.status,
-    symbol: data.symbol,
-    side: data.side,
+    symbol: data.symbol || fallbackSymbol,
+    side: data.side || fallbackSide,
     executedQty,
     quoteQty,
-    fillPrice
+    fillPrice,
+    clientOrderId: data.clientOrderId || null
   };
+}
+
+async function binanceSigned(apiKey, apiSecret, method, pathName, extra = {}) {
+  const timestamp = Date.now();
+  const params = new URLSearchParams({
+    ...extra,
+    timestamp: String(timestamp),
+    recvWindow: "5000"
+  });
+  const signature = hmacSha256(apiSecret, params.toString());
+  const url = `https://api.binance.com${pathName}?${params.toString()}&signature=${signature}`;
+  const res = await fetch(url, {
+    method,
+    headers: { "X-MBX-APIKEY": apiKey }
+  });
+  const data = await readJson(res);
+  return { res, data };
+}
+
+async function lookupBinanceOrder({ apiKey, apiSecret, symbol, clientOrderId }) {
+  const { res, data } = await binanceSigned(apiKey, apiSecret, "GET", "/api/v3/order", {
+    symbol,
+    origClientOrderId: clientOrderId
+  });
+  if (!res.ok || !data?.orderId) return null;
+  return normalizeBinanceFill(data, symbol, data.side);
+}
+
+async function binanceOrder({ apiKey, apiSecret, symbol, side, quoteOrderQty, quantity, clientOrderId }) {
+  const id = String(clientOrderId || makeClientOrderId()).slice(0, 36);
+  return placeIdempotentOrder({
+    clientOrderId: id,
+    lookup: (orderId) => lookupBinanceOrder({ apiKey, apiSecret, symbol, clientOrderId: orderId }),
+    submit: async (orderId) => {
+      const extra = {
+        symbol,
+        side,
+        type: "MARKET",
+        newOrderRespType: "FULL",
+        newClientOrderId: orderId
+      };
+      if (side === "BUY") extra.quoteOrderQty = quoteOrderQty.toFixed(2);
+      else extra.quantity = quantity;
+      let res;
+      let data;
+      try {
+        ({ res, data } = await binanceSigned(apiKey, apiSecret, "POST", "/api/v3/order", extra));
+      } catch (err) {
+        throw fail(err.message || "Software caused connection abort", 502, { exchange: "binance", transient: true });
+      }
+      if (!res.ok) {
+        const msg = data.msg || data.message || `Binance HTTP ${res.status}`;
+        if (/duplicate/i.test(msg)) {
+          const existing = await lookupBinanceOrder({ apiKey, apiSecret, symbol, clientOrderId: orderId });
+          if (existing) return existing;
+        }
+        const hint = /permission|Invalid API-key|API-key format invalid|Signature/i.test(msg)
+          ? " Check that the key is trade-only, IP-unrestricted or this server IP is allowed, and Spot trading is enabled."
+          : /insufficient|balance/i.test(msg)
+            ? " Check Spot wallet balance for this pair."
+            : "";
+        throw fail(`${msg}${hint}`, res.status === 401 || res.status === 403 ? 403 : 400, { exchange: "binance", raw: data });
+      }
+      return normalizeBinanceFill(data, symbol, side);
+    }
+  });
 }
 
 async function bybitOrder({ apiKey, apiSecret, symbol, side, quoteOrderQty, quantity }) {
@@ -461,7 +502,15 @@ export async function placeLiveOrder(input = {}) {
         maxOrderUsdt
       });
     }
-    return binanceOrder({ apiKey, apiSecret, symbol, side, quoteOrderQty, quantity });
+    return binanceOrder({
+      apiKey,
+      apiSecret,
+      symbol,
+      side,
+      quoteOrderQty,
+      quantity,
+      clientOrderId: input.clientOrderId
+    });
   }
   if (quoteOrderQty < SAFETY_MIN_NOTIONAL) {
     throw fail(`Order size must be at least ${SAFETY_MIN_NOTIONAL.toFixed(2)} USDT.`, 400, {

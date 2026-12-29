@@ -1,6 +1,7 @@
 import { $, escapeHtml, loadJson, saveJson, toast } from "./core.js";
-import { liveUpdatedLabel } from "./freshness.js";
+import { liveUpdatedLabel, updatedTodayLabel } from "./freshness.js";
 import { featuredSaved } from "./saved-library.js";
+import { currentlyReading } from "./books.js";
 
 function switchTab(tab) {
   document.querySelector(`.nav-btn[data-tab="${tab}"]`)?.click();
@@ -56,6 +57,7 @@ export function renderToday() {
     return begin >= start.getTime() && begin < start.getTime() + 86400000;
   });
   const saved = featuredSaved();
+  const reading = currentlyReading();
   const headline = newsPayload?.items?.[0];
   grid.innerHTML = `
     <button type="button" class="bento-card wide" data-jump-tab="money">
@@ -78,6 +80,11 @@ export function renderToday() {
       <strong>${headline ? escapeHtml(headline.title) : "Live digest loading"}</strong>
       <span>${newsPayload?.fetchedAt ? liveUpdatedLabel(newsPayload.fetchedAt) : "Fetching live RSS…"}</span>
     </button>
+    <button type="button" class="bento-card" data-jump-tab="learn">
+      <small>CURRENTLY READING</small>
+      <strong>${reading ? escapeHtml(reading.title) : "No book open"}</strong>
+      <span>${reading ? escapeHtml(reading.author) : "Open Books"}</span>
+    </button>
     <button type="button" class="bento-card" data-jump-tab="saved">
       <small>SAVED REEL</small>
       <strong>${saved ? escapeHtml(saved.author || saved.kind) : "Library empty"}</strong>
@@ -95,7 +102,7 @@ function renderNews() {
     return;
   }
   meta.textContent = newsPayload.ok
-    ? `${liveUpdatedLabel(newsPayload.fetchedAt)} · ${newsPayload.items.length} headlines`
+    ? `${updatedTodayLabel(newsPayload.fetchedAt)} · ${newsPayload.items.length} headlines`
     : (newsPayload.note || "Live news unavailable");
   box.innerHTML = (newsPayload.items || []).map((item) => `
     <a class="news-card" href="${escapeHtml(item.url)}" target="_blank" rel="noopener">

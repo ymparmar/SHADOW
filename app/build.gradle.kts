@@ -9,8 +9,8 @@ android {
         applicationId = "ai.shadow.companion"
         minSdk = 26
         targetSdk = 36
-        versionCode = 78
-        versionName = "7.8.0"
+        versionCode = 79
+        versionName = "7.9.0"
     }
     testOptions {
         unitTests.isReturnDefaultValues = true
@@ -42,6 +42,7 @@ android {
 }
 dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
+    implementation("androidx.work:work-runtime-ktx:2.10.0")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
 }

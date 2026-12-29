@@ -9,7 +9,7 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="public/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="public/apple-touch-icon.png">
-  <title>SHADOW v7.8.0</title>
+  <title>SHADOW v7.9.0</title>
   <link rel="stylesheet" href="public/css/styles.css">
 </head>
 <body>
@@ -19,7 +19,7 @@
         <button class="icon-btn" id="btnToggleThreads" title="Conversations" aria-label="Toggle conversations">☰</button>
         <img class="brand-mark" src="public/icons/icon-192.png" alt="SHADOW">
         <div>
-          <div class="brand">SHADOW <span class="ver">v7.8.0</span></div>
+          <div class="brand">SHADOW <span class="ver">v7.9.0</span></div>
           <div class="brand-sub" id="brandSub">COMMAND SUPER-APP</div>
         </div>
       </div>
@@ -145,6 +145,115 @@
       </section>
 
       
+      
+
+      <section class="tab-panel" id="tab-learn" data-tab="learn">
+        <div class="page-head">
+          <div>
+            <div class="kicker">READ · LISTEN · WATCH</div>
+            <h2>Learn</h2>
+          </div>
+        </div>
+        <form class="command-bar" id="learnSearchForm">
+          <input id="learnSearch" type="search" maxlength="80" placeholder="Search books, articles, videos, AI Feed…" aria-label="Search Learn">
+          <button class="primary-btn" type="submit">Search</button>
+        </form>
+        <div class="learn-grid" id="learnHubGrid">
+          <button type="button" class="learn-hub-card" data-learn-open="books"><small>SHELVES</small><strong>Books</strong><span>Must-read catalog and free reader</span></button>
+          <button type="button" class="learn-hub-card" data-learn-open="listen"><small>AUDIO</small><strong>Listen</strong><span>Read-aloud and LibriVox</span></button>
+          <button type="button" class="learn-hub-card" data-learn-open="articles"><small>ESSAYS</small><strong>Articles</strong><span>Curated classics and live feeds</span></button>
+          <button type="button" class="learn-hub-card" data-learn-open="videos"><small>WATCH</small><strong>Videos</strong><span>Verified talks and lectures</span></button>
+          <button type="button" class="learn-hub-card" data-learn-open="ai"><small>LIVE</small><strong>AI Feed</strong><span>Labs, papers, and tools</span></button>
+        </div>
+        <p class="muted" id="learnMeta">Fetching today's Learn snapshot…</p>
+        <div id="learnSearchResults"></div>
+      </section>
+
+      <section class="tab-panel" id="tab-listen" data-tab="listen">
+        <div class="page-head">
+          <div>
+            <div class="kicker">LISTEN MODE</div>
+            <h2>Listen</h2>
+          </div>
+          <button type="button" class="ghost-btn small" data-learn-back>Learn</button>
+        </div>
+        <p class="muted">Open a free book to hear the licensed text, or a copyrighted book to hear SHADOW's own key ideas. Public-domain LibriVox recordings appear when the live API matches the title.</p>
+        <button type="button" class="primary-btn" data-learn-open="books">Choose a book</button>
+      </section>
+
+      <section class="tab-panel" id="tab-articles" data-tab="articles">
+        <div class="games-toolbar">
+          <div>
+            <div class="kicker">MUST READ</div>
+            <h2>Articles</h2>
+          </div>
+          <div class="row">
+            <button type="button" class="ghost-btn small" data-learn-back>Learn</button>
+            <button type="button" class="ghost-btn small" id="btnArticlesRefresh">Refresh</button>
+          </div>
+        </div>
+        <div class="row">
+          <input id="articleSearch" type="search" placeholder="Search essays…" aria-label="Search articles">
+          <select id="articleFilter" aria-label="Filter articles"><option value="all">All categories</option></select>
+        </div>
+        <p class="muted" id="articlesMeta">Fetching live article feeds…</p>
+        <div id="articleList"></div>
+      </section>
+
+      <section class="tab-panel" id="tab-videos" data-tab="videos">
+        <div class="games-toolbar">
+          <div>
+            <div class="kicker">MUST WATCH</div>
+            <h2>Videos</h2>
+          </div>
+          <div class="row">
+            <button type="button" class="ghost-btn small" data-learn-back>Learn</button>
+            <button type="button" class="ghost-btn small" id="btnVideosRefresh">Refresh</button>
+          </div>
+        </div>
+        <div class="row">
+          <input id="videoSearch" type="search" placeholder="Search talks…" aria-label="Search videos">
+          <select id="videoFilter" aria-label="Filter videos"><option value="all">All categories</option></select>
+        </div>
+        <p class="muted" id="videosMeta">Checking YouTube oEmbed…</p>
+        <div class="video-stage" id="videoStage" hidden></div>
+        <div id="videoList"></div>
+      </section>
+
+      <section class="tab-panel" id="tab-books" data-tab="books">
+        <div class="games-toolbar">
+          <div>
+            <div class="kicker">MUST READ</div>
+            <h2>Books</h2>
+          </div>
+          <div class="row">
+            <button type="button" class="ghost-btn small" data-learn-back>Learn</button>
+            <button type="button" class="ghost-btn small" id="btnBooksRefresh">Refresh</button>
+          </div>
+        </div>
+        <div class="row">
+          <input id="bookSearch" type="search" placeholder="Search title or author…" aria-label="Search books">
+          <select id="bookFilter" aria-label="Filter books"><option value="all">All shelves</option></select>
+        </div>
+        <p class="muted" id="booksMeta">Fetching live book records…</p>
+        <div id="bookShelves"></div>
+        <div id="bookDetail" class="card quiet-card" hidden></div>
+      </section>
+      <div class="book-reader" id="bookReader" hidden>
+        <div class="book-reader-tools">
+          <button type="button" class="ghost-btn small" id="btnReaderClose">Close</button>
+          <button type="button" class="ghost-btn small" id="btnReaderBookmark">Bookmark</button>
+          <button type="button" class="ghost-btn small" id="btnReaderNote">Note</button>
+          <button type="button" class="ghost-btn small" id="btnReaderListen">Listen</button>
+          <label>Size <input id="readerSize" type="range" min="15" max="26" value="18"></label>
+          <label>Space <input id="readerSpacing" type="range" min="1.3" max="2" step="0.1" value="1.6"></label>
+          <select id="readerTheme"><option value="dark">Dark</option><option value="sepia">Sepia</option><option value="amoled">AMOLED</option></select>
+          <select id="readerFamily"><option>Literata</option><option>IBM Plex Sans</option><option>Noto Sans Devanagari</option></select>
+        </div>
+        <p class="muted" id="bookReaderMeta"></p>
+        <div class="book-reader-body" id="bookReaderBody"></div>
+      </div>
+
       <section class="tab-panel" id="tab-games" data-tab="games">
         <div class="games-toolbar">
           <div>
@@ -291,6 +400,7 @@
           <div id="adaptiveHeadlines" class="muted"></div>
           <div class="bot-heartbeat" id="botHeartbeat"></div>
           <p class="muted" id="botScanNote">Auto-trade scanner starts with live prices.</p>
+          <button type="button" class="ghost-btn small" id="btnBatteryUnrestricted">Set battery to Unrestricted</button>
           <div class="stat-row" id="pnlStats"></div>
           <div class="action-row">
             <button class="buy" id="btnQuickBuy">Buy</button>
@@ -361,6 +471,7 @@
             <h2>AI Feed</h2>
           </div>
           <span class="ai-live-pill" id="aiFeedStatus">Connecting…</span>
+          <button type="button" class="ghost-btn small" data-learn-back>Learn</button>
         </div>
         <p class="muted page-meta">Real updates from lab blogs, research papers, community tips, and open-source tools. SHADOW never invents feed items.</p>
         <div class="card quiet-card">
@@ -734,14 +845,15 @@
     
     <nav class="bottom-nav" aria-label="Primary">
       <button class="nav-btn tab-btn active" data-tab="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z"/></svg>Today</button>
+      <button class="nav-btn tab-btn" data-tab="learn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h7v14H4zM13 5h7v14h-7z"/></svg>Learn</button>
       <button class="nav-btn tab-btn" data-tab="chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/></svg>Chat</button>
-      <button class="nav-btn tab-btn" data-tab="saved"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4h10v16l-5-3-5 3z"/></svg>Saved</button>
       <button class="nav-btn tab-btn" data-tab="trade"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5M4 19h16"/><path d="M7 14l4-4 3 3 5-7"/></svg>Trade<span class="nav-badge" id="badgeTrade">0</span></button>
       <button class="nav-btn tab-btn" id="btnMoreNav" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg>More<span class="nav-badge" id="badgeFreeze">0</span></button>
     </nav>
     <div class="more-sheet" id="moreSheet" hidden>
+      <button type="button" data-more-tab="saved">Saved</button>
       <button type="button" data-more-tab="games">Games</button>
-      <button type="button" data-more-tab="ai">AI Feed</button>
+      <button type="button" data-more-tab="learn">Learn</button>
       <button type="button" data-more-tab="news">News</button>
       <button type="button" data-more-tab="calendar">Calendar</button>
       <button type="button" data-more-tab="deals">Deals & travel search</button>
@@ -1108,6 +1220,45 @@
       </div>
     </section>
 
+
+    <div class="listen-mini" id="listenMini" hidden>
+      <button type="button" class="ghost-btn small" id="btnListenMiniOpen"><strong id="listenMiniTitle">Listen</strong><small id="listenMiniMeta">Paused</small></button>
+      <button type="button" class="primary-btn small" id="btnListenMiniToggle">Play</button>
+    </div>
+    <div class="listen-full" id="listenFull" hidden>
+      <button type="button" class="ghost-btn small" id="btnListenClose">Close</button>
+      <div class="kicker">NOW LISTENING</div>
+      <h2 id="listenFullTitle">Listen</h2>
+      <p class="muted" id="listenFullMeta"></p>
+      <div class="listen-controls">
+        <button type="button" class="ghost-btn" id="btnListenPrevChapter">Prev chapter</button>
+        <button type="button" class="ghost-btn" id="btnListenPrev">Prev</button>
+        <button type="button" class="primary-btn" id="btnListenToggle">Play</button>
+        <button type="button" class="ghost-btn" id="btnListenNext">Next</button>
+        <button type="button" class="ghost-btn" id="btnListenNextChapter">Next chapter</button>
+      </div>
+      <label>Speed
+        <select id="listenRate">
+          <option value="0.75">0.75x</option>
+          <option value="1" selected>1x</option>
+          <option value="1.25">1.25x</option>
+          <option value="1.5">1.5x</option>
+          <option value="1.75">1.75x</option>
+          <option value="2">2x</option>
+        </select>
+      </label>
+      <label>Voice <select id="listenVoice"></select></label>
+      <label>Sleep timer
+        <select id="listenSleep">
+          <option value="0">Off</option>
+          <option value="5">5 min</option>
+          <option value="15">15 min</option>
+          <option value="30">30 min</option>
+          <option value="45">45 min</option>
+          <option value="60">60 min</option>
+        </select>
+      </label>
+    </div>
     <div class="toast" id="toast" hidden></div>
   </div>
 

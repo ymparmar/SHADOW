@@ -416,13 +416,21 @@ async function placeLiveOrder(side, reason, symbolOverride) {
     maxOrderUsdt: Number(state.maxOrderUsdt) || 50,
     dayPnl: state.dayPnl,
     dailyMaxLoss: state.dailyMaxLoss,
-    price: px
+    price: px,
+    clientOrderId: `shadow_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`.slice(0, 36)
   };
-  const res = await fetch(`${API_ORIGIN}/api/trade/live-order`, {
+  const send = () => fetch(`${API_ORIGIN}/api/trade/live-order`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload)
   });
+  let res;
+  try {
+    res = await send();
+  } catch (err) {
+    if (!/abort|network|fetch/i.test(err.message || "")) throw err;
+    res = await send();
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok || !data.ok) {
     const reasonText = data.error || data.reason || `Live order failed (${res.status || "network"})`;
@@ -869,13 +877,31 @@ async function refreshChart() {
   }
 }
 
+function batteryStatus() {
+  try {
+    const raw = nativeBridge()?.getBatteryStatus?.();
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
 function renderHeartbeat() {
   const box = $("#botHeartbeat");
   if (!box) return;
+  const pos = (state.positions || [])[0];
+  const px = pos ? priceOf(pos.symbol) : 0;
+  const dir = pos?.side === "sell" ? -1 : 1;
+  const pnl = pos && px ? ((px - pos.entry) / pos.entry) * 100 * dir : null;
+  const battery = batteryStatus();
   box.innerHTML = `
-    <div class="stat"><small>LAST SCAN</small><strong>${clock(state.lastScanAt)}</strong></div>
-    <div class="stat"><small>NEXT SCAN</small><strong>${state.auto && !state.halted ? clock(state.nextScanAt) : "—"}</strong></div>
+    <div class="stat"><small>LAST CHECK</small><strong>${clock(state.lastScanAt)}</strong></div>
+    <div class="stat"><small>OPEN POSITION</small><strong>${pos ? `${pos.side.toUpperCase()} ${pos.symbol}` : "None"}</strong></div>
+    <div class="stat"><small>ENTRY</small><strong>${pos ? Number(pos.entry).toFixed(2) : "—"}</strong></div>
+    <div class="stat"><small>LIVE P&L</small><strong>${pnl == null ? "—" : `${pnl >= 0 ? "+" : ""}${pnl.toFixed(2)}%`}</strong></div>
+    <div class="stat"><small>SL / TP</small><strong>${Number(state.activeSl || state.sl || 1.6).toFixed(2)}% / ${Number(state.activeTp || state.tp || 2.4).toFixed(2)}%</strong></div>
     <div class="stat"><small>BOT STATUS</small><strong>${botStatusLabel()}</strong></div>
+    <div class="stat"><small>BATTERY</small><strong>${battery ? battery.label : "Browser · no Android battery status"}</strong></div>
   `;
   const note = $("#botScanNote");
   if (note) note.textContent = state.botNote || "Scanner idle.";
@@ -1175,6 +1201,15 @@ export function initTrade() {
   $("#btnTradeRefresh")?.addEventListener("click", () => {
     refreshMarket();
     refreshChart();
+  });
+  $("#btnBatteryUnrestricted")?.addEventListener("click", () => {
+    try {
+      nativeBridge()?.requestUnrestrictedBattery?.();
+      toast("Allow unrestricted battery so Auto-Trade can survive Doze and OEM killers.");
+    } catch {
+      toast("Open Android Settings → Apps → SHADOW → Battery → Unrestricted.");
+    }
+    renderHeartbeat();
   });
   window.addEventListener("shadow:tab", (event) => {
     if (event.detail === "trade") {

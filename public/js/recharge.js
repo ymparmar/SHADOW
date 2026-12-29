@@ -1,5 +1,5 @@
 import { $, escapeHtml, loadJson, saveJson, toast } from "./core.js";
-import { liveUpdatedLabel } from "./freshness.js";
+import { liveUpdatedLabel, updatedTodayLabel } from "./freshness.js";
 import { daysUntil, dueCountdownLabel } from "./bill-engine.js";
 import { sendTelegramAlert, getAlertConfig } from "./alerts.js";
 import { istDayKey } from "./ist.js";
@@ -125,8 +125,8 @@ function renderPlans() {
     return;
   }
   meta.textContent = row.liveStatus === "live"
-    ? `${liveUpdatedLabel(lastPlans.fetchedAt)} · ${row.plans.length} live plans`
-    : `${liveUpdatedLabel(lastPlans.fetchedAt).replace("Live ·", "Checked ·")} · live fetch blocked`;
+    ? `${updatedTodayLabel(lastPlans.fetchedAt)} · ${row.plans.length} live plans`
+    : `${updatedTodayLabel(lastPlans.fetchedAt)} · live fetch blocked`;
   if (row.liveStatus !== "live") {
     box.innerHTML = `
       <p class="muted">Live fetch is blocked for ${escapeHtml(operator.toUpperCase())} ${escapeHtml(planType)}. SHADOW will not invent plan prices.</p>

@@ -1,0 +1,92 @@
+import { decodeXml, stripHtml } from "./aiFeed.js";
+import { ARTICLE_CATALOG, ARTICLE_CATEGORIES, articleStats } from "../data/articlesCatalog.js";
+
+const UA = "SHADOW-Learn/7.9 (personal reading app)";
+const FETCH_MS = 10_000;
+const CACHE_MS = 12 * 60_000;
+let liveCache = { at: 0, payload: null };
+
+export const ARTICLE_FEEDS = [
+  { source: "arXiv AI", category: "ai", url: "https://export.arxiv.org/rss/cs.AI" },
+  { source: "Quanta Magazine", category: "science", url: "https://www.quantamagazine.org/feed/" },
+  { source: "Aeon", category: "philosophy", url: "https://aeon.co/feed.rss" },
+  { source: "NASA", category: "science", url: "https://www.nasa.gov/rss/dyn/breaking_news.rss" },
+  { source: "BBC Science", category: "science", url: "https://feeds.bbci.co.uk/news/science_and_environment/rss.xml" },
+  { source: "Federal Reserve", category: "finance", url: "https://www.federalreserve.gov/feeds/press_all.xml" },
+  { source: "The Marginalian", category: "psychology", url: "https://www.themarginalian.org/feed/" },
+  { source: "Hacker News", category: "tech", url: "https://hnrss.org/frontpage" }
+];
+
+function inner(block, tag) {
+  const match = String(block || "").match(new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)</${tag}>`, "i"));
+  return match ? match[1] : "";
+}
+
+export function parseArticleRss(xml, source, category) {
+  const items = [];
+  const blocks = String(xml || "").match(/<item[\s\S]*?<\/item>/gi) || String(xml || "").match(/<entry[\s\S]*?<\/entry>/gi) || [];
+  for (const block of blocks) {
+    const title = stripHtml(inner(block, "title"));
+    const link = decodeXml(inner(block, "link") || inner(block, "guid") || (block.match(/<link[^>]+href="([^"]+)"/i)?.[1] || "")).trim();
+    if (!title || !/^https?:\/\//i.test(link)) continue;
+    const published = Date.parse(inner(block, "pubDate") || inner(block, "published") || inner(block, "updated") || "");
+    items.push({
+      id: `live|${link}`,
+      title,
+      author: source,
+      source,
+      url: link,
+      category,
+      minutes: null,
+      why: `Live headline from ${source}. Open the original page to read it. SHADOW does not copy the article text.`,
+      access: "link",
+      live: true,
+      publishedAt: Number.isFinite(published) ? new Date(published).toISOString() : null
+    });
+  }
+  return items;
+}
+
+async function fetchText(url) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), FETCH_MS);
+  try {
+    const res = await fetch(url, {
+      headers: { "User-Agent": UA, Accept: "application/rss+xml, application/xml, text/xml, */*" },
+      signal: controller.signal
+    });
+    const text = await res.text();
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return text;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function getArticles({ refresh = false } = {}) {
+  if (!refresh && liveCache.payload && Date.now() - liveCache.at < CACHE_MS) {
+    return { ...liveCache.payload, cached: true };
+  }
+  const settled = await Promise.allSettled(ARTICLE_FEEDS.map(async (feed) => {
+    const xml = await fetchText(feed.url);
+    return parseArticleRss(xml, feed.source, feed.category).slice(0, 6);
+  }));
+  const live = settled.flatMap((row) => (row.status === "fulfilled" ? row.value : []));
+  const payload = {
+    ok: true,
+    fetchedAt: new Date().toISOString(),
+    categories: ARTICLE_CATEGORIES,
+    curated: ARTICLE_CATALOG,
+    live,
+    stats: { ...articleStats(), live: live.length },
+    note: live.length
+      ? "Curated essays open on the original site. Live headlines come from public RSS feeds. SHADOW does not paste copyrighted article text."
+      : "Live article feeds did not return items. Curated original links are still listed. No placeholder articles are shown."
+  };
+  liveCache = { at: Date.now(), payload };
+  return { ...payload, cached: false };
+}
+
+export function resetArticleCache() {
+  liveCache = { at: 0, payload: null };
+}

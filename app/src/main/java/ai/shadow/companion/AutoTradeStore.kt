@@ -15,6 +15,7 @@ object AutoTradeStore {
     private const val KEY_LAST_PRICE = "last_price"
     private const val KEY_BOT_NOTE = "bot_note"
     private const val KEY_LAST_SCAN = "last_scan_at"
+    private const val KEY_HOLD_ALERT = "hold_alert_at"
 
     private val lock = Any()
 
@@ -65,6 +66,12 @@ object AutoTradeStore {
 
     fun markBalanceAlert(context: Context, at: Long = System.currentTimeMillis()) = synchronized(lock) {
         prefs(context).edit().putLong(KEY_BALANCE_ERROR_AT, at).apply()
+    }
+
+    fun lastHoldAlertAt(context: Context): Long = prefs(context).getLong(KEY_HOLD_ALERT, 0L)
+
+    fun markHoldAlert(context: Context, at: Long = System.currentTimeMillis()) = synchronized(lock) {
+        prefs(context).edit().putLong(KEY_HOLD_ALERT, at).apply()
     }
 
     fun applyWebConfig(context: Context, raw: String, forcePositions: Boolean): JSONObject = synchronized(lock) {

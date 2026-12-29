@@ -355,6 +355,12 @@ export function initMoney() {
   $("#autoMonthlyToggle")?.addEventListener("click", () => {
     const next = !getReportConfig().autoMonthlyTelegram;
     saveReportConfig({ autoMonthlyTelegram: next });
+    try {
+      window.AndroidBridge?.syncExpenseLedger?.(JSON.stringify({
+        entries: cashState().entries || [],
+        autoReports: next
+      }));
+    } catch { /* browser preview */ }
     renderMonthlyReport();
     toast(next ? "Auto monthly Telegram summary ON." : "Auto monthly Telegram summary OFF.");
   });
@@ -399,6 +405,12 @@ export function initMoney() {
     if (added) renderMoney();
   }, 8000);
   maybeAutoSendReports().catch(() => {});
+  try {
+    window.AndroidBridge?.syncExpenseLedger?.(JSON.stringify({
+      entries: cashState().entries || [],
+      autoReports: Boolean(getReportConfig().autoMonthlyTelegram)
+    }));
+  } catch { /* browser preview */ }
   renderMonthlyReport();
 }
 

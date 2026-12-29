@@ -9,6 +9,20 @@ on:
 permissions:
   contents: write
 jobs:
+  verify:
+    name: npmTest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install and test
+        run: |
+          npm ci
+          npm test
+      - name: Freshness audit
+        run: node --test tests/freshness.test.js
   debug:
     name: assembleDebug
     runs-on: ubuntu-latest

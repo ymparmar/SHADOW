@@ -13,11 +13,19 @@ import { initUpdater } from "./updater.js";
 import { initSavedLibrary, captureSharedLink } from "./saved-library.js";
 import { initToday } from "./today.js";
 import { initGames } from "./games/feed.js";
+import { initBooks } from "./books.js";
+import { initListen } from "./listen.js";
+import { initArticles } from "./articles.js";
+import { initVideos } from "./videos.js";
+import { initLearn } from "./learn.js";
 
 export function switchTab(tab) {
   $$(".tab-panel").forEach((panel) => panel.classList.toggle("active", panel.dataset.tab === tab));
   $$(".nav-btn").forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === tab));
-  $("#btnMoreNav")?.classList.toggle("active", ["ai", "deals", "freeze", "money", "me", "profile", "news", "calendar", "games"].includes(tab));
+  $("#btnMoreNav")?.classList.toggle("active", ["saved", "deals", "freeze", "money", "me", "profile", "news", "calendar", "games"].includes(tab));
+  if (["learn", "books", "listen", "articles", "videos", "ai"].includes(tab)) {
+    $$(".nav-btn").forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === "learn"));
+  }
   if (tab === "chat") {
     const room = $("#roomStage");
     if (room?.classList.contains("active-mobile")) {
@@ -66,6 +74,11 @@ export function initSuperApp() {
   initSavedLibrary();
   initToday();
   initGames();
+  initBooks();
+  initListen();
+  initArticles();
+  initVideos();
+  initLearn();
   window.ShadowCaptureSavedLink = captureSharedLink;
   initProfile();
   initPulse();
