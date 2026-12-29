@@ -1,13 +1,14 @@
 {
   "name": "shadow-digital-companion",
-  "version": "8.0.0",
-  "description": "SHADOW v8.0.0 — light and dark design system, icons, and images on top of Learn, Trade, and Auto-Trade",
+  "version": "8.1.0",
+  "description": "SHADOW v8.1.0 — light and dark design system, icons, and images on top of Learn, Trade, and Auto-Trade",
   "private": true,
   "type": "module",
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
-    "test": "node --test tests/*.test.js"
+    "test": "node --test tests/*.test.js",
+    "test:smoke": "node tests/smoke.playwright.mjs"
   },
   "engines": {
     "node": ">=20.0.0"

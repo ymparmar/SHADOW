@@ -1,6 +1,7 @@
 import { $, escapeHtml, loadJson, saveJson } from "./core.js";
 import { articleIndex } from "./articles.js";
-import { videoIndex } from "./videos.js";
+import { playVideoById, videoIndex } from "./videos.js";
+import { openBookById } from "./books.js";
 import { updatedTodayLabel } from "./freshness.js";
 
 const API_ORIGIN = location.hostname.endsWith("github.io") ? "https://shadow-v2-kohl.vercel.app" : "";
@@ -36,9 +37,9 @@ async function searchAll(query) {
   const aiRows = (ai.value?.items || []).slice(0, 6);
   const section = (label, rows, render) => rows.length ? `<h3>${label}</h3>${rows.map(render).join("")}` : "";
   box.innerHTML = [
-    section("Books", bookRows, (row) => `<button type="button" class="learn-card" data-learn-open="books"><strong>${escapeHtml(row.title)}</strong><small>${escapeHtml(row.author)}</small></button>`),
+    section("Books", bookRows, (row) => `<button type="button" class="learn-card" data-learn-open="books" data-book-id="${escapeHtml(row.id)}"><strong>${escapeHtml(row.title)}</strong><small>${escapeHtml(row.author)}</small></button>`),
     section("Articles", articleRows, (row) => `<a class="learn-card" href="${escapeHtml(row.url)}" target="_blank" rel="noopener"><strong>${escapeHtml(row.title)}</strong><small>${escapeHtml(row.source)}</small></a>`),
-    section("Videos", videoRows, (row) => `<button type="button" class="learn-card" data-learn-open="videos"><strong>${escapeHtml(row.title)}</strong><small>${escapeHtml(row.speaker)}</small></button>`),
+    section("Videos", videoRows, (row) => `<button type="button" class="learn-card" data-learn-open="videos" data-video-id="${escapeHtml(row.id)}"><strong>${escapeHtml(row.title)}</strong><small>${escapeHtml(row.speaker)}</small></button>`),
     section("AI Feed", aiRows, (row) => `<a class="learn-card" href="${escapeHtml(row.url)}" target="_blank" rel="noopener"><strong>${escapeHtml(row.title)}</strong><small>${escapeHtml(row.source || "AI Feed")}</small></a>`)
   ].join("") || `<div class="empty-state"><strong>No live matches.</strong><p>SHADOW does not invent search results.</p></div>`;
 }
@@ -79,7 +80,10 @@ export function initLearn() {
   });
   $("#learnSearchResults")?.addEventListener("click", (event) => {
     const card = event.target.closest("[data-learn-open]");
-    if (card) openTab(card.dataset.learnOpen);
+    if (!card) return;
+    openTab(card.dataset.learnOpen);
+    if (card.dataset.bookId) window.setTimeout(() => openBookById(card.dataset.bookId), 50);
+    if (card.dataset.videoId) window.setTimeout(() => playVideoById(card.dataset.videoId), 80);
   });
   document.querySelectorAll("[data-learn-back]").forEach((btn) => {
     btn.addEventListener("click", () => openTab("learn"));

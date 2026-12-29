@@ -42,7 +42,10 @@ class ListenPlaybackService : Service(), TextToSpeech.OnInitListener {
             }
             ACTION_PAUSE, ACTION_STOP -> {
                 tts?.stop()
-                if (intent.action == ACTION_STOP) stopSelf()
+                if (intent.action == ACTION_STOP) {
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                    stopSelf()
+                }
             }
             ACTION_RATE -> {
                 rate = intent.getStringExtra(EXTRA_RATE)?.toFloatOrNull() ?: rate
@@ -54,17 +57,23 @@ class ListenPlaybackService : Service(), TextToSpeech.OnInitListener {
 
     override fun onInit(status: Int) {
         ready = status == TextToSpeech.SUCCESS
+        if (!ready) {
+            MainActivity.notifyListen("error")
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf()
+            return
+        }
         tts?.language = Locale("en", "IN")
         tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(utteranceId: String?) {
-                MainActivity.notifyListen("range")
+                MainActivity.notifyListen("start")
             }
             override fun onDone(utteranceId: String?) {
                 MainActivity.notifyListen("end")
             }
             @Deprecated("Deprecated in Java")
             override fun onError(utteranceId: String?) {
-                MainActivity.notifyListen("end")
+                MainActivity.notifyListen("error")
             }
         })
         pendingText?.let { speak(it) }
@@ -133,6 +142,7 @@ class ListenPlaybackService : Service(), TextToSpeech.OnInitListener {
             .setContentTitle(title.take(80))
             .setContentText("Read-aloud is playing")
             .setOngoing(true)
+            .addAction(0, "Stop", PendingIntent.getService(this, 7902, Intent(this, ListenPlaybackService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
             .setContentIntent(launch)
             .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
             .build()

@@ -23,6 +23,14 @@ jobs:
           npm test
       - name: Freshness audit
         run: node --test tests/freshness.test.js
+      - name: Install Playwright
+        run: npx --yes playwright@1.49.1 install --with-deps chromium
+      - name: Mobile smoke
+        run: |
+          npm install --no-save playwright@1.49.1
+          npm start &
+          sleep 2
+          npm run test:smoke
   debug:
     name: assembleDebug
     runs-on: ubuntu-latest

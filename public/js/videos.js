@@ -42,7 +42,7 @@ function render() {
         <strong>${escapeHtml(video.liveTitle || video.title)}</strong>
         <p>${escapeHtml(video.why)}</p>
         <div class="row">
-          <button type="button" class="primary-btn small" data-video-play="${escapeHtml(video.id)}">Play</button>
+          <button type="button" class="primary-btn small" data-video-play="${escapeHtml(video.id)}" data-youtube-id="${escapeHtml(video.youtubeId || "")}">Play</button>
           <button type="button" class="ghost-btn small" data-video-later="${escapeHtml(video.id)}">${saved.later.includes(video.id) ? "Saved" : "Watch later"}</button>
           <a class="ghost-btn small" href="${escapeHtml(video.watchUrl)}" target="_blank" rel="noopener">YouTube</a>
         </div>
@@ -79,7 +79,7 @@ function play(video) {
   stage.hidden = false;
   stage.innerHTML = `
     <button type="button" class="ghost-btn small" id="btnVideoClose">Close player</button>
-    <iframe title="${escapeHtml(video.title)}" src="${escapeHtml(video.embedUrl)}" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+    <iframe title="${escapeHtml(video.liveTitle || video.title)}" src="${escapeHtml(video.embedUrl)}" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
   `;
   const next = state();
   next.progress[video.id] = { at: new Date().toISOString() };
@@ -92,14 +92,27 @@ export function videoIndex() {
   return payload?.videos || [];
 }
 
+export function playVideoById(id) {
+  const video = payload?.videos?.find((row) => row.id === id);
+  if (!video) return false;
+  play(video);
+  return true;
+}
+
 export function initVideos() {
   $("#videoSearch")?.addEventListener("input", render);
   $("#videoFilter")?.addEventListener("change", render);
   $("#btnVideosRefresh")?.addEventListener("click", () => load({ refresh: true }));
+  let pressedVideoId = "";
+  $("#videoList")?.addEventListener("pointerdown", (event) => {
+    pressedVideoId = event.target.closest("[data-video-play]")?.getAttribute("data-video-play") || "";
+  });
   $("#videoList")?.addEventListener("click", (event) => {
     const playBtn = event.target.closest("[data-video-play]");
     if (playBtn) {
-      const video = payload?.videos?.find((row) => row.id === playBtn.dataset.videoPlay);
+      const id = pressedVideoId || playBtn.getAttribute("data-video-play");
+      pressedVideoId = "";
+      const video = payload?.videos?.find((row) => row.id === id);
       if (video) play(video);
       return;
     }

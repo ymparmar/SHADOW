@@ -20,6 +20,8 @@ import { initVideos } from "./videos.js";
 import { initLearn } from "./learn.js";
 import { initTheme } from "./theme.js";
 import { hydrateIcons } from "./icons.js";
+import { initNavHistory } from "./nav.js";
+import { initInAppBrowser } from "./browser.js";
 
 export function switchTab(tab) {
   $$(".tab-panel").forEach((panel) => panel.classList.toggle("active", panel.dataset.tab === tab));
@@ -52,6 +54,14 @@ export function initSuperApp() {
   document.documentElement.setAttribute("data-theme", saved);
   initTheme();
   hydrateIcons();
+  initNavHistory();
+  initInAppBrowser();
+  window.addEventListener("shadow:toast", (event) => {
+    const toast = document.querySelector("#toast");
+    if (!toast) return;
+    toast.textContent = event.detail;
+    toast.hidden = false;
+  });
 
   $$(".nav-btn").forEach((btn) => {
     btn.addEventListener("click", () => {

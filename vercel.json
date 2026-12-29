@@ -7,6 +7,10 @@
       "destination": "/index.html"
     },
     {
+      "source": "/sw.js",
+      "destination": "/sw.js"
+    },
+    {
       "source": "/api/(.*)",
       "destination": "/api/index"
     }

@@ -80,8 +80,8 @@ class MainActivity : Activity() {
                 val uri = Uri.parse(url)
                 val host = uri.host ?: ""
                 val scheme = uri.scheme ?: ""
-                val stayInApp = host == "ymparmar.github.io" || host.endsWith(".vercel.app") || host == "localhost"
-                return if (stayInApp && (scheme == "https" || scheme == "http")) {
+                val stayInApp = scheme == "https" || scheme == "http" || host == "localhost"
+                return if (stayInApp) {
                     false
                 } else {
                     try {
@@ -98,6 +98,14 @@ class MainActivity : Activity() {
         web.addJavascriptInterface(deviceBridge, "ShadowNative")
         setContentView(web)
         web.loadUrl("https://ymparmar.github.io/SHADOW/")
+    }
+
+    override fun onBackPressed() {
+        web.evaluateJavascript("(window.ShadowBack && window.ShadowBack()) ? 'handled' : 'exit'") { result ->
+            if (result == null || result.contains("exit")) {
+                runOnUiThread { finish() }
+            }
+        }
     }
 
     override fun onResume() {
@@ -804,7 +812,8 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun listenStop(): String {
-            startService(Intent(this@MainActivity, ListenPlaybackService::class.java).setAction(ListenPlaybackService.ACTION_STOP))
+            stopService(Intent(this@MainActivity, ListenPlaybackService::class.java))
+            NotificationManagerCompat.from(this@MainActivity).cancel(ListenPlaybackService.NOTIFY_ID)
             return "stopped"
         }
 
@@ -896,10 +905,11 @@ class MainActivity : Activity() {
         fun notifyListen(kind: String) {
             val activity = instance ?: return
             activity.runOnUiThread {
-                val js = if (kind == "end") {
-                    "window.ShadowListen && window.ShadowListen.onNativeEnd()"
-                } else {
-                    "window.ShadowListen && window.ShadowListen.onNativeRange()"
+                val js = when (kind) {
+                    "end" -> "window.ShadowListen && window.ShadowListen.onNativeEnd()"
+                    "start" -> "window.ShadowListen && window.ShadowListen.onNativeStart()"
+                    "error" -> "window.ShadowListen && window.ShadowListen.onNativeError()"
+                    else -> "window.ShadowListen && window.ShadowListen.onNativeRange()"
                 }
                 activity.web.evaluateJavascript(js, null)
             }

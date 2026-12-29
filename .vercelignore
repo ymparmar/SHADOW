@@ -4,7 +4,6 @@ data
 *.log
 index.html
 manifest.json
-sw.js
 .nojekyll
 app
 .github

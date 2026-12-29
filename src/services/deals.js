@@ -351,6 +351,7 @@ export async function searchDeals(rawQuery, { lat, lon } = {}) {
     const key = `${item.store}|${item.title}|${item.priceInr || ""}`;
     if (seen.has(key)) continue;
     seen.add(key);
+    if (isFoodDeal(item)) continue;
     unique.push(item);
   }
 
@@ -375,9 +376,24 @@ export async function searchDeals(rawQuery, { lat, lon } = {}) {
   return payload;
 }
 
-export async function trendingDeals(rawCategory = "all") {
+export function isFoodDeal(item) {
+  const hay = `${item?.title || ""} ${item?.store || ""}`.toLowerCase();
+  if (/\b(swiggy|zomato|blinkit|zepto|bigbasket|instamart|eatsure|dominos|domino'?s)\b/.test(hay)) return true;
+  if (/\b(domino game|soap dish|exercise|gym|powerbank|maker|dispenser|organizer|dog|puppy|pet)\b/.test(hay)) return false;
+  return /\b(atta|grocery|biryani|pizza|burger|milk|rice|dal|paneer|chocolate|coffee|tea|granola|ghee|bread)\b/.test(hay);
+}
+
+export function filterDealsForMode(items, mode = "shopping", category = "all") {
+  const rows = Array.isArray(items) ? items : [];
+  if (mode === "food") return rows.filter((item) => isFoodDeal(item));
+  const shopping = rows.filter((item) => !isFoodDeal(item));
+  if (!category || category === "all") return shopping;
+  return shopping.filter((item) => item.category === category || categoryOf(item.title) === category);
+}
+
+export async function trendingDeals(rawCategory = "all", mode = "shopping") {
   const category = String(rawCategory || "all").toLowerCase();
-  const cacheKey = `trend:${category}`;
+  const cacheKey = `trend:${mode}:${category}`;
   const hit = cached(cacheKey);
   if (hit) return hit;
 
@@ -402,7 +418,7 @@ export async function trendingDeals(rawCategory = "all") {
     errors.push(`GrabOn: ${grabon.reason?.message || "unavailable"}`);
   }
 
-  const filtered = items.filter((item) => category === "all" || item.category === category || categoryOf(item.title) === category);
+  const filtered = filterDealsForMode(items, mode, category);
   const ranked = [...filtered].sort((a, b) => (b.discountPct || 0) - (a.discountPct || 0) || ((a.priceInr || 1e12) - (b.priceInr || 1e12)));
 
   const payload = {

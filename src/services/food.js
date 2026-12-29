@@ -56,7 +56,7 @@ async function loadDealMagnetFood(query) {
     .filter((item) => {
       const hay = item.title.toLowerCase();
       const queryHit = tokens.length ? tokens.some((token) => hay.includes(token)) : true;
-      return queryHit && (looksLikeFoodDeal(item.title) || tokens.length > 0);
+      return queryHit && looksLikeFoodDeal(item.title);
     });
 }
 

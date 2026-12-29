@@ -1,9 +1,10 @@
-const CACHE = "shadow-v79-shell";
+const CACHE = "shadow-v81-shell";
 const FILES = [
   "./",
   "./index.html",
   "./manifest.json",
   "./public/css/styles.css",
+  "./public/css/tokens.css",
   "./public/js/app.js",
   "./public/icons/icon-192.png",
   "./public/favicon.svg"
