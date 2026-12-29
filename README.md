@@ -1,8 +1,12 @@
-# SHADOW v7.7.0
+# SHADOW v7.8.0
 
-SHADOW v7.7.0 adds a Today home, an Instagram saved library, a live news digest, and phone calendar on top of recharge, Smart Alerts, the AI Feed, and Auto-Trade. Empty states stay empty. Live views show a freshness stamp.
+SHADOW v7.8.0 adds an offline Games feed of original canvas mini-games, on top of the Today home, saved library, news, calendar, recharge, Smart Alerts, AI Feed, and Auto-Trade.
 
 The Android wrapper in `app/` loads `https://ymparmar.github.io/SHADOW/`. After this release lands on `main`, reinstall the new APK so background Auto-Trade uses the new live-order, risk, and alert rules.
+
+## What's real in v7.8.0
+
+1. **Games feed** — More → Games opens a vertical play feed. Each card is an original canvas mini-game. Scores, streak, and XP stay on the phone. No ads.
 
 ## What's real in v7.7.0
 

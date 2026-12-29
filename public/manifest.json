@@ -1,12 +1,12 @@
 {
-  "name": "SHADOW v7.7.0",
+  "name": "SHADOW v7.8.0",
   "short_name": "SHADOW",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#05060c",
   "theme_color": "#05060c",
-  "description": "SHADOW v7.7.0 — Today home, saved library, live news, calendar, and AI Feed",
+  "description": "SHADOW v7.8.0 — Today home, saved library, live news, calendar, and AI Feed",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }

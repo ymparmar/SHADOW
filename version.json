@@ -1,7 +1,7 @@
 {
-  "version": "7.7.0",
-  "versionCode": 77,
-  "notes": "SHADOW v7.7.0: Today home, Instagram saved library, live news digest, and phone calendar.",
+  "version": "7.8.0",
+  "versionCode": 78,
+  "notes": "SHADOW v7.8.0: offline games feed with original canvas mini-games.",
   "apkUrl": "https://github.com/ymparmar/SHADOW/releases/latest/download/SHADOW-app-debug.apk",
   "releaseApi": "https://api.github.com/repos/ymparmar/SHADOW/releases/latest",
   "pages": "https://ymparmar.github.io/SHADOW/version.json"

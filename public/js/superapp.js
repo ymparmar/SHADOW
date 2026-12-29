@@ -12,11 +12,12 @@ import { initSmartAlerts } from "./smart-alerts.js";
 import { initUpdater } from "./updater.js";
 import { initSavedLibrary, captureSharedLink } from "./saved-library.js";
 import { initToday } from "./today.js";
+import { initGames } from "./games/feed.js";
 
 export function switchTab(tab) {
   $$(".tab-panel").forEach((panel) => panel.classList.toggle("active", panel.dataset.tab === tab));
   $$(".nav-btn").forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === tab));
-  $("#btnMoreNav")?.classList.toggle("active", ["ai", "deals", "freeze", "money", "me", "profile", "news", "calendar"].includes(tab));
+  $("#btnMoreNav")?.classList.toggle("active", ["ai", "deals", "freeze", "money", "me", "profile", "news", "calendar", "games"].includes(tab));
   if (tab === "chat") {
     const room = $("#roomStage");
     if (room?.classList.contains("active-mobile")) {
@@ -64,6 +65,7 @@ export function initSuperApp() {
   initSmartAlerts();
   initSavedLibrary();
   initToday();
+  initGames();
   window.ShadowCaptureSavedLink = captureSharedLink;
   initProfile();
   initPulse();

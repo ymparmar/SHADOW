@@ -688,6 +688,13 @@ label.field, .field-label { display: block; font-size: 11px; color: var(--dim); 
 .nav-btn { min-height: 56px; max-height: 64px; font-size: 11px; }
 .stage-wrap { min-height: 0; }
 .nav-btn svg { width: 22px; height: 22px; }
+#tab-games.tab-panel.active { display: flex; flex-direction: column; height: 100%; overflow: hidden; padding-bottom: 0; }
+.games-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.games-feed { flex: 1; min-height: 0; overflow-y: auto; scroll-snap-type: y mandatory; }
+.game-card { scroll-snap-align: start; min-height: calc(100% - 8px); display: flex; flex-direction: column; gap: 6px; padding: 8px 0 12px; }
+.game-card-head { display: flex; justify-content: space-between; gap: 8px; align-items: end; }
+.game-card-head small, .game-card-head strong { display: block; }
+.game-card canvas { width: 100%; flex: 1; min-height: 280px; border-radius: 18px; background: #071018; touch-action: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
   button:active, .nav-btn:active, .chip:active, .primary-btn:active, .ghost-btn:active, .icon-btn:active { transform: none; }

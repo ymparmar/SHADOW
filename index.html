@@ -9,7 +9,7 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="public/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="public/apple-touch-icon.png">
-  <title>SHADOW v7.7.0</title>
+  <title>SHADOW v7.8.0</title>
   <link rel="stylesheet" href="public/css/styles.css">
 </head>
 <body>
@@ -19,7 +19,7 @@
         <button class="icon-btn" id="btnToggleThreads" title="Conversations" aria-label="Toggle conversations">☰</button>
         <img class="brand-mark" src="public/icons/icon-192.png" alt="SHADOW">
         <div>
-          <div class="brand">SHADOW <span class="ver">v7.7.0</span></div>
+          <div class="brand">SHADOW <span class="ver">v7.8.0</span></div>
           <div class="brand-sub" id="brandSub">COMMAND SUPER-APP</div>
         </div>
       </div>
@@ -142,6 +142,19 @@
         </div>
         <p class="muted" id="calendarMeta">Calendar stays on this phone.</p>
         <div id="calendarList"></div>
+      </section>
+
+      
+      <section class="tab-panel" id="tab-games" data-tab="games">
+        <div class="games-toolbar">
+          <div>
+            <div class="kicker">PLAY FEED</div>
+            <h2>Games</h2>
+          </div>
+          <button type="button" class="ghost-btn small" id="btnGamesMute">Mute</button>
+        </div>
+        <p class="muted" id="gamesHud">XP 0 · Streak 0d · Sound on</p>
+        <div class="games-feed" id="gamesFeed"></div>
       </section>
 
       <section class="tab-panel" id="tab-chat" data-tab="chat">
@@ -727,6 +740,7 @@
       <button class="nav-btn tab-btn" id="btnMoreNav" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg>More<span class="nav-badge" id="badgeFreeze">0</span></button>
     </nav>
     <div class="more-sheet" id="moreSheet" hidden>
+      <button type="button" data-more-tab="games">Games</button>
       <button type="button" data-more-tab="ai">AI Feed</button>
       <button type="button" data-more-tab="news">News</button>
       <button type="button" data-more-tab="calendar">Calendar</button>
