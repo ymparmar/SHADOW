@@ -1,7 +1,7 @@
 {
   "name": "shadow-digital-companion",
-  "version": "7.6.0",
-  "description": "SHADOW v7.6.0 — live recharge, data usage, Smart Alerts, and AI Feed",
+  "version": "7.7.0",
+  "description": "SHADOW v7.7.0 — Today home, Instagram saved library, live news, calendar, recharge, Smart Alerts, and AI Feed",
   "private": true,
   "type": "module",
   "scripts": {

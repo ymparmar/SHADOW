@@ -122,6 +122,29 @@ class SmartAlertParserTest {
     }
 
     @Test
+    fun capturesImportantGmailAndXNotifications() {
+        val mail = SmartAlertParser.parse(
+            "HDFC Bank",
+            "Interview scheduled tomorrow at 11 AM. Please confirm.",
+            "com.google.android.gm",
+            1_767_000_000_000,
+            today
+        )
+        assertNotNull(mail)
+        assertEquals("email_alert", mail!!.category)
+
+        val social = SmartAlertParser.parse(
+            "X",
+            "Asha sent you a message",
+            "com.twitter.android",
+            1_767_000_000_000,
+            today
+        )
+        assertNotNull(social)
+        assertEquals("social_alert", social!!.category)
+    }
+
+    @Test
     fun buildsStableDedupeKeyForDuplicateNotifications() {
         val first = SmartAlertParser.parse(
             "Netflix",

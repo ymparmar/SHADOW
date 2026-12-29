@@ -1,7 +1,7 @@
 {
-  "version": "7.6.0",
-  "versionCode": 76,
-  "notes": "SHADOW v7.6.0: live recharge and mobile data usage, plus Smart Alerts, AI Feed, and Auto-Trade.",
+  "version": "7.7.0",
+  "versionCode": 77,
+  "notes": "SHADOW v7.7.0: Today home, Instagram saved library, live news digest, and phone calendar.",
   "apkUrl": "https://github.com/ymparmar/SHADOW/releases/latest/download/SHADOW-app-debug.apk",
   "releaseApi": "https://api.github.com/repos/ymparmar/SHADOW/releases/latest",
   "pages": "https://ymparmar.github.io/SHADOW/version.json"

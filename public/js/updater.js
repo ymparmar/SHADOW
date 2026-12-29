@@ -1,5 +1,5 @@
-const LOCAL_VERSION = "7.6.0";
-const LOCAL_CODE = 76;
+const LOCAL_VERSION = "7.7.0";
+const LOCAL_CODE = 77;
 const API_ORIGIN = typeof location !== "undefined" && location.hostname.endsWith("github.io")
   ? "https://shadow-v2-kohl.vercel.app"
   : "";

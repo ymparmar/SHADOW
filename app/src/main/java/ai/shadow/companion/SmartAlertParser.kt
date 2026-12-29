@@ -91,6 +91,12 @@ object SmartAlertParser {
             "trial ending|subscription purchase|subscription will renew|membership renew",
         Pattern.CASE_INSENSITIVE
     )
+    private val EMAIL_PACKAGES = setOf("com.google.android.gm", "com.microsoft.office.outlook")
+    private val SOCIAL_PACKAGES = setOf("com.twitter.android")
+    private val EMAIL_IMPORTANT = Pattern.compile(
+        "invoice|payment|due|interview|offer letter|deadline|urgent|ticket|booking|order|delivered|statement|otp is not|verify your|security alert|password",
+        Pattern.CASE_INSENSITIVE
+    )
     private val TELECOM = Pattern.compile(
         "([0-9]{1,3})\\s*%\\s*(?:of\\s+)?(?:daily\\s+)?data\\s+used|data\\s+exhausted|plan expires on|" +
             "validity ends|recharge successful|daily data used|high speed data(?: is)? over",
@@ -144,13 +150,18 @@ object SmartAlertParser {
         val renewal = RENEWAL.matcher(combined).find()
         val bill = BILL.matcher(combined).find()
         val telecom = TELECOM.matcher(combined).find()
-        if (!failed && !renewal && !bill && !telecom) return null
-        if (PROMO.matcher(combined).find() && !failed && !CRITICAL_BILL.matcher(combined).find() && !telecom) return null
+        val pkgName = packageName.orEmpty()
+        val email = EMAIL_PACKAGES.contains(pkgName) && EMAIL_IMPORTANT.matcher(combined).find()
+        val social = SOCIAL_PACKAGES.contains(pkgName) && combined.length >= 8
+        if (!failed && !renewal && !bill && !telecom && !email && !social) return null
+        if (PROMO.matcher(combined).find() && !failed && !CRITICAL_BILL.matcher(combined).find() && !telecom && !email && !social) return null
 
         val category = when {
             failed -> "payment_failed"
             telecom && !bill -> "telecom_usage"
             bill -> "bill_due"
+            email -> "email_alert"
+            social -> "social_alert"
             else -> "subscription_renewal"
         }
         val dueDate = extractDueDate(combined, today)

@@ -9,7 +9,7 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <title>SHADOW v7.6.0</title>
+  <title>SHADOW v7.7.0</title>
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
@@ -19,7 +19,7 @@
         <button class="icon-btn" id="btnToggleThreads" title="Conversations" aria-label="Toggle conversations">☰</button>
         <img class="brand-mark" src="icons/icon-192.png" alt="SHADOW">
         <div>
-          <div class="brand">SHADOW <span class="ver">v7.6.0</span></div>
+          <div class="brand">SHADOW <span class="ver">v7.7.0</span></div>
           <div class="brand-sub" id="brandSub">COMMAND SUPER-APP</div>
         </div>
       </div>
@@ -78,7 +78,73 @@
 
 
     <div class="stage-wrap">
-      <section class="tab-panel active" id="tab-chat" data-tab="chat">
+      
+      <section class="tab-panel active" id="tab-today" data-tab="today">
+        <div class="page-head">
+          <div>
+            <div class="kicker">AAJ KA BOARD</div>
+            <h2>Today</h2>
+          </div>
+        </div>
+        <form class="command-bar" id="commandForm">
+          <input id="commandInput" maxlength="160" placeholder="Poocho: news, saved reel, BTC, flight, bill…" aria-label="SHADOW command bar">
+          <button class="primary-btn" type="submit">Go</button>
+        </form>
+        <div class="bento-grid" id="todayBento"></div>
+        <div class="card quiet-card">
+          <div class="kicker">TRAVEL SHORTCUTS</div>
+          <p class="muted">Real booking sites. SHADOW fare invent nahi karta.</p>
+          <div class="row travel-links">
+            <a class="ghost-btn small" href="https://www.google.com/travel/flights" target="_blank" rel="noopener">Flights</a>
+            <a class="ghost-btn small" href="https://www.irctc.co.in/" target="_blank" rel="noopener">IRCTC</a>
+            <a class="ghost-btn small" href="https://www.makemytrip.com/" target="_blank" rel="noopener">MakeMyTrip</a>
+            <a class="ghost-btn small" href="https://www.google.com/maps" target="_blank" rel="noopener">Maps</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="tab-panel" id="tab-saved" data-tab="saved">
+        <div class="page-head">
+          <div>
+            <div class="kicker">INSTAGRAM LIBRARY</div>
+            <h2>Saved</h2>
+          </div>
+        </div>
+        <p class="muted">Instagram saved posts ka public API nahi hai. Share → SHADOW, ya official export JSON import karo. Data phone par rehta hai.</p>
+        <div class="row">
+          <input id="savedLibrarySearch" type="search" placeholder="Search saved reels, notes, tags…" aria-label="Search saved library">
+          <label class="ghost-btn small">Import JSON<input id="savedImportFile" type="file" accept="application/json,.json" hidden></label>
+        </div>
+        <p class="muted" id="savedLibraryMeta">Library empty</p>
+        <div id="savedLibraryList"></div>
+      </section>
+
+      <section class="tab-panel" id="tab-news" data-tab="news">
+        <div class="page-head">
+          <div>
+            <div class="kicker">LIVE DIGEST</div>
+            <h2>News</h2>
+          </div>
+          <button type="button" class="ghost-btn small" id="btnNewsRefresh">Refresh</button>
+        </div>
+        <div class="deal-cats" id="newsTopicChips"></div>
+        <p class="muted" id="newsDigestMeta">Fetching live news…</p>
+        <div id="newsDigestList"></div>
+      </section>
+
+      <section class="tab-panel" id="tab-calendar" data-tab="calendar">
+        <div class="page-head">
+          <div>
+            <div class="kicker">PHONE CALENDAR</div>
+            <h2>Calendar</h2>
+          </div>
+          <button type="button" class="ghost-btn small" id="btnCalendarRefresh">Refresh</button>
+        </div>
+        <p class="muted" id="calendarMeta">Calendar stays on this phone.</p>
+        <div id="calendarList"></div>
+      </section>
+
+      <section class="tab-panel" id="tab-chat" data-tab="chat">
         <aside class="sidebar" id="threadsSidebar" aria-label="Conversation threads">
           <div class="sidebar-head">
             <div class="row" style="justify-content:space-between;margin-bottom:10px">
@@ -652,16 +718,25 @@
       </section>
     </div>
 
+    
     <nav class="bottom-nav" aria-label="Primary">
-      <button class="nav-btn tab-btn active" data-tab="chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/></svg>Chat</button>
+      <button class="nav-btn tab-btn active" data-tab="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z"/></svg>Today</button>
+      <button class="nav-btn tab-btn" data-tab="chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/></svg>Chat</button>
+      <button class="nav-btn tab-btn" data-tab="saved"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4h10v16l-5-3-5 3z"/></svg>Saved</button>
       <button class="nav-btn tab-btn" data-tab="trade"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5M4 19h16"/><path d="M7 14l4-4 3 3 5-7"/></svg>Trade<span class="nav-badge" id="badgeTrade">0</span></button>
-      <button class="nav-btn tab-btn" data-tab="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z"/></svg>AI</button>
-      <button class="nav-btn tab-btn" data-tab="deals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12V7a2 2 0 0 0-2-2h-5"/><path d="M4 12v5a2 2 0 0 0 2 2h5"/><path d="M15 4l5 5-9.5 9.5a2.1 2.1 0 0 1-3 0L4 15"/></svg>Deals</button>
-      <button class="nav-btn tab-btn" data-tab="freeze"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M5 8l14 8M19 8L5 16"/></svg>Freeze<span class="nav-badge" id="badgeFreeze">0</span></button>
-      <button class="nav-btn tab-btn" data-tab="money"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M9 10h4a2 2 0 1 1 0 4H9"/></svg>Pulse</button>
-      <button class="nav-btn tab-btn" data-tab="me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Me</button>
-      <button class="nav-btn tab-btn" data-tab="profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3"/><path d="M5 19a7 7 0 0 1 14 0"/></svg>Profile</button>
+      <button class="nav-btn tab-btn" id="btnMoreNav" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg>More<span class="nav-badge" id="badgeFreeze">0</span></button>
     </nav>
+    <div class="more-sheet" id="moreSheet" hidden>
+      <button type="button" data-more-tab="ai">AI Feed</button>
+      <button type="button" data-more-tab="news">News</button>
+      <button type="button" data-more-tab="calendar">Calendar</button>
+      <button type="button" data-more-tab="deals">Deals & travel search</button>
+      <button type="button" data-more-tab="freeze">Freeze</button>
+      <button type="button" data-more-tab="money">Pulse</button>
+      <button type="button" data-more-tab="me">Me</button>
+      <button type="button" data-more-tab="profile">Profile</button>
+    </div>
+
 
     <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
     <aside class="memory-drawer" id="memoryDrawer" aria-hidden="true">

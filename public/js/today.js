@@ -1,0 +1,236 @@
+import { $, escapeHtml, loadJson, saveJson, toast } from "./core.js";
+import { liveUpdatedLabel } from "./freshness.js";
+import { featuredSaved } from "./saved-library.js";
+
+function switchTab(tab) {
+  document.querySelector(`.nav-btn[data-tab="${tab}"]`)?.click();
+  if (!document.querySelector(`.nav-btn[data-tab="${tab}"]`)) {
+    document.querySelectorAll(".tab-panel").forEach((panel) => panel.classList.toggle("active", panel.dataset.tab === tab));
+    document.querySelectorAll(".nav-btn").forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === tab));
+    document.querySelector("#btnMoreNav")?.classList.add("active");
+    window.dispatchEvent(new CustomEvent("shadow:tab", { detail: tab }));
+  }
+}
+
+const TOPIC_KEY = "shadow_news_topics_v77";
+const API_ORIGIN = location.hostname.endsWith("github.io") ? "https://shadow-v2-kohl.vercel.app" : "";
+const TOPICS = ["india", "tech", "business", "sports", "cricket", "science", "health", "entertainment"];
+
+let newsPayload = null;
+let calendarPayload = null;
+
+function topics() {
+  const saved = loadJson(TOPIC_KEY, ["india", "tech"]);
+  return Array.isArray(saved) && saved.length ? saved : ["india"];
+}
+
+function calendarSnapshot() {
+  try {
+    const raw = window.AndroidBridge?.getCalendarEvents?.();
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function moneyToday() {
+  const cash = $("#pulseCash")?.textContent || "₹0";
+  const pnl = $("#pulsePnl")?.textContent || "—";
+  return { cash, pnl };
+}
+
+function billsDue() {
+  const rows = loadJson("shadow_smart_bills_v75", []).filter((bill) => !bill.handled);
+  return rows.slice(0, 3);
+}
+
+export function renderToday() {
+  const grid = $("#todayBento");
+  if (!grid) return;
+  const { cash, pnl } = moneyToday();
+  const bills = billsDue();
+  const events = (calendarPayload?.events || []).filter((event) => {
+    const begin = Number(event.begin);
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    return begin >= start.getTime() && begin < start.getTime() + 86400000;
+  });
+  const saved = featuredSaved();
+  const headline = newsPayload?.items?.[0];
+  grid.innerHTML = `
+    <button type="button" class="bento-card wide" data-jump-tab="money">
+      <small>AAJ KA PAISA</small>
+      <strong>${escapeHtml(cash)}</strong>
+      <span>Trade P&L ${escapeHtml(pnl)}</span>
+    </button>
+    <button type="button" class="bento-card" data-jump-tab="alerts">
+      <small>BILLS</small>
+      <strong>${bills.length ? escapeHtml(bills[0].service) : "None due"}</strong>
+      <span>${bills.length ? `${bills.length} on watchlist` : "Watchlist empty"}</span>
+    </button>
+    <button type="button" class="bento-card" data-jump-tab="calendar">
+      <small>CALENDAR</small>
+      <strong>${!window.AndroidBridge ? "Needs Android" : events.length ? escapeHtml(events[0].title) : "No events today"}</strong>
+      <span>${!window.AndroidBridge ? "Calendar stays on the phone" : calendarPayload?.hasPermission ? `${events.length} today` : "Phone calendar permission"}</span>
+    </button>
+    <button type="button" class="bento-card wide" data-jump-tab="news">
+      <small>TOP NEWS</small>
+      <strong>${headline ? escapeHtml(headline.title) : "Live digest loading"}</strong>
+      <span>${newsPayload?.fetchedAt ? liveUpdatedLabel(newsPayload.fetchedAt) : "Fetching live RSS…"}</span>
+    </button>
+    <button type="button" class="bento-card" data-jump-tab="saved">
+      <small>SAVED REEL</small>
+      <strong>${saved ? escapeHtml(saved.author || saved.kind) : "Library empty"}</strong>
+      <span>${saved ? "Open library" : "Share from Instagram"}</span>
+    </button>
+  `;
+}
+
+function renderNews() {
+  const box = $("#newsDigestList");
+  const meta = $("#newsDigestMeta");
+  if (!box || !meta) return;
+  if (!newsPayload) {
+    meta.textContent = "Fetching live news…";
+    return;
+  }
+  meta.textContent = newsPayload.ok
+    ? `${liveUpdatedLabel(newsPayload.fetchedAt)} · ${newsPayload.items.length} headlines`
+    : (newsPayload.note || "Live news unavailable");
+  box.innerHTML = (newsPayload.items || []).map((item) => `
+    <a class="news-card" href="${escapeHtml(item.url)}" target="_blank" rel="noopener">
+      <small>${escapeHtml(item.source)} · ${escapeHtml(item.topic)}</small>
+      <strong>${escapeHtml(item.title)}</strong>
+    </a>
+  `).join("") || `<div class="empty-state"><strong>Live news abhi nahi mili.</strong><p>SHADOW placeholder headlines nahi dikhata. Refresh try karo.</p></div>`;
+}
+
+function renderCalendar() {
+  const box = $("#calendarList");
+  const meta = $("#calendarMeta");
+  if (!box || !meta) return;
+  calendarPayload = calendarSnapshot();
+  if (!window.AndroidBridge) {
+    meta.textContent = "Calendar phone ke Android APK se aata hai.";
+    box.innerHTML = `<div class="empty-state"><strong>Browser calendar nahi padh sakta.</strong><p>SHADOW Android app mein Calendar permission do, phir aaj aur agle 7 din ke real events yahan dikhenge.</p></div>`;
+    return;
+  }
+  if (!calendarPayload?.hasPermission) {
+    meta.textContent = "Calendar permission off";
+    box.innerHTML = `<div class="empty-state"><strong>Calendar permission chahiye.</strong><p>Events phone par rehte hain. SHADOW unhe server par nahi bhejta.</p><button type="button" class="primary-btn" id="btnGrantCalendar">Allow calendar</button></div>`;
+    $("#btnGrantCalendar")?.addEventListener("click", () => {
+      window.AndroidBridge?.requestCalendarPermission?.();
+      toast("Calendar permission allow karo.");
+    });
+    return;
+  }
+  const events = calendarPayload.events || [];
+  meta.textContent = `${liveUpdatedLabel(new Date(calendarPayload.fetchedAt || Date.now()).toISOString())} · ${events.length} events`;
+  box.innerHTML = events.map((event) => `
+    <article class="news-card">
+      <small>${event.allDay ? "All day" : new Date(event.begin).toLocaleString()}</small>
+      <strong>${escapeHtml(event.title)}</strong>
+      <span class="muted">${escapeHtml(event.location || "")}</span>
+    </article>
+  `).join("") || `<div class="empty-state"><strong>Agle 7 din mein koi event nahi.</strong><p>Phone calendar se live padha gaya. Sample meetings nahi dikhayi gayi.</p></div>`;
+}
+
+async function loadNews({ refresh = false } = {}) {
+  const params = new URLSearchParams({ topics: topics().join(","), limit: "24" });
+  if (refresh) params.set("refresh", "1");
+  const meta = $("#newsDigestMeta");
+  if (meta) meta.textContent = refresh ? "Refreshing live news…" : "Fetching live news…";
+  try {
+    const res = await fetch(`${API_ORIGIN}/api/news/digest?${params}`, { headers: { Accept: "application/json" } });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    newsPayload = data;
+  } catch (err) {
+    newsPayload = { ok: false, items: [], note: err.message || "Live news unavailable", fetchedAt: new Date().toISOString() };
+  }
+  renderNews();
+  renderToday();
+}
+
+function renderTopicChips() {
+  const box = $("#newsTopicChips");
+  if (!box) return;
+  const selected = new Set(topics());
+  box.innerHTML = TOPICS.map((topic) => `<button type="button" class="chip ${selected.has(topic) ? "active" : ""}" data-news-topic="${topic}">${topic}</button>`).join("");
+}
+
+function runCommand(raw) {
+  const q = String(raw || "").trim();
+  if (!q) return;
+  const lower = q.toLowerCase();
+  if (/saved|reel|instagram/.test(lower)) return switchTab("saved");
+  if (/news|khabar|headline/.test(lower)) return switchTab("news");
+  if (/calendar|meeting|event/.test(lower)) return switchTab("calendar");
+  if (/trade|crypto|btc|pnl/.test(lower)) return switchTab("trade");
+  if (/bill|alert|recharge/.test(lower)) {
+    $("#btnSmartAlerts")?.click();
+    return;
+  }
+  if (/deal|price|iphone|buy|flight|travel|train|hotel/.test(lower)) {
+    switchTab("deals");
+    const input = $("#dealQuery");
+    if (input) input.value = q;
+    return;
+  }
+  switchTab("chat");
+  const chat = $("#chatInput");
+  if (chat) {
+    chat.value = q;
+    chat.dispatchEvent(new Event("input"));
+  }
+}
+
+export function initToday() {
+  renderTopicChips();
+  renderCalendar();
+  renderToday();
+  loadNews();
+  $("#btnNewsRefresh")?.addEventListener("click", () => loadNews({ refresh: true }));
+  $("#btnCalendarRefresh")?.addEventListener("click", () => {
+    renderCalendar();
+    renderToday();
+  });
+  $("#newsTopicChips")?.addEventListener("click", (event) => {
+    const chip = event.target.closest("[data-news-topic]");
+    if (!chip) return;
+    const next = new Set(topics());
+    if (next.has(chip.dataset.newsTopic)) next.delete(chip.dataset.newsTopic);
+    else next.add(chip.dataset.newsTopic);
+    saveJson(TOPIC_KEY, [...next]);
+    renderTopicChips();
+    loadNews({ refresh: true });
+  });
+  $("#todayBento")?.addEventListener("click", (event) => {
+    const card = event.target.closest("[data-jump-tab]");
+    if (!card) return;
+    if (card.dataset.jumpTab === "alerts") $("#btnSmartAlerts")?.click();
+    else switchTab(card.dataset.jumpTab);
+  });
+  $("#commandForm")?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    runCommand($("#commandInput")?.value);
+  });
+  $("#btnMoreNav")?.addEventListener("click", () => {
+    $("#moreSheet")?.toggleAttribute("hidden");
+  });
+  $("#moreSheet")?.addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-more-tab]");
+    if (!btn) return;
+    $("#moreSheet")?.setAttribute("hidden", "");
+    switchTab(btn.dataset.moreTab);
+  });
+  window.addEventListener("shadow:tab", (event) => {
+    if (event.detail === "today") {
+      renderCalendar();
+      renderToday();
+      if (!newsPayload) loadNews();
+    }
+    if (event.detail === "news") loadNews();
+    if (event.detail === "calendar") renderCalendar();
+  });
+}

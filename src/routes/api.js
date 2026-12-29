@@ -18,6 +18,7 @@ import { reverseGeocode } from "../services/geo.js";
 import { extractProductQuery } from "../services/intent.js";
 import { getAiFeed } from "../services/aiFeed.js";
 import { getRechargePlans } from "../services/rechargePlans.js";
+import { getNewsDigest } from "../services/newsDigest.js";
 
 export const apiRouter = Router();
 const chatRateLimiter = createRateLimiter();
@@ -29,6 +30,7 @@ const spotBalanceRateLimiter = createRateLimiter({ windowMs: 60_000, maxRequests
 const dealsRateLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 30 });
 const aiFeedRateLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 40 });
 const rechargeRateLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 20 });
+const newsRateLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 30 });
 
 apiRouter.get("/health", (_req, res) => {
   res.json({
@@ -44,11 +46,24 @@ apiRouter.get("/app/version", (_req, res) => {
   res.json({
     ok: true,
     version: config.version,
-    versionCode: 76,
-    notes: "SHADOW v7.6.0 live recharge, data usage, Smart Alerts, and AI Feed.",
+    versionCode: 77,
+    notes: "SHADOW v7.7.0 Today home, saved library, live news, calendar, recharge, and Smart Alerts.",
     apkUrl: "https://github.com/ymparmar/SHADOW/releases/latest/download/SHADOW-app-debug.apk",
     releaseApi: "https://api.github.com/repos/ymparmar/SHADOW/releases/latest"
   });
+});
+
+apiRouter.get("/news/digest", newsRateLimiter, async (req, res, next) => {
+  try {
+    const payload = await getNewsDigest({
+      topics: String(req.query.topics || "india"),
+      limit: Number(req.query.limit || 24),
+      refresh: String(req.query.refresh || "") === "1"
+    });
+    res.json(payload);
+  } catch (err) {
+    next(Object.assign(new Error("Live news digest is temporarily unavailable."), { status: 502, cause: err }));
+  }
 });
 
 apiRouter.get("/recharge/plans", rechargeRateLimiter, async (req, res, next) => {

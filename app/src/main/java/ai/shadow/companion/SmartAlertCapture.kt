@@ -66,6 +66,8 @@ object SmartAlertCapture {
         "subscription_renewal" -> "Subscription renewal"
         "bill_due" -> "Bill due"
         "telecom_usage" -> "Telecom usage"
+        "email_alert" -> "Email"
+        "social_alert" -> "X"
         else -> "Important alert"
     }
 }

@@ -16,6 +16,7 @@ import android.os.VibratorManager
 import android.provider.Settings
 import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
+import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -26,6 +27,7 @@ import androidx.core.content.ContextCompat
 
 class MainActivity : Activity() {
     private lateinit var web: WebView
+    private var fileCallback: ValueCallback<Array<Uri>>? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -50,6 +52,26 @@ class MainActivity : Activity() {
         web.webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(request: PermissionRequest) {
                 runOnUiThread { request.grant(request.resources) }
+            }
+
+            override fun onShowFileChooser(
+                webView: WebView?,
+                filePathCallback: ValueCallback<Array<Uri>>?,
+                fileChooserParams: FileChooserParams?
+            ): Boolean {
+                fileCallback?.onReceiveValue(null)
+                fileCallback = filePathCallback
+                return try {
+                    val intent = fileChooserParams?.createIntent() ?: Intent(Intent.ACTION_GET_CONTENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                        type = "*/*"
+                    }
+                    startActivityForResult(intent, REQ_FILE)
+                    true
+                } catch (_: Exception) {
+                    fileCallback = null
+                    false
+                }
             }
         }
         web.webViewClient = object : WebViewClient() {
@@ -152,6 +174,12 @@ class MainActivity : Activity() {
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQ_FILE) {
+            val uris = WebChromeClient.FileChooserParams.parseResult(resultCode, data)
+            fileCallback?.onReceiveValue(uris)
+            fileCallback = null
+            return
+        }
         if (requestCode != REQ_SPEECH || resultCode != RESULT_OK) return
         val spoken = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
         if (spoken.isBlank() || !::web.isInitialized) return
@@ -388,6 +416,24 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun getDataUsageStats(): String {
             return UsageStatsHelper.snapshot(this@MainActivity).toString()
+        }
+
+        @JavascriptInterface
+        fun getCalendarEvents(): String {
+            return CalendarHelper.snapshot(this@MainActivity).toString()
+        }
+
+        @JavascriptInterface
+        fun requestCalendarPermission(): String {
+            if (CalendarHelper.hasPermission(this@MainActivity)) return "granted"
+            runOnUiThread {
+                ActivityCompat.requestPermissions(
+                    this@MainActivity,
+                    arrayOf(Manifest.permission.READ_CALENDAR),
+                    REQ_CALENDAR
+                )
+            }
+            return "requested"
         }
 
         @JavascriptInterface
@@ -752,6 +798,8 @@ class MainActivity : Activity() {
         private const val REQ_POST_NOTIF = 43
         private const val REQ_LOCATION = 44
         private const val REQ_SPEECH = 45
+        private const val REQ_FILE = 46
+        private const val REQ_CALENDAR = 47
         private const val PREFS = "shadow_device_v7"
         private const val KEY_ASKED_NOTIF = "asked_post_notifications"
         private const val KEY_ASKED_BATTERY = "asked_ignore_battery_optimizations"

@@ -128,6 +128,8 @@ function categoryLabel(value) {
     subscription_renewal: "Renewal",
     bill_due: "Bill due",
     telecom_usage: "Telecom usage",
+    email_alert: "Email",
+    social_alert: "X",
     bill: "Bill",
     subscription: "Subscription",
     emi: "EMI",

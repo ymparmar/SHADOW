@@ -1,8 +1,15 @@
-# SHADOW v7.6.0
+# SHADOW v7.7.0
 
-SHADOW v7.6.0 adds **Live Recharge & Mobile Data Usage** on top of Smart Alerts, the AI Feed, and v7.3.0 Auto-Trade. Plan prices come only from live official pages. If an operator blocks the fetch, SHADOW shows the official recharge link and does not invent a price.
+SHADOW v7.7.0 adds a Today home, an Instagram saved library, a live news digest, and phone calendar on top of recharge, Smart Alerts, the AI Feed, and Auto-Trade. Empty states stay empty. Live views show a freshness stamp.
 
 The Android wrapper in `app/` loads `https://ymparmar.github.io/SHADOW/`. After this release lands on `main`, reinstall the new APK so background Auto-Trade uses the new live-order, risk, and alert rules.
+
+## What's real in v7.7.0
+
+1. **Today home** — bento cards for today's money, trade P&L, bills, calendar, live news, and the latest saved reel. Empty cards stay empty.
+2. **Instagram saved library** — Instagram has no public saved-posts API. Share a reel to SHADOW, or import the official `saved_posts.json` export. The library stays on the phone.
+3. **Live news digest** — `GET /api/news/digest` reads public RSS feeds for the topics you pick.
+4. **Phone calendar** — Android reads today and the next 7 days from CalendarContract after you grant Calendar permission.
 
 ## What's real in v7.6.0
 
