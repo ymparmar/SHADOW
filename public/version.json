@@ -1,0 +1,8 @@
+{
+  "version": "8.0.0",
+  "versionCode": 80,
+  "notes": "SHADOW v8.0.0: light, dark, and AMOLED themes, Lucide icons, and richer images.",
+  "apkUrl": "https://github.com/ymparmar/SHADOW/releases/latest/download/SHADOW-app-debug.apk",
+  "releaseApi": "https://api.github.com/repos/ymparmar/SHADOW/releases/latest",
+  "pages": "https://ymparmar.github.io/SHADOW/version.json"
+}

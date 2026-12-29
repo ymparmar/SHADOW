@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="midnight">
+<html lang="en" data-theme="midnight" data-appearance="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
@@ -9,17 +9,17 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="public/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="public/apple-touch-icon.png">
-  <title>SHADOW v7.2.0</title>
+  <title>SHADOW v8.0.0</title>
   <link rel="stylesheet" href="public/css/styles.css">
 </head>
 <body>
   <div class="app-shell">
     <header class="topbar">
       <div class="brand-wrap">
-        <button class="icon-btn" id="btnToggleThreads" title="Conversations" aria-label="Toggle conversations">☰</button>
+        <button class="icon-btn" id="btnToggleThreads" title="Conversations" aria-label="Toggle conversations" data-icon="menu"></button>
         <img class="brand-mark" src="public/icons/icon-192.png" alt="SHADOW">
         <div>
-          <div class="brand">SHADOW <span class="ver">v7.2.0</span></div>
+          <div class="brand">SHADOW <span class="ver">v8.0.0</span></div>
           <div class="brand-sub" id="brandSub">COMMAND SUPER-APP</div>
         </div>
       </div>
@@ -28,8 +28,10 @@
           <span class="status-dot" id="statusDot"></span>
           <span id="statusLabel">Connecting…</span>
         </button>
-        <button class="icon-btn" id="btnMemoryDrawer" title="Memory" aria-label="Open Memory">✦</button>
-        <button class="icon-btn settings-btn" id="btnSettings" title="Settings" aria-label="Settings">⚙</button>
+        <button class="icon-btn" id="btnMemoryDrawer" title="Memory" aria-label="Open Memory" data-icon="sparkles"></button>
+        <button class="icon-btn smart-bell" id="btnSmartAlerts" title="Alerts & Bills" aria-label="Open Alerts and Bills" data-icon="bell"><span class="nav-badge" id="smartAlertBadge">0</span></button>
+        <button class="icon-btn" id="btnThemeToggle" title="Appearance" aria-label="Toggle appearance" data-icon="contrast"></button>
+        <button class="icon-btn settings-btn" id="btnSettings" title="Settings" aria-label="Settings" data-icon="settings"></button>
         <button class="pill-btn pro-btn" id="btnPro" hidden>Pro</button>
         <button class="pill-btn focus-btn" id="btnFocusDrawer" hidden>
           <span id="focusBtnLabel">Focus</span>
@@ -72,14 +74,205 @@
     </section>
 
     <div class="freeze-banner" id="freezeBanner" aria-live="polite"></div>
+    <div class="update-banner" id="updateBanner" hidden></div>
+    <div class="smart-alert-banner" id="smartAlertBanner" hidden></div>
+
 
     <div class="stage-wrap">
-      <section class="tab-panel active" id="tab-chat" data-tab="chat">
+      
+      <section class="tab-panel active" id="tab-today" data-tab="today">
+        <div class="page-head">
+          <div>
+            <div class="kicker">AAJ KA BOARD</div>
+            <h2>Today</h2>
+          </div>
+        </div>
+        <form class="command-bar" id="commandForm">
+          <input id="commandInput" maxlength="160" placeholder="Poocho: news, saved reel, BTC, flight, bill…" aria-label="SHADOW command bar">
+          <button class="primary-btn" type="submit">Go</button>
+        </form>
+        <div class="bento-grid" id="todayBento"></div>
+        <div class="card quiet-card">
+          <div class="kicker">TRAVEL SHORTCUTS</div>
+          <p class="muted">Real booking sites. SHADOW fare invent nahi karta.</p>
+          <div class="row travel-links">
+            <a class="ghost-btn small" href="https://www.google.com/travel/flights" target="_blank" rel="noopener">Flights</a>
+            <a class="ghost-btn small" href="https://www.irctc.co.in/" target="_blank" rel="noopener">IRCTC</a>
+            <a class="ghost-btn small" href="https://www.makemytrip.com/" target="_blank" rel="noopener">MakeMyTrip</a>
+            <a class="ghost-btn small" href="https://www.google.com/maps" target="_blank" rel="noopener">Maps</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="tab-panel" id="tab-saved" data-tab="saved">
+        <div class="page-head">
+          <div>
+            <div class="kicker">INSTAGRAM LIBRARY</div>
+            <h2>Saved</h2>
+          </div>
+        </div>
+        <p class="muted">Instagram saved posts ka public API nahi hai. Share → SHADOW, ya official export JSON import karo. Data phone par rehta hai.</p>
+        <div class="row">
+          <input id="savedLibrarySearch" type="search" placeholder="Search saved reels, notes, tags…" aria-label="Search saved library">
+          <label class="ghost-btn small">Import JSON<input id="savedImportFile" type="file" accept="application/json,.json" hidden></label>
+        </div>
+        <p class="muted" id="savedLibraryMeta">Library empty</p>
+        <div id="savedLibraryList"></div>
+      </section>
+
+      <section class="tab-panel" id="tab-news" data-tab="news">
+        <div class="page-head">
+          <div>
+            <div class="kicker">LIVE DIGEST</div>
+            <h2>News</h2>
+          </div>
+          <button type="button" class="ghost-btn small" id="btnNewsRefresh">Refresh</button>
+        </div>
+        <div class="deal-cats" id="newsTopicChips"></div>
+        <p class="muted" id="newsDigestMeta">Fetching live news…</p>
+        <div id="newsDigestList"></div>
+      </section>
+
+      <section class="tab-panel" id="tab-calendar" data-tab="calendar">
+        <div class="page-head">
+          <div>
+            <div class="kicker">PHONE CALENDAR</div>
+            <h2>Calendar</h2>
+          </div>
+          <button type="button" class="ghost-btn small" id="btnCalendarRefresh">Refresh</button>
+        </div>
+        <p class="muted" id="calendarMeta">Calendar stays on this phone.</p>
+        <div id="calendarList"></div>
+      </section>
+
+      
+      
+
+      <section class="tab-panel" id="tab-learn" data-tab="learn">
+        <div class="page-head">
+          <div>
+            <div class="kicker">READ · LISTEN · WATCH</div>
+            <h2>Learn</h2>
+          </div>
+        </div>
+        <form class="command-bar" id="learnSearchForm">
+          <input id="learnSearch" type="search" maxlength="80" placeholder="Search books, articles, videos, AI Feed…" aria-label="Search Learn">
+          <button class="primary-btn" type="submit">Search</button>
+        </form>
+        <div class="learn-grid" id="learnHubGrid">
+          <button type="button" class="learn-hub-card" data-learn-open="books"><small>SHELVES</small><strong>Books</strong><span>Must-read catalog and free reader</span></button>
+          <button type="button" class="learn-hub-card" data-learn-open="listen"><small>AUDIO</small><strong>Listen</strong><span>Read-aloud and LibriVox</span></button>
+          <button type="button" class="learn-hub-card" data-learn-open="articles"><small>ESSAYS</small><strong>Articles</strong><span>Curated classics and live feeds</span></button>
+          <button type="button" class="learn-hub-card" data-learn-open="videos"><small>WATCH</small><strong>Videos</strong><span>Verified talks and lectures</span></button>
+          <button type="button" class="learn-hub-card" data-learn-open="ai"><small>LIVE</small><strong>AI Feed</strong><span>Labs, papers, and tools</span></button>
+        </div>
+        <p class="muted" id="learnMeta">Fetching today's Learn snapshot…</p>
+        <div id="learnSearchResults"></div>
+      </section>
+
+      <section class="tab-panel" id="tab-listen" data-tab="listen">
+        <div class="page-head">
+          <div>
+            <div class="kicker">LISTEN MODE</div>
+            <h2>Listen</h2>
+          </div>
+          <button type="button" class="ghost-btn small" data-learn-back>Learn</button>
+        </div>
+        <p class="muted">Open a free book to hear the licensed text, or a copyrighted book to hear SHADOW's own key ideas. Public-domain LibriVox recordings appear when the live API matches the title.</p>
+        <button type="button" class="primary-btn" data-learn-open="books">Choose a book</button>
+      </section>
+
+      <section class="tab-panel" id="tab-articles" data-tab="articles">
+        <div class="games-toolbar">
+          <div>
+            <div class="kicker">MUST READ</div>
+            <h2>Articles</h2>
+          </div>
+          <div class="row">
+            <button type="button" class="ghost-btn small" data-learn-back>Learn</button>
+            <button type="button" class="ghost-btn small" id="btnArticlesRefresh">Refresh</button>
+          </div>
+        </div>
+        <div class="row">
+          <input id="articleSearch" type="search" placeholder="Search essays…" aria-label="Search articles">
+          <select id="articleFilter" aria-label="Filter articles"><option value="all">All categories</option></select>
+        </div>
+        <p class="muted" id="articlesMeta">Fetching live article feeds…</p>
+        <div id="articleList"></div>
+      </section>
+
+      <section class="tab-panel" id="tab-videos" data-tab="videos">
+        <div class="games-toolbar">
+          <div>
+            <div class="kicker">MUST WATCH</div>
+            <h2>Videos</h2>
+          </div>
+          <div class="row">
+            <button type="button" class="ghost-btn small" data-learn-back>Learn</button>
+            <button type="button" class="ghost-btn small" id="btnVideosRefresh">Refresh</button>
+          </div>
+        </div>
+        <div class="row">
+          <input id="videoSearch" type="search" placeholder="Search talks…" aria-label="Search videos">
+          <select id="videoFilter" aria-label="Filter videos"><option value="all">All categories</option></select>
+        </div>
+        <p class="muted" id="videosMeta">Checking YouTube oEmbed…</p>
+        <div class="video-stage" id="videoStage" hidden></div>
+        <div id="videoList"></div>
+      </section>
+
+      <section class="tab-panel" id="tab-books" data-tab="books">
+        <div class="games-toolbar">
+          <div>
+            <div class="kicker">MUST READ</div>
+            <h2>Books</h2>
+          </div>
+          <div class="row">
+            <button type="button" class="ghost-btn small" data-learn-back>Learn</button>
+            <button type="button" class="ghost-btn small" id="btnBooksRefresh">Refresh</button>
+          </div>
+        </div>
+        <div class="row">
+          <input id="bookSearch" type="search" placeholder="Search title or author…" aria-label="Search books">
+          <select id="bookFilter" aria-label="Filter books"><option value="all">All shelves</option></select>
+        </div>
+        <p class="muted" id="booksMeta">Fetching live book records…</p>
+        <div id="bookShelves"></div>
+        <div id="bookDetail" class="card quiet-card" hidden></div>
+      </section>
+      <div class="book-reader" id="bookReader" hidden>
+        <div class="book-reader-tools">
+          <button type="button" class="ghost-btn small" id="btnReaderClose">Close</button>
+          <button type="button" class="ghost-btn small" id="btnReaderBookmark">Bookmark</button>
+          <button type="button" class="ghost-btn small" id="btnReaderNote">Note</button>
+          <button type="button" class="ghost-btn small" id="btnReaderListen">Listen</button>
+          <label>Size <input id="readerSize" type="range" min="15" max="26" value="18"></label>
+          <label>Space <input id="readerSpacing" type="range" min="1.3" max="2" step="0.1" value="1.6"></label>
+          <select id="readerTheme"><option value="dark">Dark</option><option value="sepia">Sepia</option><option value="amoled">AMOLED</option></select>
+          <select id="readerFamily"><option>Literata</option><option>IBM Plex Sans</option><option>Noto Sans Devanagari</option></select>
+        </div>
+        <p class="muted" id="bookReaderMeta"></p>
+        <div class="book-reader-body" id="bookReaderBody"></div>
+      </div>
+
+      <section class="tab-panel" id="tab-games" data-tab="games">
+        <div class="games-toolbar">
+          <div>
+            <div class="kicker">PLAY FEED</div>
+            <h2>Games</h2>
+          </div>
+          <button type="button" class="ghost-btn small" id="btnGamesMute">Mute</button>
+        </div>
+        <p class="muted" id="gamesHud">XP 0 · Streak 0d · Sound on</p>
+        <div class="games-feed" id="gamesFeed"></div>
+      </section>
+
+      <section class="tab-panel" id="tab-chat" data-tab="chat">
         <aside class="sidebar" id="threadsSidebar" aria-label="Conversation threads">
           <div class="sidebar-head">
             <div class="row" style="justify-content:space-between;margin-bottom:10px">
               <strong>Conversations</strong>
-              <button type="button" class="icon-btn" id="btnCloseThreads" aria-label="Close conversations">✕</button>
+              <button type="button" class="icon-btn" id="btnCloseThreads" aria-label="Close conversations" data-icon="x"></button>
             </div>
             <button class="primary-btn full-width" id="btnNewThread">New Thread</button>
             <input type="search" id="threadSearch" class="search-input" placeholder="Search threads…" style="margin-top:8px">
@@ -151,7 +344,7 @@
             <div class="messages" id="messagesList" role="log"></div>
             <div class="starter-prompts" id="starterPrompts" hidden></div>
             <form class="composer" id="chatForm">
-              <button type="button" class="icon-btn mic-btn" id="btnMic" aria-label="Voice input">🎙</button>
+              <button type="button" class="icon-btn mic-btn" id="btnMic" aria-label="Voice input" data-icon="mic"></button>
               <textarea id="chatInput" rows="1" placeholder="Talk to SHADOW…"></textarea>
               <button type="button" class="stop-btn" id="btnStop" hidden>Stop</button>
               <button type="submit" class="send-btn" id="btnSend">Send</button>
@@ -172,7 +365,7 @@
             <button class="chip" id="btnInr">₹ INR</button>
           </div>
         </div>
-        <p class="muted page-meta" id="marketMeta">Fetching live prices…</p>
+        <div class="row" style="justify-content:space-between"><p class="muted page-meta" id="marketMeta">Fetching live prices…</p><button type="button" class="ghost-btn small" id="btnTradeRefresh">Refresh</button></div>
         <div class="coin-strip" id="coinList"></div>
         <div class="chart-card">
           <div class="row" style="justify-content:space-between">
@@ -185,7 +378,7 @@
         <div class="card quiet-card">
           <div class="row" style="justify-content:space-between">
             <div>
-              <div class="mode-pill" id="tradeModePill">LIVE PAPER MODE</div>
+              <div class="mode-pill" id="tradeModePill">[PAPER] SIMULATED FILLS</div>
               <div class="bg-trade-badge" id="bgTradeBadge" hidden>24×7 Background Active</div>
               <h2>Auto-Trade Bot</h2>
             </div>
@@ -196,7 +389,8 @@
             <button type="button" class="chip active" id="paperModeBtn">Paper Mode</button>
             <button type="button" class="chip" id="liveModeBtn">Real Live Exchange</button>
           </div>
-          <div class="row" style="justify-content:space-between;margin-top:12px">
+          <p class="spot-balance-warn" id="spotBalanceWarn" hidden></p>
+          <div class="row adaptive-head">
             <div>
               <div class="kicker">AUTO-ADAPTIVE MODE</div>
               <p class="muted" id="adaptiveMeta">Live Fear & Greed and headlines load with the scanner.</p>
@@ -207,6 +401,7 @@
           <div id="adaptiveHeadlines" class="muted"></div>
           <div class="bot-heartbeat" id="botHeartbeat"></div>
           <p class="muted" id="botScanNote">Auto-trade scanner starts with live prices.</p>
+          <button type="button" class="ghost-btn small" id="btnBatteryUnrestricted">Set battery to Unrestricted</button>
           <div class="stat-row" id="pnlStats"></div>
           <div class="action-row">
             <button class="buy" id="btnQuickBuy">Buy</button>
@@ -257,7 +452,7 @@
         <div class="card quiet-card">
           <div class="row" style="justify-content:space-between">
             <div class="kicker">QUICK CAPTURE</div>
-            <button class="ghost-btn small" id="btnCaptureMic">🎙</button>
+            <button class="ghost-btn small" id="btnCaptureMic" data-icon="mic" aria-label="Capture voice"></button>
           </div>
           <textarea id="quickCapture" placeholder="Fleeting idea or task…"></textarea>
           <button class="primary-btn full-width" id="btnSaveCapture" style="margin-top:10px">Save to Freeze</button>
@@ -268,6 +463,45 @@
         </div>
       </section>
 
+
+
+      <section class="tab-panel" id="tab-ai" data-tab="ai">
+        <div class="page-head">
+          <div>
+            <div class="kicker">LIVE INTELLIGENCE</div>
+            <h2>AI Feed</h2>
+          </div>
+          <span class="ai-live-pill" id="aiFeedStatus">Connecting…</span>
+          <button type="button" class="ghost-btn small" data-learn-back>Learn</button>
+        </div>
+        <p class="muted page-meta">Real updates from lab blogs, research papers, community tips, and open-source tools. SHADOW never invents feed items.</p>
+        <div class="card quiet-card">
+          <div class="row" style="justify-content:space-between">
+            <div>
+              <div class="kicker">BREAKING ALERTS</div>
+              <h3>Telegram must-reads</h3>
+            </div>
+            <button class="switch" id="aiTelegramToggle" aria-pressed="false" aria-label="Toggle breaking AI Telegram alerts"><i></i></button>
+          </div>
+          <p class="muted">When this is on, newly discovered hot breaking AI updates are sent to your SHADOW Telegram bot.</p>
+        </div>
+        <div class="kicker">MUST-READ NOW</div>
+        <div class="ai-highlights" id="aiHighlights"><p class="muted">Loading live highlights…</p></div>
+        <div class="ai-toolbar">
+          <input id="aiFeedSearch" type="search" maxlength="80" placeholder="Search models, tips, tools…" aria-label="Search AI Feed">
+          <button type="button" class="ghost-btn" id="btnAiRefresh">Refresh</button>
+        </div>
+        <div class="deal-cats" id="aiFeedCats">
+          <button type="button" class="chip active" data-ai-cat="all">All</button>
+          <button type="button" class="chip" data-ai-cat="breaking">Breaking</button>
+          <button type="button" class="chip" data-ai-cat="tips">Tips & Guides</button>
+          <button type="button" class="chip" data-ai-cat="models">Models</button>
+          <button type="button" class="chip" data-ai-cat="tools">Tools</button>
+          <button type="button" class="chip" data-ai-cat="saved">Saved</button>
+        </div>
+        <p class="muted" id="aiFeedMeta">Fetching live AI updates…</p>
+        <div class="ai-feed-list" id="aiFeedList"></div>
+      </section>
 
       <section class="tab-panel" id="tab-deals" data-tab="deals">
         <div class="page-head">
@@ -310,7 +544,7 @@
             <button type="button" class="chip" data-deal-cat="home">Home</button>
             <button type="button" class="chip" data-deal-cat="grocery">Grocery</button>
           </div>
-          <p class="muted" id="dealTrendMeta">Loading live deal feed…</p>
+          <div class="row" style="justify-content:space-between"><p class="muted" id="dealTrendMeta">Loading live deal feed…</p><button type="button" class="ghost-btn small" id="btnDealRefresh">Refresh</button></div>
           <div class="deal-grid" id="dealTrending"></div>
         </div>
         <div class="card quiet-card">
@@ -443,6 +677,13 @@
 
 
       <section class="tab-panel" id="tab-me" data-tab="me">
+        <div class="card quiet-card">
+          <div class="kicker">ALERTS & BILLS</div>
+          <h3>Payments, renewals, due dates</h3>
+          <p class="muted">Open Smart Alerts to review captured payment failures, subscription renewals, and bill reminders.</p>
+          <button type="button" class="primary-btn full-width" id="btnMeSmartAlerts">Open Alerts & Bills</button>
+        </div>
+
         <div class="page-head">
           <div>
             <div class="kicker">PERSONAL HUB</div>
@@ -554,14 +795,31 @@
 
         <div class="card quiet-card">
           <div class="kicker">LOOKS</div>
-          <label class="field" for="themePick">App Theme</label>
+          <label class="field" for="appearancePick">Appearance</label>
+          <select id="appearancePick">
+            <option value="system">Match system</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+            <option value="amoled">AMOLED black</option>
+          </select>
+          <label class="field" for="themePick">Accent</label>
           <select id="themePick">
-            <option value="midnight">Obsidian Neon</option>
-            <option value="violet">Violet Night</option>
-            <option value="gold">Gold Luxe</option>
+            <option value="midnight">Cyan accent</option>
+            <option value="violet">Violet accent</option>
+            <option value="gold">Gold accent</option>
           </select>
           <div class="action-row">
             <button class="ghost-btn" id="btnVoiceProfile">Toggle Spoken Replies</button>
+          </div>
+        </div>
+
+        <div class="card quiet-card">
+          <div class="kicker">APP UPDATE</div>
+          <h3>In-app updater</h3>
+          <p class="muted" id="updateStatus">SHADOW checks GitHub Releases and version.json for a newer build.</p>
+          <div class="action-row">
+            <button class="primary-btn" id="btnCheckUpdate">Check for updates</button>
+            <button class="ghost-btn" id="btnInstallUpdateProfile" hidden>Update now</button>
           </div>
         </div>
 
@@ -592,21 +850,33 @@
       </section>
     </div>
 
+    
     <nav class="bottom-nav" aria-label="Primary">
-      <button class="nav-btn tab-btn active" data-tab="chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/></svg>Chat</button>
+      <button class="nav-btn tab-btn active" data-tab="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z"/></svg>Today</button>
+      <button class="nav-btn tab-btn" data-tab="learn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h7v14H4zM13 5h7v14h-7z"/></svg>Learn</button>
+      <button class="nav-btn tab-btn" data-tab="chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/></svg>Chat</button>
       <button class="nav-btn tab-btn" data-tab="trade"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5M4 19h16"/><path d="M7 14l4-4 3 3 5-7"/></svg>Trade<span class="nav-badge" id="badgeTrade">0</span></button>
-      <button class="nav-btn tab-btn" data-tab="deals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12V7a2 2 0 0 0-2-2h-5"/><path d="M4 12v5a2 2 0 0 0 2 2h5"/><path d="M15 4l5 5-9.5 9.5a2.1 2.1 0 0 1-3 0L4 15"/></svg>Deals</button>
-      <button class="nav-btn tab-btn" data-tab="freeze"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M5 8l14 8M19 8L5 16"/></svg>Freeze<span class="nav-badge" id="badgeFreeze">0</span></button>
-      <button class="nav-btn tab-btn" data-tab="money"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M9 10h4a2 2 0 1 1 0 4H9"/></svg>Pulse</button>
-      <button class="nav-btn tab-btn" data-tab="me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Me</button>
-      <button class="nav-btn tab-btn" data-tab="profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3"/><path d="M5 19a7 7 0 0 1 14 0"/></svg>Profile</button>
+      <button class="nav-btn tab-btn" id="btnMoreNav" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg>More<span class="nav-badge" id="badgeFreeze">0</span></button>
     </nav>
+    <div class="more-sheet" id="moreSheet" hidden>
+      <button type="button" data-more-tab="saved">Saved</button>
+      <button type="button" data-more-tab="games">Games</button>
+      <button type="button" data-more-tab="learn">Learn</button>
+      <button type="button" data-more-tab="news">News</button>
+      <button type="button" data-more-tab="calendar">Calendar</button>
+      <button type="button" data-more-tab="deals">Deals & travel search</button>
+      <button type="button" data-more-tab="freeze">Freeze</button>
+      <button type="button" data-more-tab="money">Pulse</button>
+      <button type="button" data-more-tab="me">Me</button>
+      <button type="button" data-more-tab="profile">Profile</button>
+    </div>
+
 
     <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
     <aside class="memory-drawer" id="memoryDrawer" aria-hidden="true">
       <div class="row" style="justify-content:space-between">
         <h2>Owner Memory</h2>
-        <button class="icon-btn" id="btnCloseMemory">✕</button>
+        <button class="icon-btn" id="btnCloseMemory" data-icon="x"></button>
       </div>
       <p class="muted">Active items are shared with SHADOW as context.</p>
       <form id="memoryForm">
@@ -634,7 +904,7 @@
     </aside>
 
     <aside class="memory-drawer focus-drawer" id="focusDrawer" aria-hidden="true" hidden>
-      <button class="icon-btn" id="btnCloseFocus">✕</button>
+      <button class="icon-btn" id="btnCloseFocus" data-icon="x"></button>
     </aside>
 
     <div class="sheet-backdrop" id="sheetBackdrop" hidden></div>
@@ -643,7 +913,7 @@
       <div class="sheet-handle"></div>
       <div class="row" style="justify-content:space-between">
         <h2>Auto-Trade Strategy</h2>
-        <button class="icon-btn" data-close-sheet>✕</button>
+        <button class="icon-btn" data-close-sheet data-icon="x"></button>
       </div>
       <label class="field" for="tradePair">Pair</label>
       <select id="tradePair"></select>
@@ -656,19 +926,27 @@
       <div class="grid-2">
         <div>
           <label class="field" for="tradeSize">Order size (USDT)</label>
-          <input id="tradeSize" type="number" min="10" step="10" value="100">
+          <input id="tradeSize" type="number" min="5.5" step="0.5" value="100">
         </div>
         <div>
           <label class="field" for="tradeTrail">Trailing stop %</label>
-          <input id="tradeTrail" type="number" min="0.1" step="0.1" value="0.6">
+          <input id="tradeTrail" type="number" min="0.1" step="0.1" value="0.7">
         </div>
         <div>
           <label class="field" for="tradeTp">Take-profit %</label>
-          <input id="tradeTp" type="number" min="0.1" step="0.1" value="1.2">
+          <input id="tradeTp" type="number" min="0.1" step="0.1" value="2.4">
         </div>
         <div>
           <label class="field" for="tradeSl">Stop-loss %</label>
-          <input id="tradeSl" type="number" min="0.1" step="0.1" value="0.8">
+          <input id="tradeSl" type="number" min="0.1" step="0.1" value="1.6">
+        </div>
+        <div>
+          <label class="field" for="tradeBe">Break-even trigger %</label>
+          <input id="tradeBe" type="number" min="0.2" step="0.1" value="0.8">
+        </div>
+        <div>
+          <label class="field" for="tradeCooldown">Loss cooldown (hours)</label>
+          <input id="tradeCooldown" type="number" min="0" step="0.5" value="2">
         </div>
         <div>
           <label class="field" for="dailyMaxLoss">Daily max loss</label>
@@ -679,6 +957,18 @@
           <input id="dailyTarget" type="number" min="1" step="1" value="40">
         </div>
       </div>
+      <label class="check-row" for="tradeTrailEnabled">
+        <input id="tradeTrailEnabled" type="checkbox" checked>
+        Trailing stop after +1.2% profit
+      </label>
+      <label class="check-row" for="tradeTrendFilter">
+        <input id="tradeTrendFilter" type="checkbox" checked>
+        Trend filter · skip falling-knife buys
+      </label>
+      <label class="check-row" for="tradeAutoTune">
+        <input id="tradeAutoTune" type="checkbox" checked>
+        Self-tune SL / TP / trail / cooldown from live volatility
+      </label>
       <button class="primary-btn full-width" id="btnSaveStrategy" style="margin-top:14px">Save Strategy</button>
     </section>
 
@@ -686,7 +976,7 @@
       <div class="sheet-handle"></div>
       <div class="row" style="justify-content:space-between">
         <h2>Price Alert</h2>
-        <button class="icon-btn" data-close-sheet>✕</button>
+        <button class="icon-btn" data-close-sheet data-icon="x"></button>
       </div>
       <div class="grid-2">
         <select id="alertCoin"></select>
@@ -704,7 +994,7 @@
       <div class="sheet-handle"></div>
       <div class="row" style="justify-content:space-between">
         <h2>New Reminder</h2>
-        <button class="icon-btn" data-close-sheet>✕</button>
+        <button class="icon-btn" data-close-sheet data-icon="x"></button>
       </div>
       <label class="field" for="freezeTitle">Title</label>
       <input id="freezeTitle" maxlength="80" placeholder="Call the client">
@@ -725,7 +1015,7 @@
       <div class="sheet-handle"></div>
       <div class="row" style="justify-content:space-between">
         <h2 id="cashSheetTitle">Add cashflow</h2>
-        <button class="icon-btn" data-close-sheet>✕</button>
+        <button class="icon-btn" data-close-sheet data-icon="x"></button>
       </div>
       <input type="hidden" id="cashType" value="income">
       <label class="field" for="cashAmount">Amount ₹</label>
@@ -739,7 +1029,7 @@
       <div class="sheet-handle"></div>
       <div class="row" style="justify-content:space-between">
         <h2>UPI Request</h2>
-        <button class="icon-btn" data-close-sheet>✕</button>
+        <button class="icon-btn" data-close-sheet data-icon="x"></button>
       </div>
       <label class="field" for="upiId">Your UPI ID</label>
       <input id="upiId" placeholder="name@upi">
@@ -763,7 +1053,7 @@
       <div class="sheet-handle"></div>
       <div class="row" style="justify-content:space-between">
         <h2>Exchange API</h2>
-        <button class="icon-btn" data-close-sheet>✕</button>
+        <button class="icon-btn" data-close-sheet data-icon="x"></button>
       </div>
       <p class="muted">Trade-only keys stay in this browser. Paper Mode is default. Real Live Exchange Mode sends signed orders through SHADOW’s server and never fakes a fill.</p>
       <label class="field" for="exName">Exchange</label>
@@ -784,7 +1074,7 @@
     <section class="modal-card" id="settingsModal" hidden>
       <div class="row" style="justify-content:space-between">
         <h2 id="settingsModalTitle">AI Engine</h2>
-        <button class="icon-btn" id="btnCloseSettings">✕</button>
+        <button class="icon-btn" id="btnCloseSettings" aria-label="Close settings" data-icon="x"></button>
       </div>
       <p class="muted">Same keys as Profile → AI Engine. Stored only in this browser.</p>
       <div class="mobile-room-tools" id="mobileRoomTools"><div class="mobile-room-tools-row" id="mobileRoomToolsRow"></div></div>
@@ -811,7 +1101,7 @@
     <section class="modal-card" id="proModal" hidden>
       <div class="row" style="justify-content:space-between">
         <h2 id="proModalTitle">SHADOW</h2>
-        <button class="icon-btn" id="btnClosePro">✕</button>
+        <button class="icon-btn" id="btnClosePro" data-icon="x"></button>
       </div>
       <p class="muted">SHADOW is free with your own AI key.</p>
       <form id="waitlistForm" hidden>
@@ -821,6 +1111,162 @@
       </form>
     </section>
 
+    
+    <div class="smart-backdrop" id="smartAlertsBackdrop" hidden></div>
+    <section class="smart-panel" id="smartAlertsPanel" hidden aria-label="Smart Alerts and Bills">
+      <div class="row" style="justify-content:space-between">
+        <div>
+          <div class="kicker">SMART ALERTS</div>
+          <h2>Alerts & Bills</h2>
+        </div>
+        <button class="icon-btn" id="btnCloseSmartAlerts" aria-label="Close alerts" data-icon="x"></button>
+      </div>
+      
+      <div class="deal-cats" id="smartAlertTabs">
+        <button type="button" class="chip active" data-alert-tab="alerts">Alerts & Bills</button>
+        <button type="button" class="chip" data-alert-tab="recharge">Recharge & Usage</button>
+      </div>
+      <div id="smartAlertsMain">
+      <div class="card quiet-card">
+        <div class="kicker">AUTO-CAPTURE</div>
+        <h3>Phone notification detector</h3>
+        <p class="muted" id="smartCaptureStatus">Auto-capture needs the SHADOW Android APK. Manual bill reminders work everywhere.</p>
+        <button type="button" class="primary-btn full-width" id="btnEnableSmartCapture">Enable Notification Access</button>
+        <div class="row" style="justify-content:space-between;margin-top:12px">
+          <div>
+            <div class="kicker">TELEGRAM ALERTS</div>
+            <p class="muted">Forward critical payment, bill, and renewal alerts to Telegram.</p>
+          </div>
+          <button class="switch on" id="smartTelegramToggle" aria-pressed="true" aria-label="Toggle Telegram smart alerts"><i></i></button>
+        </div>
+      </div>
+      <div class="card quiet-card">
+        <div class="kicker">LIVE IMPORTANT ALERTS</div>
+        <h3>Captured from this phone</h3>
+        <div id="smartAlertFeed"></div>
+      </div>
+      <div class="card quiet-card">
+        <div class="row" style="justify-content:space-between">
+          <div>
+            <div class="kicker">WATCHLIST</div>
+            <h3>Bills & subscriptions</h3>
+          </div>
+        </div>
+        <form class="smart-form" id="smartBillForm">
+          <input id="billService" maxlength="80" placeholder="Vi Postpaid, Netflix, HDFC card…" required>
+          <input id="billAmount" maxlength="24" placeholder="Amount ₹ / $">
+          <input id="billDueDate" type="date" required>
+          <select id="billCategory">
+            <option value="bill">Bill</option>
+            <option value="subscription">Subscription</option>
+            <option value="emi">EMI</option>
+            <option value="card">Card</option>
+          </select>
+          <select id="billRecurrence">
+            <option value="one-time">One-time</option>
+            <option value="weekly">Weekly</option>
+            <option value="monthly" selected>Monthly</option>
+            <option value="yearly">Yearly</option>
+          </select>
+          <p class="muted">Reminders fire 3 days before, 1 day before, and on the due day.</p>
+          <button class="primary-btn" type="submit">+ Add Bill / Subscription</button>
+        </form>
+        <div id="smartBillList" style="margin-top:12px"></div>
+      </div>
+      </div>
+      <div id="smartRechargeMain" hidden>
+        <div class="card quiet-card">
+          <div class="row" style="justify-content:space-between">
+            <div>
+              <div class="kicker">LIVE USAGE</div>
+              <h3>Mobile data & Wi-Fi</h3>
+            </div>
+            <button type="button" class="ghost-btn small" id="btnRechargeRefresh">Refresh</button>
+          </div>
+          <div id="rechargeUsageMeter"><p class="muted">Live device usage needs the SHADOW Android APK.</p></div>
+        </div>
+        <div class="card quiet-card">
+          <div class="kicker">MY CURRENT PLAN</div>
+          <h3>Validity tracker</h3>
+          <div id="rechargeCurrentPlan"></div>
+          <form class="smart-form" id="rechargePlanForm">
+            <select id="planOperator">
+              <option value="Vi">Vi</option>
+              <option value="Jio">Jio</option>
+              <option value="Airtel">Airtel</option>
+              <option value="BSNL">BSNL</option>
+            </select>
+            <select id="planKind">
+              <option value="prepaid">Prepaid</option>
+              <option value="postpaid">Postpaid</option>
+            </select>
+            <input id="planPrice" maxlength="24" placeholder="Plan price ₹">
+            <input id="planDataCap" maxlength="12" placeholder="Data cap GB">
+            <input id="planDueDate" type="date" required>
+            <button class="primary-btn" type="submit">Save current plan</button>
+          </form>
+        </div>
+        <div class="card quiet-card">
+          <div class="kicker">BEST RECHARGE</div>
+          <h3>Live plan recommender</h3>
+          <div class="row">
+            <select id="rechargeOperator">
+              <option value="vi">Vi</option>
+              <option value="jio">Jio</option>
+              <option value="airtel">Airtel</option>
+              <option value="bsnl">BSNL</option>
+            </select>
+            <select id="rechargePlanType">
+              <option value="prepaid">Prepaid</option>
+              <option value="postpaid">Postpaid</option>
+            </select>
+            <input id="rechargeDailyGb" type="number" min="0.1" step="0.1" placeholder="Daily GB">
+          </div>
+          <p class="muted" id="rechargePlanMeta">Fetching live plans…</p>
+          <div id="rechargePlanList"></div>
+        </div>
+      </div>
+    </section>
+
+
+    <div class="listen-mini" id="listenMini" hidden>
+      <button type="button" class="ghost-btn small" id="btnListenMiniOpen"><strong id="listenMiniTitle">Listen</strong><small id="listenMiniMeta">Paused</small></button>
+      <button type="button" class="primary-btn small" id="btnListenMiniToggle">Play</button>
+    </div>
+    <div class="listen-full" id="listenFull" hidden>
+      <button type="button" class="ghost-btn small" id="btnListenClose">Close</button>
+      <div class="kicker">NOW LISTENING</div>
+      <h2 id="listenFullTitle">Listen</h2>
+      <p class="muted" id="listenFullMeta"></p>
+      <div class="listen-controls">
+        <button type="button" class="ghost-btn" id="btnListenPrevChapter">Prev chapter</button>
+        <button type="button" class="ghost-btn" id="btnListenPrev">Prev</button>
+        <button type="button" class="primary-btn" id="btnListenToggle">Play</button>
+        <button type="button" class="ghost-btn" id="btnListenNext">Next</button>
+        <button type="button" class="ghost-btn" id="btnListenNextChapter">Next chapter</button>
+      </div>
+      <label>Speed
+        <select id="listenRate">
+          <option value="0.75">0.75x</option>
+          <option value="1" selected>1x</option>
+          <option value="1.25">1.25x</option>
+          <option value="1.5">1.5x</option>
+          <option value="1.75">1.75x</option>
+          <option value="2">2x</option>
+        </select>
+      </label>
+      <label>Voice <select id="listenVoice"></select></label>
+      <label>Sleep timer
+        <select id="listenSleep">
+          <option value="0">Off</option>
+          <option value="5">5 min</option>
+          <option value="15">15 min</option>
+          <option value="30">30 min</option>
+          <option value="45">45 min</option>
+          <option value="60">60 min</option>
+        </select>
+      </label>
+    </div>
     <div class="toast" id="toast" hidden></div>
   </div>
 

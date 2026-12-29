@@ -12,8 +12,15 @@ export function renderPulse() {
   const trade = getTradePulse();
   const money = getMoneyPulse();
   const pnl = (trade.dayPnl || 0) + (trade.unrealized || 0);
-  $("#pulsePnl").textContent = `${pnl >= 0 ? "+" : ""}${pnl.toFixed(2)}`;
-  $("#pulsePnl").className = pnl >= 0 ? "up" : "down";
+  const next = `${pnl >= 0 ? "+" : ""}${pnl.toFixed(2)}`;
+  if ($("#pulsePnl").textContent !== next && $("#pulsePnl").textContent !== "—") {
+    $("#pulsePnl").classList.remove("pnl-flash");
+    void $("#pulsePnl").offsetWidth;
+    $("#pulsePnl").classList.add("pnl-flash");
+  }
+  $("#pulsePnl").textContent = next;
+  $("#pulsePnl").classList.toggle("up", pnl >= 0);
+  $("#pulsePnl").classList.toggle("down", pnl < 0);
   $("#pulseCash").textContent = `₹${Number(money.net || 0).toFixed(0)}`;
   $("#pulseFreeze").textContent = String(frozenCount());
   $("#pulseStreak").textContent = `${money.streak || 0}d`;

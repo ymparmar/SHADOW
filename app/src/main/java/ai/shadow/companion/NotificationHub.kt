@@ -14,6 +14,7 @@ import androidx.core.app.NotificationManagerCompat
 object NotificationHub {
     const val CHANNEL_FREEZE = "shadow_freeze_sticky_v7"
     const val CHANNEL_ALERTS = "shadow_alerts_high_v7"
+    const val CHANNEL_IMPORTANT = "shadow_important_alerts_v75"
     const val CHANNEL_AUTOTRADE = "shadow_autotrade_fg_v1"
     const val AUTOTRADE_FG_ID = 7100
 
@@ -54,6 +55,20 @@ object NotificationHub {
             lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
         }
 
+        val important = NotificationChannel(
+            CHANNEL_IMPORTANT,
+            "SHADOW Important Alerts",
+            NotificationManager.IMPORTANCE_HIGH
+        ).apply {
+            description = "Payment failures, bill due dates, and subscription renewals captured from this phone."
+            enableVibration(true)
+            vibrationPattern = longArrayOf(0, 240, 80, 240, 80, 320)
+            enableLights(true)
+            setSound(sound, audio)
+            setShowBadge(true)
+            lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+        }
+
         val autoTrade = NotificationChannel(
             CHANNEL_AUTOTRADE,
             "SHADOW Auto-Trade",
@@ -68,6 +83,7 @@ object NotificationHub {
 
         manager.createNotificationChannel(freeze)
         manager.createNotificationChannel(alerts)
+        manager.createNotificationChannel(important)
         manager.createNotificationChannel(autoTrade)
     }
 
@@ -127,6 +143,30 @@ object NotificationHub {
             .setContentIntent(launchIntent(context, notifyId))
             .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setVibrate(longArrayOf(0, 180, 80, 180, 80, 240))
+            .setTicker(title.take(80))
+            .setWhen(System.currentTimeMillis())
+            .setShowWhen(true)
+            .build()
+        notify(context, notifyId, notification)
+    }
+
+    fun showImportant(context: Context, id: String, title: String, body: String) {
+        ensureChannels(context)
+        val notifyId = notificationId("important-$id", sticky = false)
+        val notification = NotificationCompat.Builder(context, CHANNEL_IMPORTANT)
+            .setSmallIcon(R.drawable.ic_stat_shadow)
+            .setContentTitle(title.take(80).ifBlank { "SHADOW Important Alert" })
+            .setContentText(body.take(180).ifBlank { "SHADOW captured an important payment or bill alert." })
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body.take(500)))
+            .setOngoing(false)
+            .setAutoCancel(true)
+            .setOnlyAlertOnce(true)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setContentIntent(launchIntent(context, notifyId))
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
+            .setVibrate(longArrayOf(0, 240, 80, 240, 80, 320))
             .setTicker(title.take(80))
             .setWhen(System.currentTimeMillis())
             .setShowWhen(true)

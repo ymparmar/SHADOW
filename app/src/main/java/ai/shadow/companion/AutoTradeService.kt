@@ -132,9 +132,7 @@ class AutoTradeService : Service() {
         note: String
     ): Notification {
         val pair = snapshot.optString("pair", "BTCUSDT")
-        val live = snapshot.optBoolean("liveMode", false) &&
-            snapshot.optString("apiKey").isNotBlank() &&
-            snapshot.optString("apiSecret").isNotBlank()
+        val live = snapshot.optBoolean("liveMode", false)
         val mode = if (live) "LIVE" else "PAPER"
         val title = "SHADOW Auto-Trade · Watching $pair · $mode"
         val priceText = if (lastPrice > 0.0) "Px ${"%.2f".format(lastPrice)}" else "Px —"

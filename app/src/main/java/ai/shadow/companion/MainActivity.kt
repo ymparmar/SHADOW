@@ -16,6 +16,7 @@ import android.os.VibratorManager
 import android.provider.Settings
 import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
+import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -26,6 +27,7 @@ import androidx.core.content.ContextCompat
 
 class MainActivity : Activity() {
     private lateinit var web: WebView
+    private var fileCallback: ValueCallback<Array<Uri>>? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -34,11 +36,14 @@ class MainActivity : Activity() {
         if (UpiAlertStore.dailySummaryEnabled(this)) {
             UpiSummaryScheduler.schedule(this)
         }
+        BillReminderScheduler.schedule(this)
+        BillReminderScheduler.checkNow(this)
         requestRuntimePermissions()
         handleShareIntent(intent)
         if (LocationStore.isEnabled(this)) {
             LocationTimelineService.start(this)
         }
+        ShadowWorkScheduler.scheduleAll(this)
 
         web = WebView(this)
         web.settings.javaScriptEnabled = true
@@ -48,6 +53,26 @@ class MainActivity : Activity() {
         web.webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(request: PermissionRequest) {
                 runOnUiThread { request.grant(request.resources) }
+            }
+
+            override fun onShowFileChooser(
+                webView: WebView?,
+                filePathCallback: ValueCallback<Array<Uri>>?,
+                fileChooserParams: FileChooserParams?
+            ): Boolean {
+                fileCallback?.onReceiveValue(null)
+                fileCallback = filePathCallback
+                return try {
+                    val intent = fileChooserParams?.createIntent() ?: Intent(Intent.ACTION_GET_CONTENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                        type = "*/*"
+                    }
+                    startActivityForResult(intent, REQ_FILE)
+                    true
+                } catch (_: Exception) {
+                    fileCallback = null
+                    false
+                }
             }
         }
         web.webViewClient = object : WebViewClient() {
@@ -80,6 +105,8 @@ class MainActivity : Activity() {
         NotificationHub.ensureChannels(this)
         pushPermissionState()
         notifyAutoTransactions()
+        notifySmartAlerts()
+        BillReminderScheduler.checkNow(this)
         resumeAutoTradeIfNeeded()
         notifyAutoTradeState()
         notifyTimeline()
@@ -148,6 +175,12 @@ class MainActivity : Activity() {
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQ_FILE) {
+            val uris = WebChromeClient.FileChooserParams.parseResult(resultCode, data)
+            fileCallback?.onReceiveValue(uris)
+            fileCallback = null
+            return
+        }
         if (requestCode != REQ_SPEECH || resultCode != RESULT_OK) return
         val spoken = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
         if (spoken.isBlank() || !::web.isInitialized) return
@@ -266,6 +299,14 @@ class MainActivity : Activity() {
         )
     }
 
+    fun pushSmartAlerts() {
+        if (!::web.isInitialized) return
+        web.evaluateJavascript(
+            "window.ShadowOnSmartAlerts && window.ShadowOnSmartAlerts();",
+            null
+        )
+    }
+
     fun pushAutoTradeState() {
         if (!::web.isInitialized) return
         web.evaluateJavascript(
@@ -289,6 +330,10 @@ class MainActivity : Activity() {
                     data = Uri.parse("package:$packageName")
                 }
             )
+            try {
+                startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+            } catch (_: Exception) {
+            }
         } catch (_: Exception) {
         }
     }
@@ -344,6 +389,68 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun getAutoTransactions(): String {
             return UpiNotificationListener.dump(this@MainActivity)
+        }
+
+        @JavascriptInterface
+        fun getSmartAlerts(): String {
+            return SmartAlertStore.dumpAlerts(this@MainActivity)
+        }
+
+        @JavascriptInterface
+        fun markSmartAlertHandled(id: String): String {
+            return if (SmartAlertStore.markHandled(this@MainActivity, id)) "handled" else "missing"
+        }
+
+        @JavascriptInterface
+        fun dismissSmartAlert(id: String): String {
+            return if (SmartAlertStore.dismiss(this@MainActivity, id)) "dismissed" else "missing"
+        }
+
+        @JavascriptInterface
+        fun syncSmartAlertConfig(jsonConfig: String): String {
+            SmartAlertStore.applyConfig(this@MainActivity, jsonConfig)
+            BillReminderScheduler.checkNow(this@MainActivity)
+            return "synced"
+        }
+
+        @JavascriptInterface
+        fun checkBillReminders(): String {
+            return BillReminderScheduler.checkNow(this@MainActivity).toString()
+        }
+
+        @JavascriptInterface
+        fun getDataUsageStats(): String {
+            return UsageStatsHelper.snapshot(this@MainActivity).toString()
+        }
+
+        @JavascriptInterface
+        fun getCalendarEvents(): String {
+            return CalendarHelper.snapshot(this@MainActivity).toString()
+        }
+
+        @JavascriptInterface
+        fun requestCalendarPermission(): String {
+            if (CalendarHelper.hasPermission(this@MainActivity)) return "granted"
+            runOnUiThread {
+                ActivityCompat.requestPermissions(
+                    this@MainActivity,
+                    arrayOf(Manifest.permission.READ_CALENDAR),
+                    REQ_CALENDAR
+                )
+            }
+            return "requested"
+        }
+
+        @JavascriptInterface
+        fun openUsageAccessSettings(): String {
+            runOnUiThread {
+                try {
+                    startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+                } catch (_: Exception) {
+                    Toast.makeText(this@MainActivity, "Could not open usage access settings.", Toast.LENGTH_SHORT).show()
+                }
+            }
+            return "opened"
         }
 
         @JavascriptInterface
@@ -590,6 +697,33 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
+        fun getBatteryStatus(): String {
+            val pm = getSystemService(PowerManager::class.java)
+            val ignoring = pm.isIgnoringBatteryOptimizations(packageName)
+            return org.json.JSONObject()
+                .put("unrestricted", ignoring)
+                .put("label", if (ignoring) "Unrestricted" else "Optimized · background trading can be killed")
+                .toString()
+        }
+
+        @JavascriptInterface
+        fun requestUnrestrictedBattery(): String {
+            runOnUiThread { maybeRequestIgnoreBatteryOptimizations() }
+            return getBatteryStatus()
+        }
+
+        @JavascriptInterface
+        fun syncExpenseLedger(jsonConfig: String): String {
+            ExpenseStore.applyWebConfig(this@MainActivity, jsonConfig)
+            return "synced"
+        }
+
+        @JavascriptInterface
+        fun getLearnSnapshot(): String {
+            return LearnSnapshotStore.read(this@MainActivity)
+        }
+
+        @JavascriptInterface
         fun startLocationTimeline(): String {
             val fine = ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.ACCESS_FINE_LOCATION)
             val coarse = ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.ACCESS_COARSE_LOCATION)
@@ -626,6 +760,67 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun consumeSharedText(): String {
             return LocationStore.consumeShare(this@MainActivity)
+        }
+
+        @JavascriptInterface
+        fun checkForUpdate(): String {
+            return try {
+                UpdateChecker.toJson(UpdateChecker.check())
+            } catch (err: Exception) {
+                org.json.JSONObject()
+                    .put("ok", false)
+                    .put("updateAvailable", false)
+                    .put("error", err.message ?: "Update check failed")
+                    .toString()
+            }
+        }
+
+        @JavascriptInterface
+        fun downloadAndInstallUpdate(): String {
+            return try {
+                val info = UpdateChecker.check()
+                if (!info.updateAvailable) return "current"
+                AppUpdater.start(this@MainActivity, info.apkUrl)
+            } catch (err: Exception) {
+                err.message ?: "Update failed"
+            }
+        }
+
+        @JavascriptInterface
+        fun getUpdateState(): String = AppUpdater.stateJson()
+
+        @JavascriptInterface
+        fun listenSpeak(text: String, rate: String, voice: String): String {
+            val intent = Intent(this@MainActivity, ListenPlaybackService::class.java).apply {
+                action = ListenPlaybackService.ACTION_SPEAK
+                putExtra(ListenPlaybackService.EXTRA_TEXT, text.take(3500))
+                putExtra(ListenPlaybackService.EXTRA_RATE, rate)
+                putExtra(ListenPlaybackService.EXTRA_VOICE, voice)
+                putExtra(ListenPlaybackService.EXTRA_TITLE, "SHADOW Listen")
+            }
+            if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
+            return "speaking"
+        }
+
+        @JavascriptInterface
+        fun listenStop(): String {
+            startService(Intent(this@MainActivity, ListenPlaybackService::class.java).setAction(ListenPlaybackService.ACTION_STOP))
+            return "stopped"
+        }
+
+        @JavascriptInterface
+        fun listenSetRate(rate: String): String {
+            startService(
+                Intent(this@MainActivity, ListenPlaybackService::class.java)
+                    .setAction(ListenPlaybackService.ACTION_RATE)
+                    .putExtra(ListenPlaybackService.EXTRA_RATE, rate)
+            )
+            return "rate"
+        }
+
+        @JavascriptInterface
+        fun listenVoices(): String {
+            return ListenPlaybackService.instance?.voicesJson() ?: "[]"
         }
 
         @JavascriptInterface
@@ -669,6 +864,8 @@ class MainActivity : Activity() {
         private const val REQ_POST_NOTIF = 43
         private const val REQ_LOCATION = 44
         private const val REQ_SPEECH = 45
+        private const val REQ_FILE = 46
+        private const val REQ_CALENDAR = 47
         private const val PREFS = "shadow_device_v7"
         private const val KEY_ASKED_NOTIF = "asked_post_notifications"
         private const val KEY_ASKED_BATTERY = "asked_ignore_battery_optimizations"
@@ -681,6 +878,11 @@ class MainActivity : Activity() {
             activity.runOnUiThread { activity.pushAutoTransactions() }
         }
 
+        fun notifySmartAlerts() {
+            val activity = instance ?: return
+            activity.runOnUiThread { activity.pushSmartAlerts() }
+        }
+
         fun notifyAutoTradeState() {
             val activity = instance ?: return
             activity.runOnUiThread { activity.pushAutoTradeState() }
@@ -689,6 +891,18 @@ class MainActivity : Activity() {
         fun notifyTimeline() {
             val activity = instance ?: return
             activity.runOnUiThread { activity.pushTimeline() }
+        }
+
+        fun notifyListen(kind: String) {
+            val activity = instance ?: return
+            activity.runOnUiThread {
+                val js = if (kind == "end") {
+                    "window.ShadowListen && window.ShadowListen.onNativeEnd()"
+                } else {
+                    "window.ShadowListen && window.ShadowListen.onNativeRange()"
+                }
+                activity.web.evaluateJavascript(js, null)
+            }
         }
     }
 }

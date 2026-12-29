@@ -1,8 +1,11 @@
 import crypto from "node:crypto";
 import { SYMBOLS } from "./crypto.js";
+import { sizeLiveBuyQuote, TRADE_DEFAULTS } from "../../public/js/trade-risk.js";
+import { makeClientOrderId, placeIdempotentOrder } from "./orderRetry.js";
 
 const HARD_MAX_ORDER_USDT = 200;
 const DEFAULT_MAX_ORDER_USDT = 50;
+const SAFETY_MIN_NOTIONAL = TRADE_DEFAULTS.minNotional;
 
 function hmacSha256(secret, payload, encoding = "hex") {
   return crypto.createHmac("sha256", secret).update(payload).digest(encoding);
@@ -165,17 +168,25 @@ async function binanceLotSize(symbol) {
         ? marketLot.minQty
         : lot.minQty || fallbackLotSize(symbol).minQty
     );
+    const minNotionalFilter = filters.find((row) => row.filterType === "MIN_NOTIONAL") || {};
+    const notionalFilter = filters.find((row) => row.filterType === "NOTIONAL") || {};
+    const rawMinNotional = minNotionalFilter.minNotional || notionalFilter.minNotional || String(SAFETY_MIN_NOTIONAL);
     const parsed = {
       stepSize: compareDecimal(stepSize, "0") > 0 ? stepSize : fallbackLotSize(symbol).stepSize,
-      minQty: compareDecimal(minQty, "0") > 0 ? minQty : fallbackLotSize(symbol).minQty
+      minQty: compareDecimal(minQty, "0") > 0 ? minQty : fallbackLotSize(symbol).minQty,
+      minNotional: Math.max(SAFETY_MIN_NOTIONAL, asNumber(rawMinNotional, SAFETY_MIN_NOTIONAL))
     };
     lotSizeCache.set(symbol, { at: Date.now(), lot: parsed });
     return parsed;
   } catch {
-    const parsed = fallbackLotSize(symbol);
+    const parsed = { ...fallbackLotSize(symbol), minNotional: SAFETY_MIN_NOTIONAL };
     lotSizeCache.set(symbol, { at: Date.now(), lot: parsed });
     return parsed;
   }
+}
+
+export async function binancePairFilters(symbol) {
+  return binanceLotSize(symbol);
 }
 
 async function binanceFreeSpotBalance({ apiKey, apiSecret, asset }) {
@@ -201,7 +212,7 @@ async function binanceFreeSpotBalance({ apiKey, apiSecret, asset }) {
   return normalizeDecimalString(row?.free || "0");
 }
 
-async function binanceSellQuantity({ apiKey, apiSecret, symbol, quantity }) {
+async function binanceSellQuantity({ apiKey, apiSecret, symbol, quantity, price }) {
   const lot = await binanceLotSize(symbol);
   const free = await binanceFreeSpotBalance({ apiKey, apiSecret, asset: baseAssetOf(symbol) });
   const capped = minDecimal(quantity, free);
@@ -210,40 +221,75 @@ async function binanceSellQuantity({ apiKey, apiSecret, symbol, quantity }) {
     throw fail(
       `Live sell quantity ${floored} is below Binance LOT_SIZE for ${symbol}. Free Spot balance is ${free}.`,
       400,
-      { exchange: "binance" }
+      { exchange: "binance", code: "LOT_SIZE" }
+    );
+  }
+  const px = asNumber(price);
+  const notional = px > 0 ? asNumber(floored) * px : 0;
+  if (px > 0 && notional < lot.minNotional) {
+    throw fail(
+      `Live sell notional ${notional.toFixed(2)} USDT is below Binance minimum ${lot.minNotional.toFixed(2)} USDT for ${symbol}.`,
+      400,
+      { exchange: "binance", code: "MIN_NOTIONAL", minNotional: lot.minNotional, availableUsdt: notional }
     );
   }
   return floored;
 }
 
-async function binanceOrder({ apiKey, apiSecret, symbol, side, quoteOrderQty, quantity }) {
-  const timestamp = Date.now();
-  const params = new URLSearchParams({
-    symbol,
-    side,
-    type: "MARKET",
-    timestamp: String(timestamp),
-    recvWindow: "5000",
-    newOrderRespType: "FULL"
+async function binanceBuyQuote({ apiKey, apiSecret, symbol, requested, maxOrderUsdt }) {
+  const lot = await binanceLotSize(symbol);
+  const free = await binanceFreeSpotBalance({ apiKey, apiSecret, asset: "USDT" });
+  const sized = sizeLiveBuyQuote({
+    requested,
+    maxOrderUsdt,
+    freeUsdt: free,
+    minNotional: lot.minNotional
   });
-  if (side === "BUY") params.set("quoteOrderQty", quoteOrderQty.toFixed(2));
-  else params.set("quantity", quantity);
-  const signature = hmacSha256(apiSecret, params.toString());
-  const url = `https://api.binance.com/api/v3/order?${params.toString()}&signature=${signature}`;
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "X-MBX-APIKEY": apiKey }
-  });
-  const data = await readJson(res);
-  if (!res.ok) {
-    const msg = data.msg || data.message || `Binance HTTP ${res.status}`;
-    const hint = /permission|Invalid API-key|API-key format invalid|Signature/i.test(msg)
-      ? " Check that the key is trade-only, IP-unrestricted or this server IP is allowed, and Spot trading is enabled."
-      : /insufficient|balance/i.test(msg)
-        ? " Check Spot wallet balance for this pair."
-        : "";
-    throw fail(`${msg}${hint}`, res.status === 401 || res.status === 403 ? 403 : 400, { exchange: "binance", raw: data });
+  if (!sized.ok) {
+    throw fail(sized.reason, 400, {
+      exchange: "binance",
+      code: sized.code,
+      availableUsdt: sized.freeUsdt,
+      minNotional: sized.minNotional
+    });
   }
+  return sized.quoteOrderQty;
+}
+
+export async function getSpotBalances(input = {}) {
+  const apiKey = sanitizeKey(input.apiKey);
+  const apiSecret = sanitizeSecret(input.apiSecret);
+  if (!apiKey || !apiSecret) throw fail("Trade-only API key and secret are required.");
+  const exchange = String(input.exchange || "binance").toLowerCase();
+  const symbol = String(input.symbol || "BTCUSDT").toUpperCase();
+  if (!SYMBOLS.includes(symbol)) throw fail("Unsupported trading pair.");
+  if (exchange !== "binance") {
+    throw fail("Spot balance checks currently support Binance.");
+  }
+  const base = baseAssetOf(symbol);
+  const [usdtFree, baseFree, filters] = await Promise.all([
+    binanceFreeSpotBalance({ apiKey, apiSecret, asset: "USDT" }),
+    binanceFreeSpotBalance({ apiKey, apiSecret, asset: base }),
+    binanceLotSize(symbol)
+  ]);
+  const usdt = asNumber(usdtFree);
+  return {
+    ok: true,
+    live: true,
+    exchange: "binance",
+    symbol,
+    quoteAsset: "USDT",
+    baseAsset: base,
+    usdtFree: usdt,
+    baseFree: asNumber(baseFree),
+    minNotional: filters.minNotional,
+    belowMinimum: usdt < filters.minNotional,
+    stepSize: filters.stepSize,
+    minQty: filters.minQty
+  };
+}
+
+function normalizeBinanceFill(data, fallbackSymbol, fallbackSide) {
   const fills = Array.isArray(data.fills) ? data.fills : [];
   const executedQty = asNumber(data.executedQty);
   const quoteQty = asNumber(data.cummulativeQuoteQty);
@@ -254,12 +300,79 @@ async function binanceOrder({ apiKey, apiSecret, symbol, side, quoteOrderQty, qu
     exchange: "binance",
     orderId: data.orderId,
     status: data.status,
-    symbol: data.symbol,
-    side: data.side,
+    symbol: data.symbol || fallbackSymbol,
+    side: data.side || fallbackSide,
     executedQty,
     quoteQty,
-    fillPrice
+    fillPrice,
+    clientOrderId: data.clientOrderId || null
   };
+}
+
+async function binanceSigned(apiKey, apiSecret, method, pathName, extra = {}) {
+  const timestamp = Date.now();
+  const params = new URLSearchParams({
+    ...extra,
+    timestamp: String(timestamp),
+    recvWindow: "5000"
+  });
+  const signature = hmacSha256(apiSecret, params.toString());
+  const url = `https://api.binance.com${pathName}?${params.toString()}&signature=${signature}`;
+  const res = await fetch(url, {
+    method,
+    headers: { "X-MBX-APIKEY": apiKey }
+  });
+  const data = await readJson(res);
+  return { res, data };
+}
+
+async function lookupBinanceOrder({ apiKey, apiSecret, symbol, clientOrderId }) {
+  const { res, data } = await binanceSigned(apiKey, apiSecret, "GET", "/api/v3/order", {
+    symbol,
+    origClientOrderId: clientOrderId
+  });
+  if (!res.ok || !data?.orderId) return null;
+  return normalizeBinanceFill(data, symbol, data.side);
+}
+
+async function binanceOrder({ apiKey, apiSecret, symbol, side, quoteOrderQty, quantity, clientOrderId }) {
+  const id = String(clientOrderId || makeClientOrderId()).slice(0, 36);
+  return placeIdempotentOrder({
+    clientOrderId: id,
+    lookup: (orderId) => lookupBinanceOrder({ apiKey, apiSecret, symbol, clientOrderId: orderId }),
+    submit: async (orderId) => {
+      const extra = {
+        symbol,
+        side,
+        type: "MARKET",
+        newOrderRespType: "FULL",
+        newClientOrderId: orderId
+      };
+      if (side === "BUY") extra.quoteOrderQty = quoteOrderQty.toFixed(2);
+      else extra.quantity = quantity;
+      let res;
+      let data;
+      try {
+        ({ res, data } = await binanceSigned(apiKey, apiSecret, "POST", "/api/v3/order", extra));
+      } catch (err) {
+        throw fail(err.message || "Software caused connection abort", 502, { exchange: "binance", transient: true });
+      }
+      if (!res.ok) {
+        const msg = data.msg || data.message || `Binance HTTP ${res.status}`;
+        if (/duplicate/i.test(msg)) {
+          const existing = await lookupBinanceOrder({ apiKey, apiSecret, symbol, clientOrderId: orderId });
+          if (existing) return existing;
+        }
+        const hint = /permission|Invalid API-key|API-key format invalid|Signature/i.test(msg)
+          ? " Check that the key is trade-only, IP-unrestricted or this server IP is allowed, and Spot trading is enabled."
+          : /insufficient|balance/i.test(msg)
+            ? " Check Spot wallet balance for this pair."
+            : "";
+        throw fail(`${msg}${hint}`, res.status === 401 || res.status === 403 ? 403 : 400, { exchange: "binance", raw: data });
+      }
+      return normalizeBinanceFill(data, symbol, side);
+    }
+  });
 }
 
 async function bybitOrder({ apiKey, apiSecret, symbol, side, quoteOrderQty, quantity }) {
@@ -360,12 +473,11 @@ export async function placeLiveOrder(input = {}) {
 
   const maxOrderUsdt = Math.min(
     HARD_MAX_ORDER_USDT,
-    Math.max(10, asNumber(input.maxOrderUsdt, DEFAULT_MAX_ORDER_USDT))
+    Math.max(SAFETY_MIN_NOTIONAL, asNumber(input.maxOrderUsdt, DEFAULT_MAX_ORDER_USDT))
   );
-  const quoteOrderQty = asNumber(input.quoteOrderQty);
-  if (quoteOrderQty < 10) throw fail("Order size must be at least 10 USDT.");
+  let quoteOrderQty = asNumber(input.quoteOrderQty);
   if (quoteOrderQty > maxOrderUsdt) {
-    throw fail(`Order exceeds the max-order safety cap of ${maxOrderUsdt} USDT.`);
+    quoteOrderQty = maxOrderUsdt;
   }
 
   const dayPnl = asNumber(input.dayPnl);
@@ -380,9 +492,31 @@ export async function placeLiveOrder(input = {}) {
 
   if (exchange === "binance") {
     if (side === "SELL") {
-      quantity = await binanceSellQuantity({ apiKey, apiSecret, symbol, quantity });
+      quantity = await binanceSellQuantity({ apiKey, apiSecret, symbol, quantity, price });
+    } else {
+      quoteOrderQty = await binanceBuyQuote({
+        apiKey,
+        apiSecret,
+        symbol,
+        requested: quoteOrderQty,
+        maxOrderUsdt
+      });
     }
-    return binanceOrder({ apiKey, apiSecret, symbol, side, quoteOrderQty, quantity });
+    return binanceOrder({
+      apiKey,
+      apiSecret,
+      symbol,
+      side,
+      quoteOrderQty,
+      quantity,
+      clientOrderId: input.clientOrderId
+    });
+  }
+  if (quoteOrderQty < SAFETY_MIN_NOTIONAL) {
+    throw fail(`Order size must be at least ${SAFETY_MIN_NOTIONAL.toFixed(2)} USDT.`, 400, {
+      code: "INSUFFICIENT_MIN_NOTIONAL",
+      minNotional: SAFETY_MIN_NOTIONAL
+    });
   }
   if (exchange === "bybit") {
     return bybitOrder({ apiKey, apiSecret, symbol, side, quoteOrderQty, quantity });

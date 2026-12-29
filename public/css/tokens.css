@@ -1,0 +1,98 @@
+:root, html[data-appearance="dark"] {
+  --bg: #07090f;
+  --bg-2: #0d111a;
+  --surface: #121722;
+  --surface-2: #1a2130;
+  --glass: rgba(16, 20, 32, 0.82);
+  --glass-strong: rgba(10, 13, 22, 0.94);
+  --line: rgba(186, 204, 232, 0.16);
+  --line-strong: rgba(186, 204, 232, 0.32);
+  --text: #f4f7ff;
+  --dim: #c3cce0;
+  --muted: #93a0bb;
+  --accent: #5ee7f5;
+  --accent-soft: rgba(94, 231, 245, 0.16);
+  --cyan: #5ee7f5;
+  --violet: #b79cff;
+  --gold: #f0c36a;
+  --ok: #3ddc97;
+  --danger: #ff6b8a;
+  --warn: #ffc857;
+  --up: #3ddc97;
+  --down: #ff6b8a;
+  --on-accent: #061018;
+  --game-bg: #0b1220;
+  --game-cell: #162033;
+  --shadow: 0 18px 40px rgba(0, 0, 0, 0.38);
+  --radius: 18px;
+  --radius-sm: 12px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --tap: 44px;
+  --motion: 180ms cubic-bezier(0.2, 0.6, 0.25, 1);
+  --font-display: "Syne", "Outfit", sans-serif;
+  --font-body: "IBM Plex Sans", "Outfit", system-ui, sans-serif;
+  --text-xs: 11px;
+  --text-sm: 13px;
+  --text-md: 16px;
+  --text-lg: 22px;
+  --text-xl: 28px;
+}
+
+html[data-appearance="light"] {
+  --bg: #f4f6fb;
+  --bg-2: #e9eef7;
+  --surface: #ffffff;
+  --surface-2: #f7f9fd;
+  --glass: rgba(255, 255, 255, 0.86);
+  --glass-strong: rgba(255, 255, 255, 0.96);
+  --line: rgba(28, 39, 64, 0.12);
+  --line-strong: rgba(28, 39, 64, 0.22);
+  --text: #142033;
+  --dim: #3d4c66;
+  --muted: #5b6b86;
+  --accent: #0b6f86;
+  --accent-soft: rgba(11, 111, 134, 0.12);
+  --cyan: #0b6f86;
+  --violet: #5b4bb7;
+  --gold: #8a5a00;
+  --ok: #0f7a4a;
+  --danger: #b4233d;
+  --warn: #8a5a00;
+  --up: #0f7a4a;
+  --down: #b4233d;
+  --on-accent: #ffffff;
+  --game-bg: #eef3fb;
+  --game-cell: #d9e3f2;
+  --shadow: 0 14px 32px rgba(20, 32, 51, 0.1);
+}
+
+html[data-appearance="amoled"] {
+  --bg: #000000;
+  --bg-2: #050505;
+  --surface: #0a0a0a;
+  --surface-2: #121212;
+  --glass: rgba(8, 8, 8, 0.9);
+  --glass-strong: rgba(0, 0, 0, 0.96);
+  --line: rgba(255, 255, 255, 0.12);
+  --line-strong: rgba(255, 255, 255, 0.24);
+  --text: #f7f7f7;
+  --dim: #d0d0d0;
+  --muted: #a3a3a3;
+  --shadow: 0 18px 40px rgba(0, 0, 0, 0.7);
+  --game-bg: #000000;
+  --game-cell: #161616;
+}
+
+html.theme-animate,
+html.theme-animate body,
+html.theme-animate .app-shell,
+html.theme-animate .card,
+html.theme-animate .bento-card,
+html.theme-animate .topbar,
+html.theme-animate .bottom-nav {
+  transition: background-color var(--motion), color var(--motion), border-color var(--motion), box-shadow var(--motion);
+}

@@ -10,6 +10,7 @@ import kotlin.math.min
 
 object AutoTradeEngine {
     private const val LIVE_ERROR_COOLDOWN_MS = 10 * 60 * 1000L
+    private const val BALANCE_ERROR_COOLDOWN_MS = 30 * 60 * 1000L
     private val lock = Any()
 
     data class CycleResult(
@@ -28,13 +29,14 @@ object AutoTradeEngine {
         resetDayIfNeeded(state)
 
         val pair = state.optString("pair", "BTCUSDT").uppercase().ifBlank { "BTCUSDT" }
-        val liveMode = liveArmed(state)
+        val liveMode = liveModeOn(state)
         var price = 0.0
         var note = state.optString("botNote", "Watching $pair")
 
         try {
             val refreshed = refreshMarketPrices(state, pair)
             price = refreshed.selectedPrice
+            applyAutoTune(state, refreshed.selectedCloses)
             managePositions(app, state, refreshed.freshSymbols)
             if (price > 0.0) {
                 val rsi = rsiFromCloses(refreshed.selectedCloses.ifEmpty { ticksOf(state, pair) })
@@ -44,7 +46,7 @@ object AutoTradeEngine {
                     note = if (state.optBoolean("adaptiveMode", false) && state.optBoolean("pauseEntries", false)) {
                         "Safe Pause · managing open risk only · TP/SL still active"
                     } else {
-                        runStrategy(app, state, pair, price, rsi)
+                        runStrategy(app, state, pair, price, rsi, refreshed.selectedCloses)
                     }
                 } else if (state.optBoolean("halted", false)) {
                     note = "Daily guard halted the bot."
@@ -68,6 +70,7 @@ object AutoTradeEngine {
         val bumped = state.optBoolean("_bumped", false)
         state.remove("_bumped")
         AutoTradeStore.saveEngineState(app, state, price, note, bumpRevision = bumped)
+        maybeHoldHeartbeat(app, now)
 
         CycleResult(
             pair = pair,
@@ -78,6 +81,37 @@ object AutoTradeEngine {
             auto = state.optBoolean("auto", false),
             halted = state.optBoolean("halted", false)
         )
+    }
+
+    private fun applyAutoTune(state: JSONObject, closes: List<Double>) {
+        if (!state.optBoolean("autoTune", true)) {
+            state.put("activeSl", state.optDouble("sl", AutoTradeRisk.DEFAULT_SL))
+            state.put("activeTp", state.optDouble("tp", AutoTradeRisk.DEFAULT_TP))
+            state.put("activeTrail", state.optDouble("trail", AutoTradeRisk.DEFAULT_TRAIL))
+            state.put("activeCooldown", state.optDouble("cooldownHours", AutoTradeRisk.DEFAULT_COOLDOWN_HOURS))
+            return
+        }
+        var fear = if (state.has("fearGreed")) state.optInt("fearGreed") else null
+        var change = if (state.has("btcChangePct")) state.optDouble("btcChangePct") else null
+        val last = state.optLong("sentimentAt", 0L)
+        if (fear == null || System.currentTimeMillis() - last > 5 * 60_000L) {
+            try {
+                val hint = AutoTradeHttp.fetchSentimentHint()
+                fear = hint.fearGreed
+                change = hint.btcChangePct
+                state.put("fearGreed", hint.fearGreed)
+                state.put("btcChangePct", hint.btcChangePct)
+                state.put("sentimentAt", System.currentTimeMillis())
+            } catch (_: Exception) {
+            }
+        }
+        val tune = AutoTradeRisk.autoTuneRisk(closes, fear, change, true)
+        state.put("activeSl", tune.sl)
+        state.put("activeTp", tune.tp)
+        state.put("activeTrail", tune.trail)
+        state.put("activeCooldown", tune.cooldownHours)
+        state.put("tuneRegime", tune.regime)
+        if (tune.vol != null) state.put("tuneVol", tune.vol)
     }
 
     private fun applyAdaptiveRegime(state: JSONObject) {
@@ -101,10 +135,10 @@ object AutoTradeEngine {
         }
     }
 
-    private fun liveArmed(state: JSONObject): Boolean {
-        return state.optBoolean("liveMode", false) &&
-            state.optString("apiKey").isNotBlank() &&
-            state.optString("apiSecret").isNotBlank()
+    private fun liveModeOn(state: JSONObject): Boolean = state.optBoolean("liveMode", false)
+
+    private fun keysReady(state: JSONObject): Boolean {
+        return state.optString("apiKey").isNotBlank() && state.optString("apiSecret").isNotBlank()
     }
 
     data class RefreshResult(
@@ -227,28 +261,8 @@ object AutoTradeEngine {
             if (symbol.isBlank() || symbol !in freshSymbols) continue
             val px = state.optJSONObject("lastPrices")?.optDouble(symbol, 0.0) ?: 0.0
             if (px <= 0.0) continue
-            val side = pos.optString("side", "buy")
-            val entry = pos.optDouble("entry", px)
-            val peak = if (side == "buy") {
-                max(pos.optDouble("peak", entry), px)
-            } else {
-                min(pos.optDouble("peak", entry), px)
-            }
-            pos.put("peak", peak)
-            val move = ((px - entry) / entry) * 100.0 * if (side == "buy") 1.0 else -1.0
-            val trailMove = if (side == "buy") {
-                ((peak - px) / peak) * 100.0
-            } else {
-                ((px - peak) / peak) * 100.0
-            }
-            val tp = pos.optDouble("tp", state.optDouble("tp", 1.2))
-            val sl = pos.optDouble("sl", state.optDouble("sl", 0.8))
-            val trail = pos.optDouble("trail", state.optDouble("trail", 0.6))
-            when {
-                move >= tp -> closePosition(context, state, pos, px, "tp")
-                move <= -sl -> closePosition(context, state, pos, px, "sl")
-                move > 0.0 && trailMove >= trail -> closePosition(context, state, pos, px, "trail")
-            }
+            val decision = AutoTradeRisk.evaluateExit(pos, px, state)
+            if (decision.close) closePosition(context, state, decision.position, px, decision.reason ?: "sl")
         }
     }
 
@@ -257,13 +271,18 @@ object AutoTradeEngine {
         state: JSONObject,
         symbol: String,
         price: Double,
-        rsi: Double?
+        rsi: Double?,
+        closes: List<Double>
     ): String {
         val open = positions(state)
         for (i in 0 until open.length()) {
             if (open.optJSONObject(i)?.optString("symbol") == symbol) {
                 return "Managing open $symbol · RSI ${rsiText(rsi)}"
             }
+        }
+        if (AutoTradeRisk.isCoolingDown(state, symbol)) {
+            val mins = max(1L, AutoTradeRisk.remainingCooldownMs(state, symbol) / 60_000L)
+            return "Cooldown after stop-loss · $symbol · ${mins}m left"
         }
         val ticks = ticksOf(state, symbol)
         if (ticks.size < 4) {
@@ -272,16 +291,24 @@ object AutoTradeEngine {
         val first = ticks.first()
         val change = ((price - first) / first) * 100.0
         val strategy = state.optString("strategy", "momentum")
+        val trend = AutoTradeRisk.trendAllowsBuy(
+            closes.ifEmpty { ticks },
+            strategy,
+            state.optBoolean("trendFilter", true)
+        )
         if (strategy == "momentum" && (change >= 0.12 || (rsi != null && rsi >= 55.0 && change > 0.0))) {
+            if (!trend.ok) return trend.reason
             openPosition(context, state, "buy", "momentum", price)
             return "Momentum signal · RSI ${rsiText(rsi)} · Δ ${"%.2f".format(change)}%"
         }
         if (strategy == "dip" && (change <= -0.18 || (rsi != null && rsi <= 35.0))) {
+            if (!trend.ok) return trend.reason
             openPosition(context, state, "buy", "dip", price)
             return "Dip signal · RSI ${rsiText(rsi)} · Δ ${"%.2f".format(change)}%"
         }
         if (strategy == "grid") {
             if (change <= -0.1 || (rsi != null && rsi <= 40.0)) {
+                if (!trend.ok) return trend.reason
                 openPosition(context, state, "buy", "grid", price)
                 return "Grid buy · RSI ${rsiText(rsi)}"
             }
@@ -315,16 +342,23 @@ object AutoTradeEngine {
         var notional: Double
         var venue = "paper"
 
-        if (liveArmed(state)) {
+        if (liveModeOn(state)) {
+            if (!keysReady(state)) {
+                keepLiveAfterError(context, state, "Trade-only API key and secret are required. Live Mode stayed on.")
+                return
+            }
             try {
+                if (side != "sell") {
+                    val skip = skipLiveBuyIfBalanceLow(context, state, symbol)
+                    if (skip) return
+                }
                 val fill = placeLive(state, symbol, if (side == "sell") "SELL" else "BUY", price)
                 fillPx = fill.fillPrice
                 qty = if (fill.executedQty > 0.0) fill.executedQty else quoteSize(state) / fillPx
                 notional = if (fill.quoteQty > 0.0) fill.quoteQty else qty * fillPx
                 venue = "live"
-                notifyFill(context, state, if (side == "sell") "SELL" else "BUY", symbol, fillPx)
             } catch (err: Exception) {
-                pauseLiveAfterError(context, state, err.message ?: "Live order rejected.")
+                keepLiveAfterError(context, state, err)
                 return
             }
         } else {
@@ -345,17 +379,28 @@ object AutoTradeEngine {
             .put("entry", fillPx)
             .put("peak", fillPx)
             .put("notional", notional)
-            .put("tp", state.optDouble("tp", 1.2))
-            .put("sl", state.optDouble("sl", 0.8))
-            .put("trail", state.optDouble("trail", 0.6))
+            .put("tp", state.optDouble("activeTp", state.optDouble("tp", AutoTradeRisk.DEFAULT_TP)))
+            .put("sl", state.optDouble("activeSl", state.optDouble("sl", AutoTradeRisk.DEFAULT_SL)))
+            .put("trail", state.optDouble("activeTrail", state.optDouble("trail", AutoTradeRisk.DEFAULT_TRAIL)))
+            .put("trailEnabled", state.optBoolean("trailEnabled", true))
+            .put("trailActivate", state.optDouble("trailActivate", AutoTradeRisk.DEFAULT_TRAIL_ACTIVATE))
+            .put("beTrigger", state.optDouble("beTrigger", AutoTradeRisk.DEFAULT_BE_TRIGGER))
+            .put("beOffset", state.optDouble("beOffset", AutoTradeRisk.DEFAULT_BE_OFFSET))
             .put("reason", reason)
             .put("venue", venue)
+        AutoTradeRisk.updatePositionRisk(pos, fillPx, state)
         list.put(pos)
         state.put("positions", list)
         state.put("_bumped", true)
-        if (venue == "paper") {
-            notifyFill(context, state, side.uppercase(), symbol, fillPx, live = false)
-        }
+        notifyFill(
+            context,
+            state,
+            side.uppercase(),
+            symbol,
+            fillPx,
+            live = venue == "live",
+            reason = reason
+        )
     }
 
     private fun closePosition(
@@ -367,19 +412,25 @@ object AutoTradeEngine {
     ) {
         val venue = pos.optString("venue", "paper")
         var px = priceHint
-        if (venue == "live" && !liveArmed(state)) {
-            // Never silently drop a live exchange position when Live Mode is off.
+        if (venue == "live" && !liveModeOn(state)) {
             state.put("botNote", "Turn Live Mode ON to close a live exchange position.")
             return
         }
-        if (venue == "live" && liveArmed(state)) {
+        if (venue == "live" && liveModeOn(state)) {
+            if (!keysReady(state)) {
+                state.put("botNote", "Live Mode is on, but API keys are missing. Live position stays open.")
+                return
+            }
             try {
                 val closeSide = if (pos.optString("side") == "buy") "SELL" else "BUY"
                 val fill = placeLive(state, pos.optString("symbol"), closeSide, px, pos)
                 if (fill.fillPrice > 0.0) px = fill.fillPrice
-                notifyFill(context, state, closeSide, pos.optString("symbol"), px)
             } catch (err: Exception) {
-                pingLiveFailure(context, state, "SHADOW live close failed\n${err.message ?: "unknown error"}")
+                pingLiveFailure(
+                    context,
+                    state,
+                    AutoTradeRisk.formatLiveFailure(true, "close ${pos.optString("symbol")}", err.message ?: "unknown error")
+                )
                 NotificationHub.showAlert(
                     context,
                     "shadow-bg-close-fail",
@@ -390,8 +441,14 @@ object AutoTradeEngine {
             }
         }
 
-        val dir = if (pos.optString("side") == "buy") 1.0 else -1.0
-        val pnl = (px - pos.optDouble("entry")) * pos.optDouble("qty") * dir
+        val pnlInfo = AutoTradeRisk.realizedPnl(
+            pos.optString("side", "buy"),
+            pos.optDouble("entry"),
+            px,
+            pos.optDouble("qty"),
+            pos.optDouble("notional")
+        )
+        val pnl = pnlInfo.netUsd
         if (venue != "live") {
             state.put("cash", state.optDouble("cash", 0.0) + pos.optDouble("notional") + pnl)
         }
@@ -399,6 +456,13 @@ object AutoTradeEngine {
         state.put("dayPnl", state.optDouble("dayPnl", 0.0) + pnl)
         if (pnl >= 0.0) state.put("wins", state.optInt("wins", 0) + 1)
         else state.put("losses", state.optInt("losses", 0) + 1)
+        if (reason == "sl") {
+            AutoTradeRisk.markCooldown(
+                state,
+                pos.optString("symbol"),
+                state.optDouble("activeCooldown", state.optDouble("cooldownHours", AutoTradeRisk.DEFAULT_COOLDOWN_HOURS))
+            )
+        }
 
         val remaining = JSONArray()
         val list = positions(state)
@@ -416,6 +480,7 @@ object AutoTradeEngine {
             .put("entry", pos.optDouble("entry"))
             .put("exit", px)
             .put("pnl", pnl)
+            .put("pnlPct", pnlInfo.netPct)
             .put("reason", reason)
             .put("venue", venue)
             .put("at", Instant.now().toString())
@@ -432,7 +497,7 @@ object AutoTradeEngine {
             AutoTradeHttp.sendTelegram(
                 state.optString("telegramToken"),
                 state.optString("telegramChatId"),
-                "SHADOW daily guard hit. Day PnL ${"%.2f".format(dayPnl)} USDT."
+                "SHADOW [${if (venue == "live") "LIVE" else "PAPER"}] daily guard hit. Day PnL ${"%.2f".format(dayPnl)} USDT."
             )
             NotificationHub.showAlert(
                 context,
@@ -442,22 +507,25 @@ object AutoTradeEngine {
             )
         }
         state.put("_bumped", true)
-        if (venue == "paper") {
-            notifyFill(
-                context,
-                state,
-                if (pos.optString("side") == "buy") "SELL" else "BUY",
-                pos.optString("symbol"),
-                px,
-                live = false
-            )
-        }
+        notifyFill(
+            context,
+            state,
+            if (pos.optString("side") == "buy") "SELL" else "BUY",
+            pos.optString("symbol"),
+            px,
+            live = venue == "live",
+            reason = reason,
+            entry = pos.optDouble("entry"),
+            exit = px,
+            pnlPct = pnlInfo.netPct,
+            pnlUsd = pnlInfo.netUsd
+        )
     }
 
     private fun quoteSize(state: JSONObject): Double {
         val size = state.optDouble("size", 100.0)
         val cap = state.optDouble("maxOrderUsdt", 50.0)
-        return min(size, cap).coerceAtLeast(10.0)
+        return min(size, cap).coerceAtLeast(AutoTradeRisk.MIN_NOTIONAL)
     }
 
     private fun placeLive(
@@ -469,7 +537,7 @@ object AutoTradeEngine {
     ): AutoTradeHttp.LiveFill {
         val quote = if (pos != null) {
             val notional = pos.optDouble("notional", 0.0)
-            if (notional >= 10.0) notional else quoteSize(state)
+            if (notional >= AutoTradeRisk.MIN_NOTIONAL) notional else quoteSize(state)
         } else {
             quoteSize(state)
         }
@@ -483,19 +551,72 @@ object AutoTradeEngine {
             .put("maxOrderUsdt", state.optDouble("maxOrderUsdt", 50.0))
             .put("price", price)
             .put("dayPnl", state.optDouble("dayPnl", 0.0))
+            .put("clientOrderId", "shadow_${System.currentTimeMillis().toString(36)}_${symbol.lowercase()}")
             .put("dailyMaxLoss", state.optDouble("dailyMaxLoss", 50.0))
         return AutoTradeHttp.placeLiveOrder(payload)
     }
 
-    private fun pauseLiveAfterError(context: Context, state: JSONObject, reason: String) {
-        state.put("liveMode", false)
-        state.put("botNote", "Live Mode paused, switched back to Paper Mode.")
+    private fun skipLiveBuyIfBalanceLow(context: Context, state: JSONObject, symbol: String): Boolean {
+        return try {
+            val payload = JSONObject()
+                .put("exchange", state.optString("exchange", "binance"))
+                .put("apiKey", state.optString("apiKey"))
+                .put("apiSecret", state.optString("apiSecret"))
+                .put("symbol", symbol)
+            val bal = AutoTradeHttp.fetchSpotBalance(payload)
+            state.put("spotUsdt", bal.usdtFree)
+            state.put("spotMinNotional", bal.minNotional)
+            if (bal.belowMinimum || bal.usdtFree < bal.minNotional) {
+                state.put(
+                    "botNote",
+                    "Live BUY waiting · Spot USDT ${"%.3f".format(bal.usdtFree)} < ${"%.2f".format(bal.minNotional)} minimum."
+                )
+                pingBalanceFailure(context, state, AutoTradeRisk.formatMinBalance(bal.usdtFree, bal.minNotional))
+                true
+            } else {
+                false
+            }
+        } catch (_: Exception) {
+            // Backend live-order still sizes and rejects doomed orders.
+            false
+        }
+    }
+
+    private fun keepLiveAfterError(context: Context, state: JSONObject, err: Exception) {
+        keepLiveAfterError(context, state, err.message ?: "Live order rejected.", err as? AutoTradeHttp.LiveOrderException)
+    }
+
+    private fun keepLiveAfterError(
+        context: Context,
+        state: JSONObject,
+        reason: String,
+        liveErr: AutoTradeHttp.LiveOrderException? = null
+    ) {
+        val balanceSkip = liveErr?.code == "INSUFFICIENT_MIN_NOTIONAL" ||
+            reason.contains("5.50") ||
+            reason.contains("minimum", ignoreCase = true) ||
+            reason.contains("insufficient", ignoreCase = true)
+        state.put(
+            "botNote",
+            if (balanceSkip) "Live BUY waiting · $reason" else "Live order failed. Live Mode stayed on. $reason"
+        )
         state.put("_bumped", true)
-        pingLiveFailure(context, state, "SHADOW live order failed\n$reason")
+        if (balanceSkip) {
+            pingBalanceFailure(
+                context,
+                state,
+                AutoTradeRisk.formatMinBalance(
+                    liveErr?.availableUsdt ?: state.optDouble("spotUsdt", 0.0),
+                    liveErr?.minNotional ?: AutoTradeRisk.MIN_NOTIONAL
+                )
+            )
+        } else {
+            pingLiveFailure(context, state, AutoTradeRisk.formatLiveFailure(true, "order", reason))
+        }
         NotificationHub.showAlert(
             context,
             "shadow-bg-live-fail",
-            "SHADOW Live Mode paused",
+            "SHADOW [LIVE] order skipped",
             reason.take(180)
         )
     }
@@ -512,24 +633,49 @@ object AutoTradeEngine {
         )
     }
 
+    private fun pingBalanceFailure(context: Context, state: JSONObject, text: String) {
+        val now = System.currentTimeMillis()
+        val last = AutoTradeStore.balanceAlertAt(context)
+        if (now - last < BALANCE_ERROR_COOLDOWN_MS) return
+        AutoTradeStore.markBalanceAlert(context, now)
+        AutoTradeHttp.sendTelegram(
+            state.optString("telegramToken"),
+            state.optString("telegramChatId"),
+            text
+        )
+    }
+
     private fun notifyFill(
         context: Context,
         state: JSONObject,
         side: String,
         symbol: String,
         price: Double,
-        live: Boolean = true
+        live: Boolean = true,
+        reason: String? = null,
+        entry: Double? = null,
+        exit: Double? = null,
+        pnlPct: Double? = null,
+        pnlUsd: Double? = null
     ) {
-        val px = "%.2f".format(price)
-        val text = "SHADOW BG Trade: $side $symbol @ $px"
+        val text = AutoTradeRisk.formatTradeAlert(
+            live = live,
+            background = true,
+            side = side,
+            symbol = symbol,
+            price = price,
+            reason = reason,
+            entry = entry,
+            exit = exit,
+            pnlPct = pnlPct,
+            pnlUsd = pnlUsd
+        )
         NotificationHub.showAlert(context, "shadow-bg-trade-${System.currentTimeMillis()}", "SHADOW BG Trade", text)
-        if (live || state.optString("telegramToken").isNotBlank()) {
-            AutoTradeHttp.sendTelegram(
-                state.optString("telegramToken"),
-                state.optString("telegramChatId"),
-                text
-            )
-        }
+        AutoTradeHttp.sendTelegram(
+            state.optString("telegramToken"),
+            state.optString("telegramChatId"),
+            text
+        )
     }
 
     private fun unrealized(state: JSONObject): Double {

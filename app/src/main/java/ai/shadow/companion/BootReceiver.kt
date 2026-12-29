@@ -17,9 +17,12 @@ class BootReceiver : BroadcastReceiver() {
             if (UpiAlertStore.dailySummaryEnabled(app)) {
                 UpiSummaryScheduler.schedule(app)
             }
+            BillReminderScheduler.schedule(app)
+            BillReminderScheduler.checkNow(app)
             if (LocationStore.isEnabled(app)) {
                 LocationTimelineService.start(app)
             }
+            ShadowWorkScheduler.scheduleAll(app)
             val snapshot = AutoTradeStore.snapshot(app)
             val auto = snapshot.optBoolean("auto", false)
             val open = snapshot.optJSONArray("positions")?.length() ?: 0

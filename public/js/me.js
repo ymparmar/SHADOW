@@ -248,7 +248,10 @@ export function initMe() {
     searchDealsFromInterest(btn.dataset.interestSearch);
   });
 
-  window.ShadowOnSharedText = (text) => captureInterest(text, "share");
+  window.ShadowOnSharedText = (text) => {
+    if (window.ShadowCaptureSavedLink?.(text)) return;
+    captureInterest(text, "share");
+  };
   window.ShadowOnSpeechResult = (text) => {
     if ($("#meQuery")) $("#meQuery").value = text;
     captureInterest(text, "voice");

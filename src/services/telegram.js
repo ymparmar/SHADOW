@@ -15,7 +15,7 @@ export function sanitizeTelegramChatId(raw) {
 
 export function sanitizeAlertText(raw) {
   if (typeof raw !== "string") return "";
-  return raw.replace(/\s+/g, " ").trim().slice(0, 3500);
+  return raw.replace(/[^\S\n]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, 3500);
 }
 
 export async function sendTelegramMessage({ token, chatId, text }) {

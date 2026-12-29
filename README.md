@@ -1,22 +1,66 @@
-# SHADOW v7.2.0
+# SHADOW v8.0.0
 
-SHADOW v7.2.0 is the reliability and India-deals release: background Auto-Trade now refreshes every open position, Auto-UPI capture is stricter and wider, cashflow days follow IST, and a live Deal Finder compares real Indian store prices.
+SHADOW v8.0.0 adds a token-based light, dark, and AMOLED design system, Lucide icons, and richer images, on top of the v7.9 Learn hub, Auto-Trade watchdog, Games, Today, saved library, news, calendar, recharge, and Smart Alerts.
 
-The Android wrapper in `app/` loads `https://ymparmar.github.io/SHADOW/`. After this release lands on `main`, reinstall the new APK so notification channels, Auto-UPI access, background Auto-Trade, UPI summaries, and the home-screen icon update.
+The Android wrapper in `app/` loads `https://ymparmar.github.io/SHADOW/`. After this release lands on `main`, reinstall the new APK so background Auto-Trade uses the new live-order, risk, and alert rules.
 
-## What's real in v7.2.0
+## What's real in v8.0.0
 
-1. **Background Auto-Trade price refresh** — every scan fetches live prices for the selected pair **and** every open position, so TP/SL/trailing keeps working if you browse another coin. Coin List taps change the chart only while a position is open.
-2. **Auto-UPI capture** — failed, declined, pending, OTP, and collect/request alerts are ignored. Bank SMS without ₹ (`debited by 450.00`) is parsed. Google Messages, Samsung Messages, Truecaller, CRED, Jupiter, Fi, Slice, Amazon Pay, Navi, Super.money, FamPay, and WhatsApp Pay are included. Multi-line InboxStyle text is read.
-3. **IST day keys** — payments, habits, reports, and daily trade guards use `Asia/Kolkata`, so 00:00–05:30 IST stays on the Indian calendar day.
-4. **Android 13+ setup hint** — Pulse explains Allow restricted settings → Notification Access → Battery Optimization.
-5. **Instant UPI Telegram alerts** — optional toggle. When a real debit/credit is stored and Telegram is configured, SHADOW sends amount, merchant, type, and IST time.
-6. **Daily UPI summary** — on-demand plus 21:00 IST Android notification with today's spent, received, and count.
-7. **Live Deal Finder** — `/api/deals/search` and `/api/deals/trending` return real Flipkart search prices plus Dealsmagnet/GrabOn deal feeds. No fabricated prices.
-8. **Deal intelligence** — natural intent queries, live GrabOn coupons/bank offers, nearby Google Maps compare, and optional Telegram watchlist alerts.
-9. **Food & Grocery** — Swiggy, Zomato, Blinkit, Zepto, Instamart, BigBasket, EatSure, and Domino's live coupons plus 1-tap search links.
-10. **Me / Timeline** — opt-in GPS timeline, Share → SHADOW, voice/search interest feed, and Telegram summaries.
-11. **Auto-adaptive regime** — `/api/crypto/sentiment` uses live Fear & Greed, crypto RSS headlines, and BTC 24h change to recommend Dip Buyer, Momentum, or Safe Pause. TP/SL and size limits stay in force.
+1. **Appearance** — the app follows the system light/dark setting by default. Settings can lock Light, Dark, or AMOLED. The switch animates.
+2. **Icons** — Lucide icons replace emoji UI marks. The Android launcher has foreground, background, and monochrome layers, plus a splash screen.
+3. **Images** — book covers, video thumbnails, article feed images when the feed publishes one, and CoinGecko coin logos. Empty states use in-app SVG art.
+
+## What's real in v7.9.0
+
+1. **Learn hub** — bottom nav is Today, Learn, Chat, Trade, More. Learn groups Books, Listen, Articles, Videos, and AI Feed. Games and Saved stay under More.
+2. **Books** — Open Library titles, covers, and years. Full text only for public-domain or openly licensed books. Copyrighted books show original key ideas plus borrow, preview, and buy links.
+3. **Listen** — Web Speech on the web and Android TextToSpeech in the APK, with a mini player, full player, speed, voice, sleep timer, and sentence highlight. Copyrighted books read only SHADOW key ideas. Matching public-domain LibriVox recordings play when the live API returns tracks.
+4. **Articles** — curated original links such as Paul Graham essays, plus live RSS headlines. SHADOW does not paste copyrighted article text.
+5. **Videos** — official YouTube embeds. Every ID is checked with YouTube oEmbed; dead IDs are skipped.
+6. **Daily freshness** — Vercel cron `0 2 * * *` UTC hits `/api/cron/refresh-learn`. GitHub Actions `learn-refresh.yml` runs `15 2 * * *` UTC, writes `data/learn-snapshot.json`, and commits it. The app shows `Updated today HH:MM` and a stale warning after 36 hours.
+7. **Auto-Trade watchdog** — WorkManager checks every 15 minutes, restarts the foreground scanner, sends a 4-hour hold heartbeat, and alerts if no market check happened for 30 minutes. Daily and monthly reports are scheduled by WorkManager for 21:00 IST.
+
+## What's real in v7.8.0
+
+1. **Games feed** — More → Games opens a vertical play feed. Each card is an original canvas mini-game. Scores, streak, and XP stay on the phone. No ads.
+
+## What's real in v7.7.0
+
+1. **Today home** — bento cards for today's money, trade P&L, bills, calendar, live news, and the latest saved reel. Empty cards stay empty.
+2. **Instagram saved library** — Instagram has no public saved-posts API. Share a reel to SHADOW, or import the official `saved_posts.json` export. The library stays on the phone.
+3. **Live news digest** — `GET /api/news/digest` reads public RSS feeds for the topics you pick.
+4. **Phone calendar** — Android reads today and the next 7 days from CalendarContract after you grant Calendar permission.
+
+## What's real in v7.6.0
+
+1. **Live usage** — the Android APK reads today's and 30-day mobile/Wi-Fi totals from `NetworkStatsManager` after Usage Access is granted. The browser explains that device usage needs the APK.
+2. **Live recharge recommender** — `GET /api/recharge/plans` fetches official operator pages, ranks live plans by ₹/day and ₹/GB, and marks blocked operators as unavailable with a 1-tap official link.
+3. **Freshness** — live views show `Live · Updated …` and can be refreshed manually or when you switch back to the tab.
+
+## What's real in v7.5.0
+
+1. **Smart Alerts** — the existing Notification Access listener still parses UPI, and now also detects payment failures, subscription renewals, and bill/EMI/card due alerts from mail, SMS, Play, telecom, OTT, and bank apps. OTPs and promo spam are ignored.
+2. **Alerts & Bills center** — header bell, urgent banner, Mark Paid / Telegram / Dismiss, and a manual watchlist with 3-day, 1-day, and due-day reminders. Auto-capture needs the Android APK; manual reminders work in the browser too.
+
+## What's real in v7.4.0
+
+1. **Live AI Feed** — `GET /api/ai/feed` pulls real RSS/Atom/JSON from OpenAI, Google DeepMind, Google AI, Hugging Face, TechCrunch, The Verge, MIT Technology Review, Ars Technica, The Decoder, NVIDIA, Simon Willison, Dev.to prompt/LLM posts, Latent Space, Hacker News, Hugging Face Daily Papers, arXiv, and GitHub. Items are categorized as Breaking, Tips, Models, or Tools, cached for 8 minutes, and never fabricated.
+2. **AI Feed tab** — mobile highlights, filters, search, save/bookmark, Read, and 1-tap Telegram send. A Breaking AI Telegram toggle can push newly discovered must-read items.
+
+## What's real in v7.3.0
+
+1. **`[LIVE]` / `[PAPER]` alerts** — every BUY, SELL, and order-failure Telegram message starts with the true venue. Live Mode never silently falls back to paper after a Binance error.
+2. **Spot balance sizing** — live buys query free USDT, skip doomed orders below `$5.50`, and otherwise spend up to 98% of available balance rounded to Binance filters.
+3. **Break-even + trailing SL** — default hard SL is 1.6%. After +0.8% the stop moves to entry + 0.15%. After +1.2% a trailing stop follows the peak so winners are not cut at +0.3%.
+4. **Trend filter + cooldown** — 15m EMA/momentum blocks falling-knife buys. A stop-loss exit cools that pair down for 2 hours by default.
+5. **SELL P&L** — every SELL alert includes entry, exit, net `%` and `$` after ~0.2% fees, and the exit reason.
+6. **In-app updater** — Android checks GitHub Releases and `version.json`, downloads `SHADOW-app-debug.apk` from the latest GitHub Release, and opens the native installer through FileProvider. Debug APKs are signed with the committed `app/debug.keystore` so updates keep app data.
+7. **Self-tuning risk** — Auto-Trade adapts SL, TP, trailing stop, and cooldown from live 15m volatility plus Fear & Greed.
+8. **Background Auto-Trade price refresh** — every scan fetches live prices for the selected pair **and** every open position, so TP/SL/trailing keeps working if you browse another coin. Coin List taps change the chart only while a position is open.
+9. **Auto-UPI capture** — failed, declined, pending, OTP, and collect/request alerts are ignored. Bank SMS without ₹ (`debited by 450.00`) is parsed. Google Messages, Samsung Messages, Truecaller, CRED, Jupiter, Fi, Slice, Amazon Pay, Navi, Super.money, FamPay, and WhatsApp Pay are included. Multi-line InboxStyle text is read.
+10. **IST day keys** — payments, habits, reports, and daily trade guards use `Asia/Kolkata`, so 00:00–05:30 IST stays on the Indian calendar day.
+11. **Live Deal Finder** — `/api/deals/search` and `/api/deals/trending` return real Flipkart search prices plus Dealsmagnet/GrabOn deal feeds. No fabricated prices.
+12. **Auto-adaptive regime** — `/api/crypto/sentiment` uses live Fear & Greed, crypto RSS headlines, and BTC 24h change to recommend Dip Buyer, Momentum, or Safe Pause. Self-tune still adjusts SL/TP/trail/cooldown from live volatility.
 
 ## Free AI keys
 
@@ -58,9 +102,13 @@ Health checks:
 - `GET /api/deals/trending`
 - `POST /api/alerts/telegram`
 - `POST /api/trade/live-order`
+- `POST /api/trade/spot-balance`
+- `GET /api/app/version`
+- `GET /api/ai/feed`
+- `GET /api/recharge/plans?operator=vi&planType=prepaid`
 
 ## Deploy
 
 - **Node / any host**: `npm start`
 - **Vercel**: `api/index.js` + `vercel.json`
-- **GitHub Pages**: publishes `/` from `main`. Static hosting uses on-device storage and direct provider/price fetches. Live signed orders and deal search need the SHADOW backend.
+- **GitHub Pages**: publishes `/` from `main`. Static hosting uses on-device storage and direct provider/price fetches. Live signed orders, deal search, and the AI Feed need the SHADOW backend.

@@ -13,7 +13,13 @@
   ],
   "functions": {
     "api/index.js": {
-      "includeFiles": "public/**"
+      "includeFiles": "{public/**,data/**}"
     }
-  }
+  },
+  "crons": [
+    {
+      "path": "/api/cron/refresh-learn",
+      "schedule": "0 2 * * *"
+    }
+  ]
 }

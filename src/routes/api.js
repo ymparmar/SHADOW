@@ -5,7 +5,7 @@ import { generateReply, isAiConnected, sanitizeByokKey, sanitizeModelName, strea
 import { createRateLimiter, isValidId } from "../middleware/security.js";
 import { getCryptoKlines, getCryptoPrices } from "../services/crypto.js";
 import { getMarketSentiment } from "../services/sentiment.js";
-import { placeLiveOrder } from "../services/exchange.js";
+import { getSpotBalances, placeLiveOrder } from "../services/exchange.js";
 import {
   sanitizeTelegramChatId,
   sanitizeTelegramToken,
@@ -16,6 +16,14 @@ import { fetchCoupons } from "../services/coupons.js";
 import { searchFood } from "../services/food.js";
 import { reverseGeocode } from "../services/geo.js";
 import { extractProductQuery } from "../services/intent.js";
+import { getAiFeed } from "../services/aiFeed.js";
+import { getRechargePlans } from "../services/rechargePlans.js";
+import { getNewsDigest } from "../services/newsDigest.js";
+import { getBookCatalog, getBookText } from "../services/books.js";
+import { getLibriVoxAudio } from "../services/librivox.js";
+import { getArticles } from "../services/articles.js";
+import { getVideos } from "../services/videos.js";
+import { getLearnSnapshot, refreshLearnSnapshot } from "../services/learnRefresh.js";
 
 export const apiRouter = Router();
 const chatRateLimiter = createRateLimiter();
@@ -23,7 +31,13 @@ const waitlistRateLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 1
 const alertRateLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 20 });
 const priceRateLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 90 });
 const liveOrderRateLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 12 });
+const spotBalanceRateLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 20 });
 const dealsRateLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 30 });
+const aiFeedRateLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 40 });
+const rechargeRateLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 20 });
+const newsRateLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 30 });
+const booksRateLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 20 });
+const learnRateLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 30 });
 
 apiRouter.get("/health", (_req, res) => {
   res.json({
@@ -33,6 +47,163 @@ apiRouter.get("/health", (_req, res) => {
     service: "shadow-v7",
     time: new Date().toISOString()
   });
+});
+
+apiRouter.get("/app/version", (_req, res) => {
+  res.json({
+    ok: true,
+    version: config.version,
+    versionCode: 80,
+    notes: "SHADOW v8.0.0 light and dark design system with icons, images, and the v7.9 Learn and Auto-Trade features.",
+    apkUrl: "https://github.com/ymparmar/SHADOW/releases/latest/download/SHADOW-app-debug.apk",
+    releaseApi: "https://api.github.com/repos/ymparmar/SHADOW/releases/latest"
+  });
+});
+
+apiRouter.get("/news/digest", newsRateLimiter, async (req, res, next) => {
+  try {
+    const payload = await getNewsDigest({
+      topics: String(req.query.topics || "india"),
+      limit: Number(req.query.limit || 24),
+      refresh: String(req.query.refresh || "") === "1"
+    });
+    res.json(payload);
+  } catch (err) {
+    next(Object.assign(new Error("Live news digest is temporarily unavailable."), { status: 502, cause: err }));
+  }
+});
+
+apiRouter.get("/learn/snapshot", learnRateLimiter, async (req, res, next) => {
+  try {
+    const refresh = String(req.query.refresh || "") === "1";
+    let payload = refresh ? await refreshLearnSnapshot() : await getLearnSnapshot({ refresh: false });
+    if (!payload) payload = await refreshLearnSnapshot();
+    res.json(payload);
+  } catch (err) {
+    next(Object.assign(new Error("Learn snapshot is temporarily unavailable."), { status: 502, cause: err }));
+  }
+});
+
+apiRouter.get("/cron/refresh-learn", async (req, res, next) => {
+  try {
+    const cron = String(req.headers["x-vercel-cron"] || "") === "1" || String(req.query.cron || "") === "1";
+    if (!cron && process.env.NODE_ENV === "production") {
+      return res.status(401).json({ error: "Cron refresh requires the Vercel cron header." });
+    }
+    const payload = await refreshLearnSnapshot();
+    res.json({ ok: payload.ok, generatedAt: payload.generatedAt });
+  } catch (err) {
+    next(Object.assign(new Error("Daily learn refresh failed."), { status: 502, cause: err }));
+  }
+});
+
+apiRouter.get("/books/catalog", booksRateLimiter, async (req, res, next) => {
+  try {
+    const refresh = String(req.query.refresh || "") === "1";
+    const snapshot = refresh ? await refreshLearnSnapshot() : await getLearnSnapshot({ refresh: false });
+    if (snapshot?.books?.books?.length) {
+      return res.json({
+        ...snapshot.books,
+        generatedAt: snapshot.generatedAt,
+        fetchedAt: snapshot.generatedAt,
+        stale: Boolean(snapshot.stale),
+        cached: Boolean(snapshot.cached)
+      });
+    }
+    const payload = await getBookCatalog({ refresh: true });
+    res.json({ ...payload, generatedAt: payload.fetchedAt });
+  } catch (err) {
+    next(Object.assign(new Error("Live book catalog is temporarily unavailable."), { status: 502, cause: err }));
+  }
+});
+
+apiRouter.get("/books/text", booksRateLimiter, async (req, res, next) => {
+  try {
+    const payload = await getBookText(String(req.query.id || ""));
+    res.json(payload);
+  } catch (err) {
+    next(Object.assign(new Error(err.message || "Book text is unavailable."), { status: err.status || 502, cause: err }));
+  }
+});
+
+apiRouter.get("/books/audio", booksRateLimiter, async (req, res, next) => {
+  try {
+    const payload = await getLibriVoxAudio(String(req.query.id || ""));
+    res.json(payload);
+  } catch (err) {
+    next(Object.assign(new Error(err.message || "LibriVox audio is unavailable."), { status: err.status || 502, cause: err }));
+  }
+});
+
+apiRouter.get("/articles", learnRateLimiter, async (req, res, next) => {
+  try {
+    const refresh = String(req.query.refresh || "") === "1";
+    const snapshot = refresh ? await refreshLearnSnapshot() : await getLearnSnapshot({ refresh: false });
+    if (snapshot?.articles) {
+      return res.json({
+        ...snapshot.articles,
+        generatedAt: snapshot.generatedAt,
+        fetchedAt: snapshot.generatedAt,
+        stale: Boolean(snapshot.stale),
+        cached: Boolean(snapshot.cached)
+      });
+    }
+    const payload = await getArticles({ refresh: true });
+    res.json({ ...payload, generatedAt: payload.fetchedAt });
+  } catch (err) {
+    next(Object.assign(new Error("Live articles are temporarily unavailable."), { status: 502, cause: err }));
+  }
+});
+
+apiRouter.get("/videos", learnRateLimiter, async (req, res, next) => {
+  try {
+    const refresh = String(req.query.refresh || "") === "1";
+    const snapshot = refresh ? await refreshLearnSnapshot() : await getLearnSnapshot({ refresh: false });
+    if (snapshot?.videos?.videos?.length) {
+      return res.json({
+        ...snapshot.videos,
+        generatedAt: snapshot.generatedAt,
+        fetchedAt: snapshot.generatedAt,
+        stale: Boolean(snapshot.stale),
+        cached: Boolean(snapshot.cached)
+      });
+    }
+    const payload = await getVideos({
+      refresh: true,
+      verify: String(req.query.verify || "1") !== "0"
+    });
+    res.json({ ...payload, generatedAt: payload.fetchedAt });
+  } catch (err) {
+    next(Object.assign(new Error("Verified videos are temporarily unavailable."), { status: 502, cause: err }));
+  }
+});
+
+apiRouter.get("/recharge/plans", rechargeRateLimiter, async (req, res, next) => {
+  try {
+    const payload = await getRechargePlans({
+      operator: String(req.query.operator || "all"),
+      planType: String(req.query.planType || "prepaid"),
+      dailyGb: req.query.dailyGb == null || req.query.dailyGb === "" ? null : Number(req.query.dailyGb),
+      refresh: String(req.query.refresh || "") === "1"
+    });
+    res.json(payload);
+  } catch (err) {
+    next(Object.assign(new Error("Live recharge plans are temporarily unavailable."), { status: 502, cause: err }));
+  }
+});
+
+apiRouter.get("/ai/feed", aiFeedRateLimiter, async (req, res, next) => {
+  try {
+    const payload = await getAiFeed({
+      category: String(req.query.category || "all"),
+      q: String(req.query.q || ""),
+      limit: Number(req.query.limit || 40),
+      refresh: String(req.query.refresh || "") === "1"
+    });
+    res.json(payload);
+  } catch (err) {
+    next(Object.assign(new Error("Live AI feed is temporarily unavailable."), { status: 502, cause: err }));
+  }
 });
 
 apiRouter.get("/deals/search", dealsRateLimiter, async (req, res, next) => {
@@ -135,6 +306,15 @@ apiRouter.get("/crypto/klines", priceRateLimiter, async (req, res, next) => {
 apiRouter.post("/trade/live-order", liveOrderRateLimiter, async (req, res, next) => {
   try {
     const result = await placeLiveOrder(req.body || {});
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+apiRouter.post("/trade/spot-balance", spotBalanceRateLimiter, async (req, res, next) => {
+  try {
+    const result = await getSpotBalances(req.body || {});
     res.json(result);
   } catch (err) {
     next(err);

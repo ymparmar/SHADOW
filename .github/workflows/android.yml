@@ -7,8 +7,22 @@ on:
       - main
       - 'cursor/**'
 permissions:
-  contents: read
+  contents: write
 jobs:
+  verify:
+    name: npmTest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install and test
+        run: |
+          npm ci
+          npm test
+      - name: Freshness audit
+        run: node --test tests/freshness.test.js
   debug:
     name: assembleDebug
     runs-on: ubuntu-latest
@@ -47,3 +61,34 @@ jobs:
           name: SHADOW-release-apk
           path: app/build/outputs/apk/release/app-release.apk
           retention-days: 14
+  publish:
+    name: publishDebugRelease
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: debug
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: SHADOW-debug-apk
+      - name: Prepare public APK asset
+        run: |
+          APK="$(find . -name 'app-debug.apk' | head -n 1)"
+          test -n "$APK"
+          cp "$APK" SHADOW-app-debug.apk
+          VERSION="$(sed -n 's/.*versionName = "\(.*\)"/\1/p' app/build.gradle.kts | head -n 1)"
+          test -n "$VERSION"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v${VERSION}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" SHADOW-app-debug.apk --clobber
+            gh release edit "$TAG" --title "SHADOW ${TAG}" --latest
+          else
+            gh release create "$TAG" SHADOW-app-debug.apk --title "SHADOW ${TAG}" --latest --generate-notes
+          fi
