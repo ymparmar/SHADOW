@@ -47,6 +47,13 @@ function markReadDay() {
   save(next);
 }
 
+export function openBookById(id) {
+  const book = catalog?.books?.find((row) => row.id === id);
+  if (!book) return false;
+  renderDetail(book);
+  return true;
+}
+
 export function currentlyReading() {
   const id = state().currentId;
   return catalog?.books?.find((book) => book.id === id) || null;
@@ -219,10 +226,16 @@ export function initBooks() {
   $("#bookSearch")?.addEventListener("input", renderShelves);
   $("#bookFilter")?.addEventListener("change", renderShelves);
   $("#btnBooksRefresh")?.addEventListener("click", () => loadCatalog({ refresh: true }));
+  let pressedBookId = "";
+  $("#bookShelves")?.addEventListener("pointerdown", (event) => {
+    pressedBookId = event.target.closest("[data-book-id]")?.dataset.bookId || "";
+  });
   $("#bookShelves")?.addEventListener("click", (event) => {
     const card = event.target.closest("[data-book-id]");
-    if (!card) return;
-    const book = catalog?.books?.find((row) => row.id === card.dataset.bookId);
+    const id = pressedBookId || card?.dataset.bookId || "";
+    pressedBookId = "";
+    if (!id) return;
+    const book = catalog?.books?.find((row) => row.id === id);
     if (book) renderDetail(book);
   });
   $("#btnReaderClose")?.addEventListener("click", () => {

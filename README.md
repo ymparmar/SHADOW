@@ -1,10 +1,10 @@
-# SHADOW v8.0.0
+# SHADOW v8.1.0
 
-SHADOW v8.0.0 adds a token-based light, dark, and AMOLED design system, Lucide icons, and richer images, on top of the v7.9 Learn hub, Auto-Trade watchdog, Games, Today, saved library, news, calendar, recharge, and Smart Alerts.
+SHADOW v8.1.0 adds a token-based light, dark, and AMOLED design system, Lucide icons, and richer images, on top of the v7.9 Learn hub, Auto-Trade watchdog, Games, Today, saved library, news, calendar, recharge, and Smart Alerts.
 
 The Android wrapper in `app/` loads `https://ymparmar.github.io/SHADOW/`. After this release lands on `main`, reinstall the new APK so background Auto-Trade uses the new live-order, risk, and alert rules.
 
-## What's real in v8.0.0
+## What's real in v8.1.0
 
 1. **Appearance** — the app follows the system light/dark setting by default. Settings can lock Light, Dark, or AMOLED. The switch animates.
 2. **Icons** — Lucide icons replace emoji UI marks. The Android launcher has foreground, background, and monochrome layers, plus a splash screen.

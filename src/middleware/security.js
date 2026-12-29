@@ -21,7 +21,7 @@ export function securityHeaders(_req, res, next) {
       "font-src 'self' data: https://fonts.gstatic.com",
       "connect-src 'self' https://shadow-v2-kohl.vercel.app https://ymparmar.github.io https://api.github.com https://github.com https://objects.githubusercontent.com https://data-api.binance.vision https://api.binance.com https://api.coingecko.com https://api.frankfurter.app https://open.er-api.com https://api.telegram.org https://generativelanguage.googleapis.com https://api.groq.com https://openrouter.ai https://api.openai.com",
       "media-src 'self' https://archive.org https://www.archive.org https://*.archive.org",
-      "frame-src https://books.google.com https://books.google.co.in https://www.youtube.com https://www.youtube-nocookie.com https://embed.ted.com",
+      "frame-src https:",
       "object-src 'none'",
       "frame-ancestors 'none'",
       "base-uri 'self'",

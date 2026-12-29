@@ -9,7 +9,7 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="public/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="public/apple-touch-icon.png">
-  <title>SHADOW v8.0.0</title>
+  <title>SHADOW v8.1.0</title>
   <link rel="stylesheet" href="public/css/styles.css">
 </head>
 <body>
@@ -19,7 +19,7 @@
         <button class="icon-btn" id="btnToggleThreads" title="Conversations" aria-label="Toggle conversations" data-icon="menu"></button>
         <img class="brand-mark" src="public/icons/icon-192.png" alt="SHADOW">
         <div>
-          <div class="brand">SHADOW <span class="ver">v8.0.0</span></div>
+          <div class="brand">SHADOW <span class="ver">v8.1.0</span></div>
           <div class="brand-sub" id="brandSub">COMMAND SUPER-APP</div>
         </div>
       </div>
@@ -809,7 +809,7 @@
             <option value="gold">Gold accent</option>
           </select>
           <div class="action-row">
-            <button class="ghost-btn" id="btnVoiceProfile">Toggle Spoken Replies</button>
+            <button type="button" class="switch" id="btnVoiceProfile" aria-pressed="false" aria-label="Spoken replies"><i></i></button><span>Spoken replies</span>
           </div>
         </div>
 
@@ -858,19 +858,25 @@
       <button class="nav-btn tab-btn" data-tab="trade"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5M4 19h16"/><path d="M7 14l4-4 3 3 5-7"/></svg>Trade<span class="nav-badge" id="badgeTrade">0</span></button>
       <button class="nav-btn tab-btn" id="btnMoreNav" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg>More<span class="nav-badge" id="badgeFreeze">0</span></button>
     </nav>
-    <div class="more-sheet" id="moreSheet" hidden>
-      <button type="button" data-more-tab="saved">Saved</button>
-      <button type="button" data-more-tab="games">Games</button>
-      <button type="button" data-more-tab="learn">Learn</button>
-      <button type="button" data-more-tab="news">News</button>
-      <button type="button" data-more-tab="calendar">Calendar</button>
-      <button type="button" data-more-tab="deals">Deals & travel search</button>
-      <button type="button" data-more-tab="freeze">Freeze</button>
-      <button type="button" data-more-tab="money">Pulse</button>
-      <button type="button" data-more-tab="me">Me</button>
-      <button type="button" data-more-tab="profile">Profile</button>
+        <div class="more-sheet" id="moreSheet" hidden>
+      <div class="more-head"><strong>More</strong><button type="button" class="icon-btn" id="btnMoreClose" aria-label="Close more menu" data-icon="x"></button></div>
+      <div class="more-group"><div class="kicker">LEARN AND PLAY</div>
+        <button type="button" data-more-tab="learn" data-icon="book-open">Learn</button>
+        <button type="button" data-more-tab="games" data-icon="star">Games</button>
+        <button type="button" data-more-tab="saved" data-icon="image">Saved</button>
+      </div>
+      <div class="more-group"><div class="kicker">TODAY</div>
+        <button type="button" data-more-tab="news" data-icon="flame">News</button>
+        <button type="button" data-more-tab="calendar" data-icon="sun">Calendar</button>
+        <button type="button" data-more-tab="deals" data-icon="wrench">Deals</button>
+      </div>
+      <div class="more-group"><div class="kicker">MONEY AND YOU</div>
+        <button type="button" data-more-tab="money" data-icon="chart-line">Pulse</button>
+        <button type="button" data-more-tab="freeze" data-icon="contrast">Freeze</button>
+        <button type="button" data-more-tab="me" data-icon="bell">Me</button>
+        <button type="button" data-more-tab="profile" data-icon="settings">Profile</button>
+      </div>
     </div>
-
 
     <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
     <aside class="memory-drawer" id="memoryDrawer" aria-hidden="true">
@@ -1232,9 +1238,11 @@
     <div class="listen-mini" id="listenMini" hidden>
       <button type="button" class="ghost-btn small" id="btnListenMiniOpen"><strong id="listenMiniTitle">Listen</strong><small id="listenMiniMeta">Paused</small></button>
       <button type="button" class="primary-btn small" id="btnListenMiniToggle">Play</button>
+      <button type="button" class="icon-btn" id="btnListenMiniClose" aria-label="Stop and close Listen" data-icon="x"></button>
     </div>
     <div class="listen-full" id="listenFull" hidden>
       <button type="button" class="ghost-btn small" id="btnListenClose">Close</button>
+      <button type="button" class="ghost-btn small" id="btnListenStop">Stop</button>
       <div class="kicker">NOW LISTENING</div>
       <h2 id="listenFullTitle">Listen</h2>
       <p class="muted" id="listenFullMeta"></p>
@@ -1267,6 +1275,16 @@
         </select>
       </label>
     </div>
+        <section class="in-app-browser" id="inAppBrowser" hidden>
+      <header class="in-app-bar">
+        <button type="button" class="ghost-btn small" id="btnInAppBack">Back</button>
+        <strong id="inAppTitle">In-app page</strong>
+        <button type="button" class="ghost-btn small" id="btnInAppExternal">Open externally</button>
+        <button type="button" class="icon-btn" id="btnInAppClose" aria-label="Close in-app browser" data-icon="x"></button>
+      </header>
+      <p class="muted" id="inAppNote"></p>
+      <iframe id="inAppFrame" title="In-app browser" referrerpolicy="no-referrer"></iframe>
+    </section>
     <div class="toast" id="toast" hidden></div>
   </div>
 

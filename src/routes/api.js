@@ -53,8 +53,8 @@ apiRouter.get("/app/version", (_req, res) => {
   res.json({
     ok: true,
     version: config.version,
-    versionCode: 80,
-    notes: "SHADOW v8.0.0 light and dark design system with icons, images, and the v7.9 Learn and Auto-Trade features.",
+    versionCode: 81,
+    notes: "SHADOW v8.1.0 light and dark design system with icons, images, and the v7.9 Learn and Auto-Trade features.",
     apkUrl: "https://github.com/ymparmar/SHADOW/releases/latest/download/SHADOW-app-debug.apk",
     releaseApi: "https://api.github.com/repos/ymparmar/SHADOW/releases/latest"
   });
@@ -86,9 +86,12 @@ apiRouter.get("/learn/snapshot", learnRateLimiter, async (req, res, next) => {
 
 apiRouter.get("/cron/refresh-learn", async (req, res, next) => {
   try {
-    const cron = String(req.headers["x-vercel-cron"] || "") === "1" || String(req.query.cron || "") === "1";
-    if (!cron && process.env.NODE_ENV === "production") {
-      return res.status(401).json({ error: "Cron refresh requires the Vercel cron header." });
+    const vercelCron = String(req.headers["x-vercel-cron"] || "") === "1";
+    const secret = String(process.env.CRON_SECRET || "");
+    const bearer = String(req.headers.authorization || "");
+    const secretOk = Boolean(secret) && bearer === `Bearer ${secret}`;
+    if (!vercelCron && !secretOk) {
+      return res.status(401).json({ error: "Cron refresh requires the Vercel cron header or CRON_SECRET." });
     }
     const payload = await refreshLearnSnapshot();
     res.json({ ok: payload.ok, generatedAt: payload.generatedAt });
@@ -217,7 +220,7 @@ apiRouter.get("/deals/search", dealsRateLimiter, async (req, res, next) => {
 
 apiRouter.get("/deals/trending", dealsRateLimiter, async (req, res, next) => {
   try {
-    const payload = await trendingDeals(req.query.category || "all");
+    const payload = await trendingDeals(req.query.category || "all", req.query.mode || "shopping");
     res.json(payload);
   } catch (err) {
     next(err);

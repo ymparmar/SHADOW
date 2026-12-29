@@ -12,8 +12,8 @@ import java.nio.charset.StandardCharsets
 object AutoTradeHttp {
     private const val LIVE_ORDER_URL = "https://shadow-v2-kohl.vercel.app/api/trade/live-order"
     private const val SPOT_BALANCE_URL = "https://shadow-v2-kohl.vercel.app/api/trade/spot-balance"
-    private const val CONNECT_MS = 15_000
-    private const val READ_MS = 20_000
+    private const val CONNECT_MS = 8_000
+    private const val READ_MS = 10_000
 
     data class MarketTick(
         val price: Double,
@@ -43,8 +43,8 @@ object AutoTradeHttp {
     fun fetchMarket(symbol: String): MarketTick {
         val safe = symbol.uppercase()
         val klineUrls = listOf(
-            "https://api.binance.com/api/v3/klines?symbol=${enc(safe)}&interval=15m&limit=48",
-            "https://data-api.binance.vision/api/v3/klines?symbol=${enc(safe)}&interval=15m&limit=48"
+            "https://data-api.binance.vision/api/v3/klines?symbol=${enc(safe)}&interval=15m&limit=48",
+            "https://api.binance.com/api/v3/klines?symbol=${enc(safe)}&interval=15m&limit=48"
         )
         var lastError: Exception? = null
         for (url in klineUrls) {
@@ -65,8 +65,8 @@ object AutoTradeHttp {
             }
         }
         val priceUrls = listOf(
-            "https://api.binance.com/api/v3/ticker/price?symbol=${enc(safe)}",
-            "https://data-api.binance.vision/api/v3/ticker/price?symbol=${enc(safe)}"
+            "https://data-api.binance.vision/api/v3/ticker/price?symbol=${enc(safe)}",
+            "https://api.binance.com/api/v3/ticker/price?symbol=${enc(safe)}"
         )
         for (url in priceUrls) {
             try {

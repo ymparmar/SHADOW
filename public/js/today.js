@@ -225,6 +225,9 @@ export function initToday() {
   $("#btnMoreNav")?.addEventListener("click", () => {
     $("#moreSheet")?.toggleAttribute("hidden");
   });
+  $("#btnMoreClose")?.addEventListener("click", () => {
+    $("#moreSheet")?.setAttribute("hidden", "");
+  });
   $("#moreSheet")?.addEventListener("click", (event) => {
     const btn = event.target.closest("[data-more-tab]");
     if (!btn) return;

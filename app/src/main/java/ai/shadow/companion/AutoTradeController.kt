@@ -20,8 +20,10 @@ object AutoTradeController {
             return false
         }
         return try {
-            val intent = Intent(app, AutoTradeService::class.java)
-            ContextCompat.startForegroundService(app, intent)
+            if (!AutoTradeStore.isRunning(app)) {
+                val intent = Intent(app, AutoTradeService::class.java)
+                ContextCompat.startForegroundService(app, intent)
+            }
             scheduleBackup(app)
             true
         } catch (_: Exception) {

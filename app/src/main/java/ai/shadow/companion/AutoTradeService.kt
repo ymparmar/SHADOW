@@ -45,11 +45,19 @@ class AutoTradeService : Service() {
             return START_NOT_STICKY
         }
 
-        startInForeground(buildNotification(snapshot, lastPrice = 0.0, openPnl = 0.0, note = "Starting background scanner…"))
+        if (!started.get()) {
+            startInForeground(buildNotification(snapshot, lastPrice = 0.0, openPnl = 0.0, note = "Starting background scanner…"))
+        }
         AutoTradeStore.setRunning(this, true)
         if (started.compareAndSet(false, true)) {
             loop = executor.scheduleAtFixedRate({
-                runCatching { tick() }
+                try {
+                    tick()
+                } catch (err: Exception) {
+                    val snapshotNow = AutoTradeStore.snapshot(this)
+                    val message = err.message ?: "Price fetch failed"
+                    startInForeground(buildNotification(snapshotNow, 0.0, 0.0, message))
+                }
             }, 0, SCAN_MS, TimeUnit.MILLISECONDS)
         }
         AutoTradeController.scheduleBackup(this)

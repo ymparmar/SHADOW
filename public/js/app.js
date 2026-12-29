@@ -1329,4 +1329,7 @@ try {
   await Promise.all([loadMemories(), loadThreads()]);
 }
 initSuperApp();
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+}
 room.showBubble(PERSONA_META[state.persona].bubble, 5000);

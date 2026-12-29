@@ -237,7 +237,7 @@ async function runTrending() {
   $("#dealTrendMeta").textContent = "Fetching today's live Indian discounts…";
   try {
     const cat = mode === "food" ? "grocery" : category;
-    const data = await fetchJson(`/api/deals/trending?category=${encodeURIComponent(cat)}`);
+    const data = await fetchJson(`/api/deals/trending?category=${encodeURIComponent(cat)}&mode=${encodeURIComponent(mode)}`);
     $("#dealTrendMeta").textContent = `${liveUpdatedLabel(data.fetchedAt)} · ${data.note || "Live feed"}`;
     $("#dealTrending").innerHTML = (data.items || []).map((item) => dealCard({ ...item, fetchedAtIst: data.fetchedAtIst })).join("")
       || '<p class="muted">No live deals in this category right now.</p>';
@@ -308,13 +308,16 @@ export function initDeals() {
   });
   $("#dealModeFood")?.addEventListener("click", () => {
     mode = "food";
+    category = "grocery";
     $("#dealModeFood")?.classList.add("active");
     $("#dealModeShop")?.classList.remove("active");
+    document.querySelectorAll("[data-deal-cat]").forEach((btn) => btn.classList.toggle("active", btn.dataset.dealCat === "grocery"));
     $("#dealQuery").placeholder = "biryani, pizza, milk, cold coffee…";
     $("#dealSearchMeta").textContent = "Search a dish, restaurant, or grocery item for live coupons and app links.";
     $("#dealResults").innerHTML = "";
     renderCoupons([], []);
     renderFallbacks([], "");
+    runTrending();
   });
   $("#dealCats")?.addEventListener("click", (event) => {
     const chip = event.target.closest("[data-deal-cat]");

@@ -103,7 +103,12 @@ export function initProfile() {
     openWhatsAppAlert("SHADOW v7 WhatsApp test — alerts are ready.");
   });
 
-  $("#btnVoiceProfile").addEventListener("click", () => $("#btnTts")?.click());
+  $("#btnVoiceProfile").addEventListener("click", () => {
+    $("#btnTts")?.click();
+    const on = $("#btnTts")?.getAttribute("aria-pressed") === "true";
+    $("#btnVoiceProfile").classList.toggle("on", on);
+    $("#btnVoiceProfile").setAttribute("aria-pressed", String(on));
+  });
 
   $("#btnCheckUpdate")?.addEventListener("click", async () => {
     const status = $("#updateStatus");
@@ -112,7 +117,7 @@ export function initProfile() {
     await renderUpdateBanner();
     const installBtn = $("#btnInstallUpdateProfile");
     if (!info?.updateAvailable) {
-      if (status) status.textContent = `SHADOW ${info?.localVersion || "8.0.0"} is current.`;
+      if (status) status.textContent = `SHADOW ${info?.localVersion || "8.1.0"} is current.`;
       if (installBtn) installBtn.hidden = true;
       toast("SHADOW is up to date.");
       return;

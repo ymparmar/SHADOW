@@ -1,4 +1,5 @@
 import { BOOK_CATALOG, BOOK_CATEGORIES, catalogStats } from "../data/bookCatalog.js";
+import { pickOpenLibraryDoc } from "./bookMatch.js";
 
 const UA = "SHADOW-Books/7.9 (personal reading app)";
 const CACHE_MS = 12 * 60 * 60_000;
@@ -43,16 +44,17 @@ export function stripMarkup(text) {
 }
 
 async function resolveBook(entry) {
-  const url = `https://openlibrary.org/search.json?title=${encodeURIComponent(entry.title)}&author=${encodeURIComponent(entry.author)}&fields=key,title,author_name,first_publish_year,cover_i&limit=1`;
+  const url = `https://openlibrary.org/search.json?title=${encodeURIComponent(entry.title)}&author=${encodeURIComponent(entry.author)}&fields=key,title,author_name,first_publish_year,cover_i&limit=5`;
   const data = await fetchJson(url);
-  const doc = data?.docs?.[0];
+  const doc = pickOpenLibraryDoc(data?.docs || [], entry.title, entry.author);
   if (!doc?.title || !doc?.cover_i) return null;
   const work = String(doc.key || "").replace("/works/", "");
   return {
     id: entry.id,
     category: entry.category,
-    title: doc.title,
-    author: (doc.author_name || [entry.author]).join(", "),
+    title: entry.title,
+    author: entry.author,
+    openLibraryTitle: doc.title,
     year: doc.first_publish_year || null,
     coverUrl: `https://covers.openlibrary.org/b/id/${doc.cover_i}-M.jpg`,
     openLibraryUrl: work ? `https://openlibrary.org/works/${work}` : `https://openlibrary.org/search?q=${encodeURIComponent(entry.title)}`,
