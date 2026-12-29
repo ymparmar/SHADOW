@@ -17,7 +17,7 @@ export function securityHeaders(_req, res, next) {
       "default-src 'self'",
       "script-src 'self'",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-      "img-src 'self' data: blob: https://covers.openlibrary.org https://archive.org https://*.archive.org https://books.google.com https://books.googleusercontent.com https://i.ytimg.com https://img.youtube.com",
+      "img-src 'self' data: blob: https:",
       "font-src 'self' data: https://fonts.gstatic.com",
       "connect-src 'self' https://shadow-v2-kohl.vercel.app https://ymparmar.github.io https://api.github.com https://github.com https://objects.githubusercontent.com https://data-api.binance.vision https://api.binance.com https://api.coingecko.com https://api.frankfurter.app https://open.er-api.com https://api.telegram.org https://generativelanguage.googleapis.com https://api.groq.com https://openrouter.ai https://api.openai.com",
       "media-src 'self' https://archive.org https://www.archive.org https://*.archive.org",

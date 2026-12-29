@@ -1,4 +1,4 @@
-import { fitCanvas } from "./engine.js";
+import { fitCanvas , gamePalette } from "./engine.js";
 import { randInt, shuffle } from "./rng.js";
 
 export function createGame({ canvas, rng, level, onScore, onOver, beep }) {
@@ -13,15 +13,15 @@ export function createGame({ canvas, rng, level, onScore, onOver, beep }) {
   }
   function draw() {
     const { ctx, width, height } = view;
-    ctx.fillStyle = "#071018";
+    ctx.fillStyle = gamePalette().bg;
     ctx.fillRect(0, 0, width, height);
-    ctx.fillStyle = "#f6f8ff";
+    ctx.fillStyle = gamePalette().text;
     ctx.font = "700 28px sans-serif";
     ctx.fillText(`${a} + ${b}`, width / 2 - 36, 70);
     choices.forEach((choice, i) => {
       const x = 24 + (i % 2) * (width / 2 - 16);
       const y = 120 + Math.floor(i / 2) * 70;
-      ctx.fillStyle = "#163044";
+      ctx.fillStyle = gamePalette().cell;
       ctx.fillRect(x, y, width / 2 - 40, 54);
       ctx.fillStyle = "#3cf0ff";
       ctx.fillText(String(choice), x + 24, y + 36);

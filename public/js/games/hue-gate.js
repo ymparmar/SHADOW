@@ -1,4 +1,4 @@
-import { createLoop, fitCanvas } from "./engine.js";
+import { createLoop, fitCanvas , gamePalette } from "./engine.js";
 
 const COLORS = ["#3cf0ff", "#b56bff", "#f0c36a", "#3dffb0"];
 
@@ -22,7 +22,7 @@ export function createGame({ canvas, rng, level, onScore, onOver, beep }) {
   let hueGatePassed = false;
   function draw(cy) {
     const { ctx, width, height } = view;
-    ctx.fillStyle = "#071018";
+    ctx.fillStyle = gamePalette().bg;
     ctx.fillRect(0, 0, width, height);
     ctx.save();
     ctx.translate(width / 2, cy);

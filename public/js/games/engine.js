@@ -1,3 +1,15 @@
+export function gamePalette() {
+  const css = getComputedStyle(document.documentElement);
+  return {
+    bg: css.getPropertyValue("--game-bg").trim() || "#0b1220",
+    cell: css.getPropertyValue("--game-cell").trim() || "#162033",
+    text: css.getPropertyValue("--text").trim() || "#f4f7ff",
+    accent: css.getPropertyValue("--accent").trim() || "#5ee7f5",
+    violet: css.getPropertyValue("--violet").trim() || "#b79cff",
+    gold: css.getPropertyValue("--gold").trim() || "#f0c36a"
+  };
+}
+
 export function fitCanvas(canvas) {
   const rect = canvas.getBoundingClientRect();
   const dpr = Math.min(2, window.devicePixelRatio || 1);

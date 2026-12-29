@@ -4,6 +4,7 @@ import { getAlertConfig, pingAlert } from "./alerts.js";
 import { closeSheets, openSheet } from "./sheets.js";
 import { istDayKey } from "./ist.js";
 import { liveUpdatedLabel } from "./freshness.js";
+import { COIN_LOGOS, hydrateMedia, mediaImg } from "./media.js";
 import { pairAfterCoinTap } from "./trade-pair.js";
 import {
   TRADE_DEFAULTS,
@@ -912,13 +913,14 @@ function renderTrade() {
   if (!coinList) return;
   coinList.innerHTML = (market?.coins || []).map((c) => `
     <button type="button" class="coin-row ${c.symbol === chartSymbol ? "active" : ""}" data-coin="${c.symbol}">
-      <div class="coin-id"><strong>${escapeHtml(c.base)}</strong><div class="muted">${c.symbol}</div></div>
+      <div class="coin-id">${mediaImg(COIN_LOGOS[c.symbol], `${c.base} logo`, "coin-logo")}<strong>${escapeHtml(c.base)}</strong><div class="muted">${c.symbol}</div></div>
       <div class="coin-px spark">
         <div class="coin-price">${fmt(c.priceUsd)}</div>
         <span class="chg-badge ${c.changePct >= 0 ? "up" : "down"}">${c.changePct >= 0 ? "+" : ""}${Number(c.changePct).toFixed(2)}%</span>
       </div>
     </button>
   `).join("") || '<p class="muted">No prices yet.</p>';
+  hydrateMedia(coinList);
 
   $("#marketMeta").textContent = market
     ? `${liveUpdatedLabel(market.updatedAt)} · ${market.source} · USD/INR ${Number(market.usdInr).toFixed(2)}`

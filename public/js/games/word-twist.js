@@ -1,4 +1,4 @@
-import { fitCanvas } from "./engine.js";
+import { fitCanvas , gamePalette } from "./engine.js";
 import { pick, shuffle } from "./rng.js";
 
 const WORDS = [
@@ -22,18 +22,18 @@ export function createGame({ canvas, rng, level, onScore, onOver, beep }) {
   }
   function draw() {
     const { ctx, width, height } = view;
-    ctx.fillStyle = "#071018";
+    ctx.fillStyle = gamePalette().bg;
     ctx.fillRect(0, 0, width, height);
     ctx.fillStyle = "#a7b4d4";
     ctx.font = "14px sans-serif";
     ctx.fillText(hindi ? "Hindi word" : "English word", 20, 28);
-    ctx.fillStyle = "#f6f8ff";
+    ctx.fillStyle = gamePalette().text;
     ctx.font = "700 26px sans-serif";
     ctx.fillText(built || "…", 20, 64);
     letters.forEach((ch, i) => {
       const x = 20 + (i % 6) * 44;
       const y = 110 + Math.floor(i / 6) * 52;
-      ctx.fillStyle = "#163044";
+      ctx.fillStyle = gamePalette().cell;
       ctx.fillRect(x, y, 38, 40);
       ctx.fillStyle = "#3cf0ff";
       ctx.fillText(ch, x + 8, y + 28);

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="midnight">
+<html lang="en" data-theme="midnight" data-appearance="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
@@ -9,17 +9,17 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="public/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="public/apple-touch-icon.png">
-  <title>SHADOW v7.9.0</title>
+  <title>SHADOW v8.0.0</title>
   <link rel="stylesheet" href="public/css/styles.css">
 </head>
 <body>
   <div class="app-shell">
     <header class="topbar">
       <div class="brand-wrap">
-        <button class="icon-btn" id="btnToggleThreads" title="Conversations" aria-label="Toggle conversations">☰</button>
+        <button class="icon-btn" id="btnToggleThreads" title="Conversations" aria-label="Toggle conversations" data-icon="menu"></button>
         <img class="brand-mark" src="public/icons/icon-192.png" alt="SHADOW">
         <div>
-          <div class="brand">SHADOW <span class="ver">v7.9.0</span></div>
+          <div class="brand">SHADOW <span class="ver">v8.0.0</span></div>
           <div class="brand-sub" id="brandSub">COMMAND SUPER-APP</div>
         </div>
       </div>
@@ -28,9 +28,10 @@
           <span class="status-dot" id="statusDot"></span>
           <span id="statusLabel">Connecting…</span>
         </button>
-        <button class="icon-btn" id="btnMemoryDrawer" title="Memory" aria-label="Open Memory">✦</button>
-        <button class="icon-btn smart-bell" id="btnSmartAlerts" title="Alerts & Bills" aria-label="Open Alerts and Bills">🔔<span class="nav-badge" id="smartAlertBadge">0</span></button>
-        <button class="icon-btn settings-btn" id="btnSettings" title="Settings" aria-label="Settings">⚙</button>
+        <button class="icon-btn" id="btnMemoryDrawer" title="Memory" aria-label="Open Memory" data-icon="sparkles"></button>
+        <button class="icon-btn smart-bell" id="btnSmartAlerts" title="Alerts & Bills" aria-label="Open Alerts and Bills" data-icon="bell"><span class="nav-badge" id="smartAlertBadge">0</span></button>
+        <button class="icon-btn" id="btnThemeToggle" title="Appearance" aria-label="Toggle appearance" data-icon="contrast"></button>
+        <button class="icon-btn settings-btn" id="btnSettings" title="Settings" aria-label="Settings" data-icon="settings"></button>
         <button class="pill-btn pro-btn" id="btnPro" hidden>Pro</button>
         <button class="pill-btn focus-btn" id="btnFocusDrawer" hidden>
           <span id="focusBtnLabel">Focus</span>
@@ -271,7 +272,7 @@
           <div class="sidebar-head">
             <div class="row" style="justify-content:space-between;margin-bottom:10px">
               <strong>Conversations</strong>
-              <button type="button" class="icon-btn" id="btnCloseThreads" aria-label="Close conversations">✕</button>
+              <button type="button" class="icon-btn" id="btnCloseThreads" aria-label="Close conversations" data-icon="x"></button>
             </div>
             <button class="primary-btn full-width" id="btnNewThread">New Thread</button>
             <input type="search" id="threadSearch" class="search-input" placeholder="Search threads…" style="margin-top:8px">
@@ -343,7 +344,7 @@
             <div class="messages" id="messagesList" role="log"></div>
             <div class="starter-prompts" id="starterPrompts" hidden></div>
             <form class="composer" id="chatForm">
-              <button type="button" class="icon-btn mic-btn" id="btnMic" aria-label="Voice input">🎙</button>
+              <button type="button" class="icon-btn mic-btn" id="btnMic" aria-label="Voice input" data-icon="mic"></button>
               <textarea id="chatInput" rows="1" placeholder="Talk to SHADOW…"></textarea>
               <button type="button" class="stop-btn" id="btnStop" hidden>Stop</button>
               <button type="submit" class="send-btn" id="btnSend">Send</button>
@@ -451,7 +452,7 @@
         <div class="card quiet-card">
           <div class="row" style="justify-content:space-between">
             <div class="kicker">QUICK CAPTURE</div>
-            <button class="ghost-btn small" id="btnCaptureMic">🎙</button>
+            <button class="ghost-btn small" id="btnCaptureMic" data-icon="mic" aria-label="Capture voice"></button>
           </div>
           <textarea id="quickCapture" placeholder="Fleeting idea or task…"></textarea>
           <button class="primary-btn full-width" id="btnSaveCapture" style="margin-top:10px">Save to Freeze</button>
@@ -492,11 +493,11 @@
         </div>
         <div class="deal-cats" id="aiFeedCats">
           <button type="button" class="chip active" data-ai-cat="all">All</button>
-          <button type="button" class="chip" data-ai-cat="breaking">🔥 Breaking</button>
-          <button type="button" class="chip" data-ai-cat="tips">💡 Tips & Guides</button>
-          <button type="button" class="chip" data-ai-cat="models">🚀 Models</button>
-          <button type="button" class="chip" data-ai-cat="tools">🛠️ Tools</button>
-          <button type="button" class="chip" data-ai-cat="saved">⭐ Saved</button>
+          <button type="button" class="chip" data-ai-cat="breaking">Breaking</button>
+          <button type="button" class="chip" data-ai-cat="tips">Tips & Guides</button>
+          <button type="button" class="chip" data-ai-cat="models">Models</button>
+          <button type="button" class="chip" data-ai-cat="tools">Tools</button>
+          <button type="button" class="chip" data-ai-cat="saved">Saved</button>
         </div>
         <p class="muted" id="aiFeedMeta">Fetching live AI updates…</p>
         <div class="ai-feed-list" id="aiFeedList"></div>
@@ -794,11 +795,18 @@
 
         <div class="card quiet-card">
           <div class="kicker">LOOKS</div>
-          <label class="field" for="themePick">App Theme</label>
+          <label class="field" for="appearancePick">Appearance</label>
+          <select id="appearancePick">
+            <option value="system">Match system</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+            <option value="amoled">AMOLED black</option>
+          </select>
+          <label class="field" for="themePick">Accent</label>
           <select id="themePick">
-            <option value="midnight">Obsidian Neon</option>
-            <option value="violet">Violet Night</option>
-            <option value="gold">Gold Luxe</option>
+            <option value="midnight">Cyan accent</option>
+            <option value="violet">Violet accent</option>
+            <option value="gold">Gold accent</option>
           </select>
           <div class="action-row">
             <button class="ghost-btn" id="btnVoiceProfile">Toggle Spoken Replies</button>
@@ -868,7 +876,7 @@
     <aside class="memory-drawer" id="memoryDrawer" aria-hidden="true">
       <div class="row" style="justify-content:space-between">
         <h2>Owner Memory</h2>
-        <button class="icon-btn" id="btnCloseMemory">✕</button>
+        <button class="icon-btn" id="btnCloseMemory" data-icon="x"></button>
       </div>
       <p class="muted">Active items are shared with SHADOW as context.</p>
       <form id="memoryForm">
@@ -896,7 +904,7 @@
     </aside>
 
     <aside class="memory-drawer focus-drawer" id="focusDrawer" aria-hidden="true" hidden>
-      <button class="icon-btn" id="btnCloseFocus">✕</button>
+      <button class="icon-btn" id="btnCloseFocus" data-icon="x"></button>
     </aside>
 
     <div class="sheet-backdrop" id="sheetBackdrop" hidden></div>
@@ -905,7 +913,7 @@
       <div class="sheet-handle"></div>
       <div class="row" style="justify-content:space-between">
         <h2>Auto-Trade Strategy</h2>
-        <button class="icon-btn" data-close-sheet>✕</button>
+        <button class="icon-btn" data-close-sheet data-icon="x"></button>
       </div>
       <label class="field" for="tradePair">Pair</label>
       <select id="tradePair"></select>
@@ -968,7 +976,7 @@
       <div class="sheet-handle"></div>
       <div class="row" style="justify-content:space-between">
         <h2>Price Alert</h2>
-        <button class="icon-btn" data-close-sheet>✕</button>
+        <button class="icon-btn" data-close-sheet data-icon="x"></button>
       </div>
       <div class="grid-2">
         <select id="alertCoin"></select>
@@ -986,7 +994,7 @@
       <div class="sheet-handle"></div>
       <div class="row" style="justify-content:space-between">
         <h2>New Reminder</h2>
-        <button class="icon-btn" data-close-sheet>✕</button>
+        <button class="icon-btn" data-close-sheet data-icon="x"></button>
       </div>
       <label class="field" for="freezeTitle">Title</label>
       <input id="freezeTitle" maxlength="80" placeholder="Call the client">
@@ -1007,7 +1015,7 @@
       <div class="sheet-handle"></div>
       <div class="row" style="justify-content:space-between">
         <h2 id="cashSheetTitle">Add cashflow</h2>
-        <button class="icon-btn" data-close-sheet>✕</button>
+        <button class="icon-btn" data-close-sheet data-icon="x"></button>
       </div>
       <input type="hidden" id="cashType" value="income">
       <label class="field" for="cashAmount">Amount ₹</label>
@@ -1021,7 +1029,7 @@
       <div class="sheet-handle"></div>
       <div class="row" style="justify-content:space-between">
         <h2>UPI Request</h2>
-        <button class="icon-btn" data-close-sheet>✕</button>
+        <button class="icon-btn" data-close-sheet data-icon="x"></button>
       </div>
       <label class="field" for="upiId">Your UPI ID</label>
       <input id="upiId" placeholder="name@upi">
@@ -1045,7 +1053,7 @@
       <div class="sheet-handle"></div>
       <div class="row" style="justify-content:space-between">
         <h2>Exchange API</h2>
-        <button class="icon-btn" data-close-sheet>✕</button>
+        <button class="icon-btn" data-close-sheet data-icon="x"></button>
       </div>
       <p class="muted">Trade-only keys stay in this browser. Paper Mode is default. Real Live Exchange Mode sends signed orders through SHADOW’s server and never fakes a fill.</p>
       <label class="field" for="exName">Exchange</label>
@@ -1066,7 +1074,7 @@
     <section class="modal-card" id="settingsModal" hidden>
       <div class="row" style="justify-content:space-between">
         <h2 id="settingsModalTitle">AI Engine</h2>
-        <button class="icon-btn" id="btnCloseSettings">✕</button>
+        <button class="icon-btn" id="btnCloseSettings" aria-label="Close settings" data-icon="x"></button>
       </div>
       <p class="muted">Same keys as Profile → AI Engine. Stored only in this browser.</p>
       <div class="mobile-room-tools" id="mobileRoomTools"><div class="mobile-room-tools-row" id="mobileRoomToolsRow"></div></div>
@@ -1093,7 +1101,7 @@
     <section class="modal-card" id="proModal" hidden>
       <div class="row" style="justify-content:space-between">
         <h2 id="proModalTitle">SHADOW</h2>
-        <button class="icon-btn" id="btnClosePro">✕</button>
+        <button class="icon-btn" id="btnClosePro" data-icon="x"></button>
       </div>
       <p class="muted">SHADOW is free with your own AI key.</p>
       <form id="waitlistForm" hidden>
@@ -1111,7 +1119,7 @@
           <div class="kicker">SMART ALERTS</div>
           <h2>Alerts & Bills</h2>
         </div>
-        <button class="icon-btn" id="btnCloseSmartAlerts" aria-label="Close alerts">✕</button>
+        <button class="icon-btn" id="btnCloseSmartAlerts" aria-label="Close alerts" data-icon="x"></button>
       </div>
       
       <div class="deal-cats" id="smartAlertTabs">

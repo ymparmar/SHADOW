@@ -31,6 +31,7 @@ export function initProfile() {
   $("#tgChat").value = alerts.telegramChatId || "";
   $("#waNumber").value = alerts.whatsapp || "";
   $("#themePick").value = localStorage.getItem("shadow_theme_v5") || "midnight";
+  if ($("#appearancePick")) $("#appearancePick").value = localStorage.getItem("shadow_appearance_v80") || "system";
 
   $("#aiProvider").addEventListener("change", () => fillModels($("#aiProvider").value));
   $("#btnSaveAi").addEventListener("click", () => {
@@ -111,7 +112,7 @@ export function initProfile() {
     await renderUpdateBanner();
     const installBtn = $("#btnInstallUpdateProfile");
     if (!info?.updateAvailable) {
-      if (status) status.textContent = `SHADOW ${info?.localVersion || "7.9.0"} is current.`;
+      if (status) status.textContent = `SHADOW ${info?.localVersion || "8.0.0"} is current.`;
       if (installBtn) installBtn.hidden = true;
       toast("SHADOW is up to date.");
       return;

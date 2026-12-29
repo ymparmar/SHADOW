@@ -1,7 +1,7 @@
 {
   "name": "shadow-digital-companion",
-  "version": "7.9.0",
-  "description": "SHADOW v7.9.0 — Learn hub with books, listen mode, articles, verified videos, and AI Feed",
+  "version": "8.0.0",
+  "description": "SHADOW v8.0.0 — light and dark design system, icons, and images on top of Learn, Trade, and Auto-Trade",
   "private": true,
   "type": "module",
   "scripts": {

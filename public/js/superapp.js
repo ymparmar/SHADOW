@@ -18,6 +18,8 @@ import { initListen } from "./listen.js";
 import { initArticles } from "./articles.js";
 import { initVideos } from "./videos.js";
 import { initLearn } from "./learn.js";
+import { initTheme } from "./theme.js";
+import { hydrateIcons } from "./icons.js";
 
 export function switchTab(tab) {
   $$(".tab-panel").forEach((panel) => panel.classList.toggle("active", panel.dataset.tab === tab));
@@ -48,6 +50,8 @@ function updateBadges() {
 export function initSuperApp() {
   const saved = localStorage.getItem("shadow_theme_v5") || "midnight";
   document.documentElement.setAttribute("data-theme", saved);
+  initTheme();
+  hydrateIcons();
 
   $$(".nav-btn").forEach((btn) => {
     btn.addEventListener("click", () => {

@@ -1,6 +1,7 @@
 import { $, escapeHtml, toast } from "./core.js";
 import { updatedTodayLabel } from "./freshness.js";
 import { keyIdeasText, startTtsListen } from "./listen.js";
+import { hydrateMedia, mediaImg } from "./media.js";
 
 const API_ORIGIN = location.hostname.endsWith("github.io") ? "https://shadow-v2-kohl.vercel.app" : "";
 let payload = null;
@@ -8,6 +9,7 @@ let payload = null;
 function cards(rows) {
   return rows.map((item) => `
     <article class="learn-card">
+      ${item.image ? mediaImg(item.image, "") : ""}
       <small>${escapeHtml(item.source)} · ${escapeHtml(item.author || item.source)}${item.minutes ? ` · ${item.minutes} min` : ""}</small>
       <strong>${escapeHtml(item.title)}</strong>
       <p>${escapeHtml(item.why)}</p>
@@ -46,6 +48,7 @@ function render() {
     <h3>Live feeds</h3>
     ${cards(live) || `<div class="empty-state"><strong>Live feeds are empty right now.</strong><p>SHADOW does not invent headlines.</p></div>`}
   `;
+  hydrateMedia(box);
 }
 
 async function load({ refresh = false } = {}) {

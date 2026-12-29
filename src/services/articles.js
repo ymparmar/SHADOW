@@ -30,7 +30,9 @@ export function parseArticleRss(xml, source, category) {
     const link = decodeXml(inner(block, "link") || inner(block, "guid") || (block.match(/<link[^>]+href="([^"]+)"/i)?.[1] || "")).trim();
     if (!title || !/^https?:\/\//i.test(link)) continue;
     const published = Date.parse(inner(block, "pubDate") || inner(block, "published") || inner(block, "updated") || "");
+    const image = (block.match(/<media:thumbnail[^>]+url="([^"]+)"/i) || block.match(/<media:content[^>]+url="([^"]+)"/i) || block.match(/<enclosure[^>]+url="([^"]+)"[^>]+type="image\//i) || [])[1] || "";
     items.push({
+      image: /^https:\/\//i.test(image) ? image : "",
       id: `live|${link}`,
       title,
       author: source,

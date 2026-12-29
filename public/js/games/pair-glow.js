@@ -1,4 +1,4 @@
-import { fitCanvas } from "./engine.js";
+import { fitCanvas , gamePalette } from "./engine.js";
 import { shuffle } from "./rng.js";
 
 const GLYPHS = ["▲", "●", "■", "◆", "★", "✚"];
@@ -14,14 +14,14 @@ export function createGame({ canvas, rng, level, onScore, onOver, beep }) {
   }
   function draw() {
     const { ctx, width, height } = view;
-    ctx.fillStyle = "#071018";
+    ctx.fillStyle = gamePalette().bg;
     ctx.fillRect(0, 0, width, height);
     const cols = 4;
     const cell = Math.min(64, (width - 24) / cols);
     cards.forEach((card, i) => {
       const x = 12 + (i % cols) * cell;
       const y = 24 + Math.floor(i / cols) * cell;
-      ctx.fillStyle = card.done ? "#163044" : "#122033";
+      ctx.fillStyle = card.done ? gamePalette().cell : gamePalette().cell;
       ctx.fillRect(x, y, cell - 8, cell - 8);
       if (card.up || card.done) {
         ctx.fillStyle = "#3cf0ff";

@@ -1,4 +1,4 @@
-import { createLoop, fitCanvas } from "./engine.js";
+import { createLoop, fitCanvas , gamePalette } from "./engine.js";
 import { randInt } from "./rng.js";
 
 export function createGame({ canvas, rng, level, onScore, onOver, beep }) {
@@ -25,7 +25,7 @@ export function createGame({ canvas, rng, level, onScore, onOver, beep }) {
   });
   function draw() {
     const { ctx, width, height } = view;
-    ctx.fillStyle = "#071018";
+    ctx.fillStyle = gamePalette().bg;
     ctx.fillRect(0, 0, width, height);
     ctx.fillStyle = "#f0c36a";
     ctx.fillRect(food.x * cell + 8, food.y * cell + 8, cell - 2, cell - 2);

@@ -1,4 +1,4 @@
-import { createLoop, fitCanvas } from "./engine.js";
+import { createLoop, fitCanvas , gamePalette } from "./engine.js";
 
 export function createGame({ canvas, rng, level, onScore, onOver, beep }) {
   let view = fitCanvas(canvas);
@@ -15,14 +15,14 @@ export function createGame({ canvas, rng, level, onScore, onOver, beep }) {
   }
   function draw() {
     const { ctx, width, height } = view;
-    ctx.fillStyle = "#071018";
+    ctx.fillStyle = gamePalette().bg;
     ctx.fillRect(0, 0, width, height);
     ctx.strokeStyle = ready ? "#3dffb0" : "#ff6b8a";
     ctx.lineWidth = 10;
     ctx.beginPath();
     ctx.arc(width / 2, height / 2, 54, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.fillStyle = "#f6f8ff";
+    ctx.fillStyle = gamePalette().text;
     ctx.font = "600 16px sans-serif";
     ctx.fillText(ready ? "TAP" : "WAIT", width / 2 - 18, height / 2 + 6);
   }

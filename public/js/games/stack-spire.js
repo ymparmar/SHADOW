@@ -1,4 +1,4 @@
-import { createLoop, fitCanvas } from "./engine.js";
+import { createLoop, fitCanvas , gamePalette } from "./engine.js";
 
 export function createGame({ canvas, rng, level, onScore, onOver, beep }) {
   let view = fitCanvas(canvas);
@@ -20,7 +20,7 @@ export function createGame({ canvas, rng, level, onScore, onOver, beep }) {
   }
   function draw() {
     const { ctx, width, height } = view;
-    ctx.fillStyle = "#071018";
+    ctx.fillStyle = gamePalette().bg;
     ctx.fillRect(0, 0, width, height);
     stack.forEach((slab, i) => {
       ctx.fillStyle = i % 2 ? "#3cf0ff" : "#b56bff";

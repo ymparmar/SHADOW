@@ -1,4 +1,4 @@
-import { createLoop, fitCanvas } from "./engine.js";
+import { createLoop, fitCanvas , gamePalette } from "./engine.js";
 import { randInt } from "./rng.js";
 
 export function createGame({ canvas, rng, level, onScore, onOver, beep }) {
@@ -18,11 +18,11 @@ export function createGame({ canvas, rng, level, onScore, onOver, beep }) {
   });
   function draw(hitY) {
     const { ctx, width, height } = view;
-    ctx.fillStyle = "#071018";
+    ctx.fillStyle = gamePalette().bg;
     ctx.fillRect(0, 0, width, height);
     const w = width / lanes;
     for (let i = 0; i < lanes; i += 1) {
-      ctx.strokeStyle = "#163044";
+      ctx.strokeStyle = gamePalette().cell;
       ctx.strokeRect(i * w + 6, 8, w - 12, height - 16);
     }
     ctx.fillStyle = "#f0c36a";

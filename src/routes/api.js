@@ -53,8 +53,8 @@ apiRouter.get("/app/version", (_req, res) => {
   res.json({
     ok: true,
     version: config.version,
-    versionCode: 79,
-    notes: "SHADOW v7.9.0 Learn hub with books, listen mode, articles, verified videos, and AI Feed.",
+    versionCode: 80,
+    notes: "SHADOW v8.0.0 light and dark design system with icons, images, and the v7.9 Learn and Auto-Trade features.",
     apkUrl: "https://github.com/ymparmar/SHADOW/releases/latest/download/SHADOW-app-debug.apk",
     releaseApi: "https://api.github.com/repos/ymparmar/SHADOW/releases/latest"
   });

@@ -1,4 +1,4 @@
-import { fitCanvas } from "./engine.js";
+import { fitCanvas , gamePalette } from "./engine.js";
 import { randInt } from "./rng.js";
 
 export function createGame({ canvas, rng, onScore, onOver, beep }) {
@@ -14,7 +14,7 @@ export function createGame({ canvas, rng, onScore, onOver, beep }) {
   }
   function draw() {
     const { ctx, width, height } = view;
-    ctx.fillStyle = "#071018";
+    ctx.fillStyle = gamePalette().bg;
     ctx.fillRect(0, 0, width, height);
     const size = Math.min(width, height) - 24;
     const cell = size / 4;
@@ -22,10 +22,10 @@ export function createGame({ canvas, rng, onScore, onOver, beep }) {
     const oy = (height - size) / 2;
     if (grid.length !== 4) return;
     for (let y = 0; y < 4; y += 1) for (let x = 0; x < 4; x += 1) {
-      ctx.fillStyle = grid[y][x] ? "#163044" : "#0c1420";
+      ctx.fillStyle = grid[y][x] ? gamePalette().cell : gamePalette().cell;
       ctx.fillRect(ox + x * cell + 4, oy + y * cell + 4, cell - 8, cell - 8);
       if (grid[y][x]) {
-        ctx.fillStyle = "#f6f8ff";
+        ctx.fillStyle = gamePalette().text;
         ctx.font = "700 20px sans-serif";
         ctx.fillText(String(grid[y][x]), ox + x * cell + cell / 2 - 10, oy + y * cell + cell / 2 + 6);
       }
