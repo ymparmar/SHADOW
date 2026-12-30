@@ -64,16 +64,12 @@ class ReportScheduleWorker(context: Context, params: WorkerParameters) : Corouti
 class CatalogRefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         return try {
-            val url = URL("https://shadow-v2-kohl.vercel.app/api/learn/snapshot")
-            val conn = (url.openConnection() as HttpURLConnection).apply {
-                connectTimeout = 20_000
-                readTimeout = 30_000
-                setRequestProperty("Accept", "application/json")
-                setRequestProperty("User-Agent", "SHADOW-Android/7.9")
+            var text = fetchSnapshot("https://shadow-v2-kohl.vercel.app/api/learn/snapshot")
+            var json = JSONObject(text)
+            if (snapshotNeedsRefresh(json)) {
+                text = fetchSnapshot("https://shadow-v2-kohl.vercel.app/api/learn/snapshot?refresh=1")
+                json = JSONObject(text)
             }
-            val text = conn.inputStream.bufferedReader().use { it.readText() }
-            conn.disconnect()
-            val json = JSONObject(text)
             if (json.optString("generatedAt").isNotBlank()) {
                 LearnSnapshotStore.save(applicationContext, text)
             }
@@ -81,6 +77,28 @@ class CatalogRefreshWorker(context: Context, params: WorkerParameters) : Corouti
         } catch (_: Exception) {
             Result.retry()
         }
+    }
+
+    private fun fetchSnapshot(url: String): String {
+        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 20_000
+            readTimeout = 90_000
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("User-Agent", "SHADOW-Android/8.1")
+        }
+        return try {
+            conn.inputStream.bufferedReader().use { it.readText() }
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    private fun snapshotNeedsRefresh(json: JSONObject): Boolean {
+        if (json.optBoolean("stale") || json.optBoolean("refreshDue")) return true
+        val generated = json.optString("generatedAt")
+        if (generated.isBlank()) return true
+        val at = runCatching { java.time.Instant.parse(generated).toEpochMilli() }.getOrDefault(0L)
+        return at <= 0L || System.currentTimeMillis() - at >= 36L * 60L * 60L * 1000L
     }
 }
 

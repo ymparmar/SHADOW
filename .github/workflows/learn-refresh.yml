@@ -5,12 +5,17 @@ on:
     - cron: "15 2 * * *"
 permissions:
   contents: write
+concurrency:
+  group: learn-refresh
+  cancel-in-progress: false
 jobs:
   refresh:
     name: refreshLearnSnapshot
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
@@ -27,5 +32,5 @@ jobs:
             echo "Snapshot unchanged"
           else
             git commit -m "Refresh daily Learn snapshot"
-            git push
+            git push origin HEAD:main
           fi

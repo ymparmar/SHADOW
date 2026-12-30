@@ -57,7 +57,12 @@ async function loadLearnSnapshot({ refresh = false } = {}) {
   } catch { /* browser preview */ }
   try {
     const res = await fetch(`${API_ORIGIN}/api/learn/snapshot${refresh ? "?refresh=1" : ""}`);
-    const data = await res.json();
+    let data = await res.json();
+    if (!refresh && data?.generatedAt && data.stale) {
+      const refreshed = await fetch(`${API_ORIGIN}/api/learn/snapshot?refresh=1`);
+      const next = await refreshed.json();
+      if (next?.generatedAt) data = next;
+    }
     if (data?.generatedAt) {
       saveJson("shadow_learn_snapshot_v79", data);
       if (meta) meta.textContent = updatedTodayLabel(data.generatedAt);

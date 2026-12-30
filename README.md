@@ -1,4 +1,6 @@
-# SHADOW v8.1.0
+# SHADOW v8.1.1
+
+SHADOW v8.1.1 keeps the daily Learn refresh reliable. Books, articles, and videos update from the Vercel cron, the GitHub Actions snapshot commit, and the Android worker. A temporary YouTube, RSS, or catalog failure keeps previously verified items instead of shrinking the list.
 
 SHADOW v8.1.0 adds a token-based light, dark, and AMOLED design system, Lucide icons, and richer images, on top of the v7.9 Learn hub, Auto-Trade watchdog, Games, Today, saved library, news, calendar, recharge, and Smart Alerts.
 
@@ -17,7 +19,7 @@ The Android wrapper in `app/` loads `https://ymparmar.github.io/SHADOW/`. After 
 3. **Listen** — Web Speech on the web and Android TextToSpeech in the APK, with a mini player, full player, speed, voice, sleep timer, and sentence highlight. Copyrighted books read only SHADOW key ideas. Matching public-domain LibriVox recordings play when the live API returns tracks.
 4. **Articles** — curated original links such as Paul Graham essays, plus live RSS headlines. SHADOW does not paste copyrighted article text.
 5. **Videos** — official YouTube embeds. Every ID is checked with YouTube oEmbed; dead IDs are skipped.
-6. **Daily freshness** — Vercel cron `0 2 * * *` UTC hits `/api/cron/refresh-learn`. GitHub Actions `learn-refresh.yml` runs `15 2 * * *` UTC, writes `data/learn-snapshot.json`, and commits it. The app shows `Updated today HH:MM` and a stale warning after 36 hours.
+6. **Daily freshness** — Vercel cron `0 2 * * *` UTC hits `/api/cron/refresh-learn`. GitHub Actions `learn-refresh.yml` runs `15 2 * * *` UTC, writes `data/learn-snapshot.json`, and commits it. The API serves the newest of the bundled snapshot, `/tmp`, and the published GitHub snapshot. The app shows `Updated today HH:MM` and a stale warning after 36 hours. Set `CRON_SECRET` on the Vercel project and redeploy so cron calls send `Authorization: Bearer …`. Actions needs workflow write permission to commit the snapshot.
 7. **Auto-Trade watchdog** — WorkManager checks every 15 minutes, restarts the foreground scanner, sends a 4-hour hold heartbeat, and alerts if no market check happened for 30 minutes. Daily and monthly reports are scheduled by WorkManager for 21:00 IST.
 
 ## What's real in v7.8.0
