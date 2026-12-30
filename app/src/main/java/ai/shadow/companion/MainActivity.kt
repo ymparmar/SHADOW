@@ -678,6 +678,26 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
+        fun hapticPattern(kind: String): String {
+            runOnUiThread {
+                val timings = when (kind) {
+                    "confirm" -> longArrayOf(0, 24, 36, 28)
+                    "listen" -> longArrayOf(0, 30, 40, 18)
+                    else -> longArrayOf(0, 16)
+                }
+                vibratePattern(timings)
+            }
+            return "ok"
+        }
+
+        @JavascriptInterface
+        fun syncPresence(json: String): String {
+            PresenceStore.save(this@MainActivity, json)
+            ShadowWidgetProvider.refresh(this@MainActivity)
+            return "saved"
+        }
+
+        @JavascriptInterface
         fun syncAutoTrade(jsonConfig: String): String {
             val result = AutoTradeController.syncFromWeb(this@MainActivity, jsonConfig)
             try {
@@ -846,6 +866,25 @@ class MainActivity : Activity() {
                 }
             }
             return "listening"
+        }
+    }
+
+    private fun vibratePattern(timings: LongArray) {
+        try {
+            if (Build.VERSION.SDK_INT >= 31) {
+                val manager = getSystemService(VibratorManager::class.java)
+                manager.defaultVibrator.vibrate(VibrationEffect.createWaveform(timings, -1))
+            } else {
+                @Suppress("DEPRECATION")
+                val vibrator = getSystemService(VIBRATOR_SERVICE) as Vibrator
+                if (Build.VERSION.SDK_INT >= 26) {
+                    vibrator.vibrate(VibrationEffect.createWaveform(timings, -1))
+                } else {
+                    @Suppress("DEPRECATION")
+                    vibrator.vibrate(timings, -1)
+                }
+            }
+        } catch (_: Exception) {
         }
     }
 

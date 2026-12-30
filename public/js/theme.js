@@ -9,11 +9,20 @@ export function resolvedAppearance(pref = appearancePref()) {
   return window.matchMedia?.("(prefers-color-scheme: light)")?.matches ? "light" : "dark";
 }
 
+function istDaypart(now = new Date()) {
+  const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", hour12: false }).format(now));
+  if (hour >= 5 && hour < 12) return "morning";
+  if (hour >= 12 && hour < 17) return "afternoon";
+  if (hour >= 17 && hour < 21) return "evening";
+  return "night";
+}
+
 export function applyAppearance(pref = appearancePref(), { animate = false } = {}) {
   const resolved = resolvedAppearance(pref);
   const root = document.documentElement;
   if (animate) root.classList.add("theme-animate");
   root.setAttribute("data-appearance", resolved);
+  root.setAttribute("data-daypart", istDaypart());
   root.setAttribute("data-appearance-pref", pref);
   root.style.colorScheme = resolved === "light" ? "light" : "dark";
   const meta = document.querySelector('meta[name="theme-color"]');

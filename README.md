@@ -1,4 +1,6 @@
-# SHADOW v8.1.1
+# SHADOW v8.2.0
+
+SHADOW v8.2.0 turns Today into a personal OS home. A living core greets Yashrajsinh by India time of day, reads a briefing built only from data already on the device or live APIs, and listens when the core is held. Empty sources stay empty and say what to set up.
 
 SHADOW v8.1.1 keeps the daily Learn refresh reliable. Books, articles, and videos update from the Vercel cron, the GitHub Actions snapshot commit, and the Android worker. A temporary YouTube, RSS, or catalog failure keeps previously verified items instead of shrinking the list.
 

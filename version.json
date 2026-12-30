@@ -1,7 +1,7 @@
 {
-  "version": "8.1.1",
-  "versionCode": 82,
-  "notes": "SHADOW v8.1.1: daily Learn refresh stays current, and a temporary source failure keeps previously verified books, articles, and videos.",
+  "version": "8.2.0",
+  "versionCode": 83,
+  "notes": "SHADOW v8.2.0: a living Today core, a real daily briefing, and hold-to-talk.",
   "apkUrl": "https://github.com/ymparmar/SHADOW/releases/latest/download/SHADOW-app-debug.apk",
   "releaseApi": "https://api.github.com/repos/ymparmar/SHADOW/releases/latest",
   "pages": "https://ymparmar.github.io/SHADOW/version.json"

@@ -1,7 +1,18 @@
-import { $, escapeHtml, loadJson, saveJson, toast } from "./core.js";
+import { $, escapeHtml, haptic, loadJson, playChime, saveJson, toast } from "./core.js";
 import { liveUpdatedLabel, updatedTodayLabel } from "./freshness.js";
 import { featuredSaved } from "./saved-library.js";
 import { currentlyReading } from "./books.js";
+import { mountCoreOrb } from "./core-orb.js";
+import {
+  NEWS_CACHE_KEY,
+  OWNER_KEY,
+  SOUND_KEY,
+  STANDBY_KEY,
+  buildBriefing,
+  cardOrder,
+  daypart,
+  ownerName
+} from "./presence.js";
 
 function switchTab(tab) {
   document.querySelector(`.nav-btn[data-tab="${tab}"]`)?.click();
@@ -40,14 +51,84 @@ function moneyToday() {
   return { cash, pnl };
 }
 
+function learnSnapshot() {
+  const native = (() => {
+    try {
+      const raw = window.AndroidBridge?.getLearnSnapshot?.();
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  })();
+  return native?.generatedAt ? native : loadJson("shadow_learn_snapshot_v79", null);
+}
+
+function currentBriefing() {
+  return buildBriefing({
+    name: ownerName(localStorage.getItem(OWNER_KEY)),
+    pulse: moneyToday(),
+    bills: loadJson("shadow_smart_bills_v75", []).filter((bill) => !bill.handled),
+    learn: learnSnapshot(),
+    news: newsPayload || loadJson(NEWS_CACHE_KEY, null),
+    calendar: calendarPayload || calendarSnapshot(),
+    hasBridge: Boolean(window.AndroidBridge)
+  });
+}
+
+function speakBriefing(text) {
+  if (window.AndroidBridge?.listenSpeak) {
+    window.AndroidBridge.listenSpeak(text, "1", "");
+    return;
+  }
+  if (!window.speechSynthesis) {
+    toast("Speech is not available here.");
+    return;
+  }
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.rate = 1;
+  window.speechSynthesis.speak(utter);
+}
+
+function uiSound() {
+  if (localStorage.getItem(SOUND_KEY) !== "on") return;
+  playChime("success");
+}
+
+let orb = null;
+let coreListening = false;
+
 function billsDue() {
   const rows = loadJson("shadow_smart_bills_v75", []).filter((bill) => !bill.handled);
   return rows.slice(0, 3);
 }
 
+function cardHtml(id, data) {
+  return `
+    <button type="button" class="bento-card ${id === "money" || id === "news" ? "wide" : ""}" data-jump-tab="${id === "bills" ? "alerts" : id}">
+      <small>${escapeHtml(data.kicker)}</small>
+      <strong>${escapeHtml(data.title)}</strong>
+      <span>${escapeHtml(data.detail)}</span>
+    </button>
+  `;
+}
+
 export function renderToday() {
   const grid = $("#todayBento");
   if (!grid) return;
+  document.documentElement.setAttribute("data-daypart", daypart());
+  const briefing = currentBriefing();
+  const greet = $("#coreGreeting");
+  const line = $("#coreBriefing");
+  if (greet) greet.textContent = briefing.greeting;
+  if (line) line.textContent = briefing.lines.slice(1, 4).join(" ");
+  try {
+    window.AndroidBridge?.syncPresence?.(JSON.stringify({
+      line: briefing.lines[1] || briefing.greeting,
+      greeting: briefing.greeting
+    }));
+  } catch { /* browser preview */ }
+
   const { cash, pnl } = moneyToday();
   const bills = billsDue();
   const events = (calendarPayload?.events || []).filter((event) => {
@@ -58,39 +139,36 @@ export function renderToday() {
   });
   const saved = featuredSaved();
   const reading = currentlyReading();
-  const headline = newsPayload?.items?.[0];
-  grid.innerHTML = `
-    <button type="button" class="bento-card wide" data-jump-tab="money">
-      <small>AAJ KA PAISA</small>
-      <strong>${escapeHtml(cash)}</strong>
-      <span>Trade P&L ${escapeHtml(pnl)}</span>
-    </button>
-    <button type="button" class="bento-card" data-jump-tab="alerts">
-      <small>BILLS</small>
-      <strong>${bills.length ? escapeHtml(bills[0].service) : "None due"}</strong>
-      <span>${bills.length ? `${bills.length} on watchlist` : "Watchlist empty"}</span>
-    </button>
-    <button type="button" class="bento-card" data-jump-tab="calendar">
-      <small>CALENDAR</small>
-      <strong>${!window.AndroidBridge ? "Needs Android" : events.length ? escapeHtml(events[0].title) : "No events today"}</strong>
-      <span>${!window.AndroidBridge ? "Calendar stays on the phone" : calendarPayload?.hasPermission ? `${events.length} today` : "Phone calendar permission"}</span>
-    </button>
-    <button type="button" class="bento-card wide" data-jump-tab="news">
-      <small>TOP NEWS</small>
-      <strong>${headline ? escapeHtml(headline.title) : "Live digest loading"}</strong>
-      <span>${newsPayload?.fetchedAt ? liveUpdatedLabel(newsPayload.fetchedAt) : "Fetching live RSS…"}</span>
-    </button>
-    <button type="button" class="bento-card" data-jump-tab="learn">
-      <small>CURRENTLY READING</small>
-      <strong>${reading ? escapeHtml(reading.title) : "No book open"}</strong>
-      <span>${reading ? escapeHtml(reading.author) : "Open Books"}</span>
-    </button>
-    <button type="button" class="bento-card" data-jump-tab="saved">
-      <small>SAVED REEL</small>
-      <strong>${saved ? escapeHtml(saved.author || saved.kind) : "Library empty"}</strong>
-      <span>${saved ? "Open library" : "Share from Instagram"}</span>
-    </button>
-  `;
+  const headline = (newsPayload || loadJson(NEWS_CACHE_KEY, null))?.items?.[0];
+  const cards = {
+    money: { kicker: "AAJ KA PAISA", title: cash, detail: `Trade P&L ${pnl}` },
+    bills: {
+      kicker: "BILLS",
+      title: bills.length ? bills[0].service : "None due",
+      detail: bills.length ? `${bills.length} on watchlist` : "Watchlist empty"
+    },
+    calendar: {
+      kicker: "CALENDAR",
+      title: !window.AndroidBridge ? "Needs Android" : events.length ? events[0].title : "No events today",
+      detail: !window.AndroidBridge ? "Calendar stays on the phone" : calendarPayload?.hasPermission ? `${events.length} today` : "Phone calendar permission"
+    },
+    news: {
+      kicker: "TOP NEWS",
+      title: headline ? headline.title : "Live news has not arrived yet",
+      detail: newsPayload?.fetchedAt ? liveUpdatedLabel(newsPayload.fetchedAt) : "Waiting for the live digest"
+    },
+    learn: {
+      kicker: "CURRENTLY READING",
+      title: reading ? reading.title : "No book open",
+      detail: reading ? reading.author : "Open Books"
+    },
+    saved: {
+      kicker: "SAVED REEL",
+      title: saved ? (saved.author || saved.kind) : "Library empty",
+      detail: saved ? "Open library" : "Share from Instagram"
+    }
+  };
+  grid.innerHTML = cardOrder().map((id) => cardHtml(id, cards[id])).join("");
 }
 
 function renderNews() {
@@ -152,8 +230,9 @@ async function loadNews({ refresh = false } = {}) {
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
     newsPayload = data;
+    if (data?.items) saveJson(NEWS_CACHE_KEY, data);
   } catch (err) {
-    newsPayload = { ok: false, items: [], note: err.message || "Live news unavailable", fetchedAt: new Date().toISOString() };
+    newsPayload = loadJson(NEWS_CACHE_KEY, null) || { ok: false, items: [], note: err.message || "Live news unavailable", fetchedAt: new Date().toISOString() };
   }
   renderNews();
   renderToday();
@@ -192,11 +271,117 @@ function runCommand(raw) {
   }
 }
 
+function startCoreListen() {
+  coreListening = true;
+  orb?.setListening(true);
+  haptic(24);
+  uiSound();
+  $("#shadowCore")?.classList.add("listening");
+  if (window.AndroidBridge?.startSpeechRecognition) {
+    window.AndroidBridge.startSpeechRecognition();
+    return;
+  }
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) {
+    coreListening = false;
+    orb?.setListening(false);
+    toast("Voice input is not available in this browser.");
+    return;
+  }
+  const rec = new SpeechRec();
+  rec.lang = navigator.language || "en-IN";
+  rec.onresult = (event) => {
+    const text = event.results?.[0]?.[0]?.transcript || "";
+    if (text) runCommand(text);
+  };
+  rec.onend = () => {
+    coreListening = false;
+    orb?.setListening(false);
+    $("#shadowCore")?.classList.remove("listening");
+  };
+  rec.start();
+}
+
+function stopCoreListen() {
+  coreListening = false;
+  orb?.setListening(false);
+  $("#shadowCore")?.classList.remove("listening");
+}
+
 export function initToday() {
+  newsPayload = loadJson(NEWS_CACHE_KEY, null);
   renderTopicChips();
   renderCalendar();
   renderToday();
   loadNews();
+  fetch(`${API_ORIGIN}/api/learn/snapshot`).then((res) => res.json()).then((data) => {
+    if (!data?.generatedAt) return;
+    saveJson("shadow_learn_snapshot_v79", data);
+    renderToday();
+  }).catch(() => {});
+  orb = mountCoreOrb($("#coreCanvas"));
+  const core = $("#shadowCore");
+  let holdTimer = 0;
+  core?.addEventListener("pointerdown", () => {
+    holdTimer = window.setTimeout(() => startCoreListen(), 280);
+  });
+  const endHold = () => window.clearTimeout(holdTimer);
+  core?.addEventListener("pointerup", endHold);
+  core?.addEventListener("pointerleave", endHold);
+  core?.addEventListener("pointercancel", endHold);
+  $("#btnHearBriefing")?.addEventListener("click", () => {
+    haptic(18);
+    uiSound();
+    speakBriefing(currentBriefing().spoken);
+  });
+  window.ShadowRouteSpeech = (text) => {
+    if (!coreListening) return false;
+    stopCoreListen();
+    runCommand(text);
+    return true;
+  };
+  const ownerInput = $("#ownerNameInput");
+  if (ownerInput) {
+    ownerInput.value = ownerName(localStorage.getItem(OWNER_KEY));
+    ownerInput.addEventListener("change", () => {
+      localStorage.setItem(OWNER_KEY, ownerName(ownerInput.value));
+      renderToday();
+    });
+  }
+  const soundToggle = $("#btnUiSound");
+  if (soundToggle) {
+    const syncSound = () => soundToggle.setAttribute("aria-pressed", localStorage.getItem(SOUND_KEY) === "on" ? "true" : "false");
+    syncSound();
+    soundToggle.addEventListener("click", () => {
+      localStorage.setItem(SOUND_KEY, localStorage.getItem(SOUND_KEY) === "on" ? "off" : "on");
+      syncSound();
+    });
+  }
+  const standbyToggle = $("#btnStandby");
+  if (standbyToggle) {
+    const syncStandby = () => standbyToggle.setAttribute("aria-pressed", localStorage.getItem(STANDBY_KEY) === "on" ? "true" : "false");
+    syncStandby();
+    standbyToggle.addEventListener("click", () => {
+      localStorage.setItem(STANDBY_KEY, localStorage.getItem(STANDBY_KEY) === "on" ? "off" : "on");
+      syncStandby();
+    });
+  }
+  let idleTimer = 0;
+  const armStandby = () => {
+    window.clearTimeout(idleTimer);
+    $("#standbyScreen")?.setAttribute("hidden", "");
+    if (localStorage.getItem(STANDBY_KEY) !== "on") return;
+    idleTimer = window.setTimeout(() => {
+      const screen = $("#standbyScreen");
+      if (!screen) return;
+      $("#standbyLine").textContent = currentBriefing().lines[1] || currentBriefing().greeting;
+      screen.removeAttribute("hidden");
+    }, 90000);
+  };
+  ["pointerdown", "keydown"].forEach((name) => window.addEventListener(name, armStandby));
+  $("#standbyScreen")?.addEventListener("click", armStandby);
+  armStandby();
+  window.ShadowStandby = { arm: armStandby };
   $("#btnNewsRefresh")?.addEventListener("click", () => loadNews({ refresh: true }));
   $("#btnCalendarRefresh")?.addEventListener("click", () => {
     renderCalendar();

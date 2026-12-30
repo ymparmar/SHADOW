@@ -9,7 +9,7 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <title>SHADOW v8.1.1</title>
+  <title>SHADOW v8.2.0</title>
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
@@ -19,8 +19,8 @@
         <button class="icon-btn" id="btnToggleThreads" title="Conversations" aria-label="Toggle conversations" data-icon="menu"></button>
         <img class="brand-mark" src="icons/icon-192.png" alt="SHADOW">
         <div>
-          <div class="brand">SHADOW <span class="ver">v8.1.1</span></div>
-          <div class="brand-sub" id="brandSub">COMMAND SUPER-APP</div>
+          <div class="brand">SHADOW <span class="ver">v8.2.0</span></div>
+          <div class="brand-sub" id="brandSub">PERSONAL OS</div>
         </div>
       </div>
       <div class="topbar-right">
@@ -81,16 +81,23 @@
     <div class="stage-wrap">
       
       <section class="tab-panel active" id="tab-today" data-tab="today">
-        <div class="page-head">
-          <div>
-            <div class="kicker">AAJ KA BOARD</div>
-            <h2>Today</h2>
+        <div class="core-stage">
+          <button type="button" class="shadow-core" id="shadowCore" aria-label="Hold to talk to SHADOW">
+            <canvas id="coreCanvas" width="220" height="220"></canvas>
+          </button>
+          <p class="core-kicker">SHADOW CORE</p>
+          <h2 id="coreGreeting">SHADOW</h2>
+          <p class="core-briefing" id="coreBriefing">Reading today's real signals…</p>
+          <div class="row core-actions">
+            <button type="button" class="ghost-btn small" id="btnHearBriefing">Hear briefing</button>
+            <span class="muted">Hold the core to talk</span>
           </div>
         </div>
         <form class="command-bar" id="commandForm">
           <input id="commandInput" maxlength="160" placeholder="Poocho: news, saved reel, BTC, flight, bill…" aria-label="SHADOW command bar">
           <button class="primary-btn" type="submit">Go</button>
         </form>
+        <div class="kicker next-kicker">WHAT YOU NEED NEXT</div>
         <div class="bento-grid" id="todayBento"></div>
         <div class="card quiet-card">
           <div class="kicker">TRAVEL SHORTCUTS</div>
@@ -808,8 +815,16 @@
             <option value="violet">Violet accent</option>
             <option value="gold">Gold accent</option>
           </select>
+          <label class="field" for="ownerNameInput">Name SHADOW uses</label>
+          <input id="ownerNameInput" maxlength="40" value="Yashrajsinh" aria-label="Name SHADOW uses">
           <div class="action-row">
             <button type="button" class="switch" id="btnVoiceProfile" aria-pressed="false" aria-label="Spoken replies"><i></i></button><span>Spoken replies</span>
+          </div>
+          <div class="action-row">
+            <button type="button" class="switch" id="btnUiSound" aria-pressed="false" aria-label="Interface sounds"><i></i></button><span>Interface sounds</span>
+          </div>
+          <div class="action-row">
+            <button type="button" class="switch" id="btnStandby" aria-pressed="false" aria-label="Standby screen"><i></i></button><span>Standby after idle</span>
           </div>
         </div>
 
@@ -1285,6 +1300,10 @@
       <p class="muted" id="inAppNote"></p>
       <iframe id="inAppFrame" title="In-app browser" referrerpolicy="no-referrer"></iframe>
     </section>
+    <div class="standby-screen" id="standbyScreen" hidden>
+      <p class="core-kicker">SHADOW</p>
+      <strong id="standbyLine">SHADOW is quiet.</strong>
+    </div>
     <div class="toast" id="toast" hidden></div>
   </div>
 
