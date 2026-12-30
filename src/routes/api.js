@@ -24,7 +24,7 @@ import { getLibriVoxAudio } from "../services/librivox.js";
 import { getArticles } from "../services/articles.js";
 import { getVideos } from "../services/videos.js";
 import { getLearnSnapshot, refreshLearnSnapshot } from "../services/learnRefresh.js";
-import { cronAuthorized } from "../services/cronAuth.js";
+import { cronAuthorized, cronSecretConfigured } from "../services/cronAuth.js";
 
 export const apiRouter = Router();
 const chatRateLimiter = createRateLimiter();
@@ -87,8 +87,11 @@ apiRouter.get("/learn/snapshot", learnRateLimiter, async (req, res, next) => {
 
 apiRouter.get("/cron/refresh-learn", async (req, res, next) => {
   try {
+    if (!cronSecretConfigured()) {
+      return res.status(503).json({ error: "CRON_SECRET is not configured. Set it on the Vercel project and redeploy." });
+    }
     if (!cronAuthorized(req.headers)) {
-      return res.status(401).json({ error: "Cron refresh requires CRON_SECRET or a Vercel cron request." });
+      return res.status(401).json({ error: "Cron refresh requires Authorization: Bearer CRON_SECRET." });
     }
     const payload = await refreshLearnSnapshot();
     res.json({ ok: payload.ok, generatedAt: payload.generatedAt });

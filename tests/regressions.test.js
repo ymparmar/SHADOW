@@ -39,8 +39,9 @@ test("cron refresh rejects the old query flag", () => {
   const api = fs.readFileSync(path.join(ROOT, "src/routes/api.js"), "utf8");
   const auth = fs.readFileSync(path.join(ROOT, "src/services/cronAuth.js"), "utf8");
   assert.match(api, /cronAuthorized/);
+  assert.match(api, /cronSecretConfigured/);
   assert.match(auth, /CRON_SECRET/);
-  assert.match(auth, /x-vercel-cron-schedule/);
+  assert.doesNotMatch(auth, /vercel-cron/);
   assert.doesNotMatch(api, /query\.cron/);
 });
 

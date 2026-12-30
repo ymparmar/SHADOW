@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cronAuthorized, LEARN_CRON_SCHEDULE } from "../src/services/cronAuth.js";
+import { cronAuthorized, cronSecretConfigured } from "../src/services/cronAuth.js";
 import {
   classifySourceStatus,
   dailyRefreshDue,
@@ -11,29 +11,28 @@ import {
   pickNewestSnapshot
 } from "../src/services/learnRefresh.js";
 
-test("cron auth accepts the Vercel bearer secret and rejects a bare public call", () => {
+test("cron auth accepts only the Vercel bearer secret", () => {
   const env = { CRON_SECRET: "learn-secret" };
+  assert.equal(cronSecretConfigured(env), true);
   assert.equal(cronAuthorized({ authorization: "Bearer learn-secret" }, env), true);
   assert.equal(cronAuthorized({ authorization: "Bearer wrong" }, env), false);
   assert.equal(cronAuthorized({
     "user-agent": "vercel-cron/1.0",
-    "x-vercel-cron-schedule": LEARN_CRON_SCHEDULE,
+    "x-vercel-cron-schedule": "0 2 * * *",
     "x-vercel-cron": "1"
   }, env), false);
   assert.equal(cronAuthorized({}, env), false);
 });
 
-test("cron auth accepts Vercel cron headers only when CRON_SECRET is unset", () => {
+test("cron auth fails closed when CRON_SECRET is unset", () => {
   const env = { CRON_SECRET: "" };
+  assert.equal(cronSecretConfigured(env), false);
   assert.equal(cronAuthorized({
+    authorization: "Bearer anything",
     "user-agent": "vercel-cron/1.0",
-    "x-vercel-cron-schedule": LEARN_CRON_SCHEDULE
-  }, env), true);
-  assert.equal(cronAuthorized({ "x-vercel-cron": "1" }, env), false);
-  assert.equal(cronAuthorized({
-    "user-agent": "Mozilla/5.0",
-    "x-vercel-cron-schedule": LEARN_CRON_SCHEDULE
+    "x-vercel-cron-schedule": "0 2 * * *"
   }, env), false);
+  assert.equal(cronAuthorized({ "x-vercel-cron": "1" }, env), false);
 });
 
 test("a temporary source failure keeps previously verified catalog items", () => {
