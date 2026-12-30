@@ -24,6 +24,7 @@ import { getLibriVoxAudio } from "../services/librivox.js";
 import { getArticles } from "../services/articles.js";
 import { getVideos } from "../services/videos.js";
 import { getLearnSnapshot, refreshLearnSnapshot } from "../services/learnRefresh.js";
+import { cronAuthorized, cronSecretConfigured } from "../services/cronAuth.js";
 
 export const apiRouter = Router();
 const chatRateLimiter = createRateLimiter();
@@ -53,8 +54,8 @@ apiRouter.get("/app/version", (_req, res) => {
   res.json({
     ok: true,
     version: config.version,
-    versionCode: 81,
-    notes: "SHADOW v8.1.0 light and dark design system with icons, images, and the v7.9 Learn and Auto-Trade features.",
+    versionCode: 82,
+    notes: "SHADOW v8.1.1 keeps the daily Learn refresh reliable and preserves videos, books, and articles when a source is temporarily down.",
     apkUrl: "https://github.com/ymparmar/SHADOW/releases/latest/download/SHADOW-app-debug.apk",
     releaseApi: "https://api.github.com/repos/ymparmar/SHADOW/releases/latest"
   });
@@ -86,12 +87,11 @@ apiRouter.get("/learn/snapshot", learnRateLimiter, async (req, res, next) => {
 
 apiRouter.get("/cron/refresh-learn", async (req, res, next) => {
   try {
-    const vercelCron = String(req.headers["x-vercel-cron"] || "") === "1";
-    const secret = String(process.env.CRON_SECRET || "");
-    const bearer = String(req.headers.authorization || "");
-    const secretOk = Boolean(secret) && bearer === `Bearer ${secret}`;
-    if (!vercelCron && !secretOk) {
-      return res.status(401).json({ error: "Cron refresh requires the Vercel cron header or CRON_SECRET." });
+    if (!cronSecretConfigured()) {
+      return res.status(503).json({ error: "CRON_SECRET is not configured. Set it on the Vercel project and redeploy." });
+    }
+    if (!cronAuthorized(req.headers)) {
+      return res.status(401).json({ error: "Cron refresh requires Authorization: Bearer CRON_SECRET." });
     }
     const payload = await refreshLearnSnapshot();
     res.json({ ok: payload.ok, generatedAt: payload.generatedAt });

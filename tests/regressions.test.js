@@ -37,8 +37,11 @@ test("shopping and food deal lists stay separate", () => {
 
 test("cron refresh rejects the old query flag", () => {
   const api = fs.readFileSync(path.join(ROOT, "src/routes/api.js"), "utf8");
-  assert.match(api, /x-vercel-cron/);
-  assert.match(api, /CRON_SECRET/);
+  const auth = fs.readFileSync(path.join(ROOT, "src/services/cronAuth.js"), "utf8");
+  assert.match(api, /cronAuthorized/);
+  assert.match(api, /cronSecretConfigured/);
+  assert.match(auth, /CRON_SECRET/);
+  assert.doesNotMatch(auth, /vercel-cron/);
   assert.doesNotMatch(api, /query\.cron/);
 });
 

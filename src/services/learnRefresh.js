@@ -6,12 +6,16 @@ import { ARTICLE_CATALOG, ARTICLE_CATEGORIES } from "../data/articlesCatalog.js"
 import { VIDEO_CATALOG, VIDEO_CATEGORIES } from "../data/videosCatalog.js";
 import { getBookCatalog, resetBookCache } from "./books.js";
 import { ARTICLE_FEEDS, parseArticleRss } from "./articles.js";
-import { verifyYoutubeId } from "./videos.js";
 
-const UA = "SHADOW-Learn/7.9 (daily catalog refresh)";
+const UA = "SHADOW-Learn/8.1 (daily catalog refresh)";
 const SNAPSHOT_FILE = path.join(ROOT_DIR, "data", "learn-snapshot.json");
+const PUBLIC_SNAPSHOT = path.join(ROOT_DIR, "public", "data", "learn-snapshot.json");
 const TMP_SNAPSHOT = path.join("/tmp", "shadow-learn-snapshot.json");
 const STALE_MS = 36 * 60 * 60 * 1000;
+const REMOTE_SNAPSHOTS = [
+  "https://ymparmar.github.io/SHADOW/data/learn-snapshot.json",
+  "https://raw.githubusercontent.com/ymparmar/SHADOW/main/data/learn-snapshot.json"
+];
 
 export const VIDEO_CHANNEL_FEEDS = [
   { source: "TED", category: "growth", channelId: "UCAuUUnT6oDeKwE6v1NGQxug" },
@@ -41,6 +45,8 @@ export const BOOK_SUBJECTS = {
 };
 
 let memorySnapshot = null;
+let remoteCache = { at: 0, snapshot: null };
+let refreshInFlight = null;
 
 async function fetchText(url) {
   const res = await fetch(url, { headers: { "User-Agent": UA, Accept: "*/*" } });
@@ -60,6 +66,80 @@ export function isSnapshotStale(generatedAt, now = Date.now()) {
   return now - ms >= STALE_MS;
 }
 
+export function lastDailyRefreshUtc(now = Date.now()) {
+  const date = new Date(now);
+  const today = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(), 2, 0, 0);
+  return now >= today ? today : today - 24 * 60 * 60 * 1000;
+}
+
+export function dailyRefreshDue(generatedAt, now = Date.now()) {
+  const generated = Date.parse(generatedAt || "");
+  if (!Number.isFinite(generated)) return true;
+  const boundary = lastDailyRefreshUtc(now);
+  const catchUpAt = boundary + 75 * 60 * 1000;
+  if (now < catchUpAt) return generated < boundary - 24 * 60 * 60 * 1000;
+  return generated < boundary;
+}
+
+export function classifySourceStatus(status) {
+  if (status >= 200 && status < 400) return "live";
+  if (status === 404 || status === 410) return "gone";
+  return "unknown";
+}
+
+export function pickNewestSnapshot(candidates) {
+  let best = null;
+  for (const candidate of candidates) {
+    if (!candidate?.generatedAt) continue;
+    if (!best || Date.parse(candidate.generatedAt) > Date.parse(best.generatedAt)) best = candidate;
+  }
+  return best;
+}
+
+export function mergePreviousBooks(freshBooks, previousBooks) {
+  const books = [...(freshBooks || [])];
+  const known = new Set(books.map((book) => `${book.title || ""}`.toLowerCase()).filter(Boolean));
+  for (const book of previousBooks || []) {
+    const title = `${book?.title || ""}`.toLowerCase();
+    if (!title || !book.author || !book.coverUrl || known.has(title)) continue;
+    known.add(title);
+    books.push(book);
+  }
+  return books;
+}
+
+export function mergePreviousArticles(fresh, previous) {
+  const curated = [...(fresh?.curated || [])];
+  const live = [...(fresh?.live || [])];
+  const curatedIds = new Set(curated.map((item) => item.id));
+  const liveUrls = new Set(live.map((item) => item.url));
+  const unknown = new Set(fresh?.unknownIds || []);
+  for (const item of previous?.curated || []) {
+    if (!item?.id || curatedIds.has(item.id) || !unknown.has(item.id)) continue;
+    curated.push(item);
+    curatedIds.add(item.id);
+  }
+  const failedSources = new Set(fresh?.failedSources || []);
+  for (const item of previous?.live || []) {
+    if (!item?.url || liveUrls.has(item.url) || !failedSources.has(item.source)) continue;
+    live.push(item);
+    liveUrls.add(item.url);
+  }
+  return { curated, live };
+}
+
+export function mergePreviousVideos(freshVideos, previousVideos, keptIds) {
+  const videos = [...(freshVideos || [])];
+  const known = new Set(videos.map((video) => video.youtubeId));
+  const keep = new Set(keptIds || []);
+  for (const video of previousVideos || []) {
+    if (!video?.youtubeId || known.has(video.youtubeId) || !keep.has(video.youtubeId)) continue;
+    known.add(video.youtubeId);
+    videos.push(video);
+  }
+  return videos;
+}
+
 async function readSnapshotFile(file) {
   try {
     const raw = await fs.readFile(file, "utf8");
@@ -70,13 +150,36 @@ async function readSnapshotFile(file) {
   }
 }
 
+async function readRemoteSnapshot() {
+  if (process.env.NODE_TEST_CONTEXT || process.env.SHADOW_SKIP_REMOTE_SNAPSHOT === "1") return null;
+  if (remoteCache.snapshot && Date.now() - remoteCache.at < 10 * 60 * 1000) return remoteCache.snapshot;
+  const hits = [];
+  for (const url of REMOTE_SNAPSHOTS) {
+    try {
+      const res = await fetch(url, { headers: { "User-Agent": UA, Accept: "application/json" } });
+      if (!res.ok) continue;
+      const json = await res.json();
+      if (json?.generatedAt) hits.push(json);
+    } catch {
+      // A published snapshot is optional; the bundled file remains the fallback.
+    }
+  }
+  const newest = pickNewestSnapshot(hits);
+  if (newest) remoteCache = { at: Date.now(), snapshot: newest };
+  return newest;
+}
+
 export async function loadLearnSnapshot() {
-  if (memorySnapshot?.generatedAt) return memorySnapshot;
-  const disk = (await readSnapshotFile(TMP_SNAPSHOT))
-    || (await readSnapshotFile(SNAPSHOT_FILE))
-    || (await readSnapshotFile(path.join(ROOT_DIR, "public", "data", "learn-snapshot.json")));
-  if (disk) memorySnapshot = disk;
-  return disk;
+  const local = pickNewestSnapshot([
+    memorySnapshot,
+    await readSnapshotFile(TMP_SNAPSHOT),
+    await readSnapshotFile(SNAPSHOT_FILE),
+    await readSnapshotFile(PUBLIC_SNAPSHOT)
+  ]);
+  const remote = await readRemoteSnapshot();
+  const newest = pickNewestSnapshot([local, remote]);
+  if (newest) memorySnapshot = newest;
+  return newest;
 }
 
 async function saveLearnSnapshot(snapshot) {
@@ -85,8 +188,8 @@ async function saveLearnSnapshot(snapshot) {
   try {
     await fs.mkdir(path.dirname(SNAPSHOT_FILE), { recursive: true });
     await fs.writeFile(SNAPSHOT_FILE, body);
-    await fs.mkdir(path.join(ROOT_DIR, "public", "data"), { recursive: true });
-    await fs.writeFile(path.join(ROOT_DIR, "public", "data", "learn-snapshot.json"), body);
+    await fs.mkdir(path.dirname(PUBLIC_SNAPSHOT), { recursive: true });
+    await fs.writeFile(PUBLIC_SNAPSHOT, body);
   } catch {
     // Serverless disks are often read-only; keep the in-memory and /tmp copies.
   }
@@ -98,16 +201,32 @@ async function saveLearnSnapshot(snapshot) {
   return snapshot;
 }
 
-async function urlAlive(url) {
+async function probeUrl(url) {
   try {
     const res = await fetch(url, { method: "GET", redirect: "follow", headers: { "User-Agent": UA } });
-    return res.status < 400;
+    return classifySourceStatus(res.status);
   } catch {
-    return false;
+    return "unknown";
   }
 }
 
-async function refreshBooks() {
+async function probeYoutube(youtubeId) {
+  const url = `https://www.youtube.com/oembed?url=${encodeURIComponent(`https://www.youtube.com/watch?v=${youtubeId}`)}&format=json`;
+  try {
+    const res = await fetch(url, { headers: { "User-Agent": UA, Accept: "application/json" } });
+    if (res.ok) {
+      const data = await res.json();
+      if (data?.title) return { state: "live", title: data.title, author: data.author_name || "" };
+      return { state: "unknown" };
+    }
+    if (res.status === 404 || res.status === 410 || res.status === 401) return { state: "gone" };
+    return { state: "unknown" };
+  } catch {
+    return { state: "unknown" };
+  }
+}
+
+async function refreshBooks(previous) {
   resetBookCache();
   const catalog = await getBookCatalog({ refresh: true });
   const known = new Set((catalog.books || []).map((book) => `${book.title}`.toLowerCase()));
@@ -179,44 +298,56 @@ async function refreshBooks() {
       // Google Books can rate-limit; Open Library remains the primary live source.
     }
   }
+  const books = mergePreviousBooks([...(catalog.books || []), ...discovered], previous?.books);
   return {
-    ok: (catalog.books || []).length > 0,
+    ok: books.length > 0,
     categories: BOOK_CATEGORIES,
-    books: [...(catalog.books || []), ...discovered],
+    books,
     stats: {
       ...(catalog.stats || {}),
-      discovered: discovered.length,
-      resolved: (catalog.books || []).length + discovered.length
+      discovered: books.filter((book) => book.discovered).length,
+      resolved: books.length
     },
     note: catalog.note
   };
 }
 
-async function refreshArticles() {
+async function refreshArticles(previous) {
   const curated = [];
   const dropped = [];
+  const unknownIds = [];
   for (const item of ARTICLE_CATALOG) {
-    if (await urlAlive(item.url)) curated.push(item);
-    else dropped.push(item.id);
+    const state = await probeUrl(item.url);
+    if (state === "live") curated.push(item);
+    else if (state === "gone") dropped.push(item.id);
+    else unknownIds.push(item.id);
   }
   const live = [];
+  const failedSources = [];
   for (const feed of ARTICLE_FEEDS) {
     try {
       const hit = await fetchText(feed.url);
-      if (!hit.ok) continue;
+      if (!hit.ok) {
+        failedSources.push(feed.source);
+        continue;
+      }
       live.push(...parseArticleRss(hit.text, feed.source, feed.category).slice(0, 8));
     } catch {
-      // Skip a dead feed; do not invent headlines.
+      failedSources.push(feed.source);
     }
   }
+  const merged = mergePreviousArticles(
+    { curated, live, unknownIds, failedSources },
+    previous
+  );
   return {
-    ok: curated.length > 0 || live.length > 0,
+    ok: merged.curated.length > 0 || merged.live.length > 0,
     categories: ARTICLE_CATEGORIES,
-    curated,
-    live,
+    curated: merged.curated,
+    live: merged.live,
     dropped,
-    stats: { curated: curated.length, live: live.length, dropped: dropped.length },
-    note: "Daily refresh drops dead article URLs and pulls new live RSS headlines. SHADOW does not paste copyrighted article text."
+    stats: { curated: merged.curated.length, live: merged.live.length, dropped: dropped.length },
+    note: "Daily refresh drops confirmed-dead article URLs and pulls new live RSS headlines. A temporary source failure keeps the previous still-valid items."
   };
 }
 
@@ -243,13 +374,19 @@ function parseYoutubeFeed(xml, source, category) {
   return items;
 }
 
-async function refreshVideos() {
+async function refreshVideos(previous) {
   const videos = [];
   const skipped = [];
+  const keptIds = [];
   for (const row of VIDEO_CATALOG) {
-    const live = await verifyYoutubeId(row.youtubeId);
-    if (!live) skipped.push(row.youtubeId);
-    else videos.push({ ...row, liveTitle: live.title, liveAuthor: live.author });
+    const live = await probeYoutube(row.youtubeId);
+    if (live.state === "live") videos.push({ ...row, liveTitle: live.title, liveAuthor: live.author });
+    else if (live.state === "gone") skipped.push(row.youtubeId);
+    else {
+      keptIds.push(row.youtubeId);
+      const prior = (previous?.videos || []).find((video) => video.youtubeId === row.youtubeId);
+      videos.push(prior || row);
+    }
   }
   const known = new Set(videos.map((row) => row.youtubeId));
   for (const feed of VIDEO_CHANNEL_FEEDS) {
@@ -258,17 +395,29 @@ async function refreshVideos() {
       if (!hit.ok) continue;
       for (const item of parseYoutubeFeed(hit.text, feed.source, feed.category).slice(0, 3)) {
         if (known.has(item.youtubeId)) continue;
-        const live = await verifyYoutubeId(item.youtubeId);
-        if (!live) {
+        const live = await probeYoutube(item.youtubeId);
+        if (live.state === "gone") {
           skipped.push(item.youtubeId);
           continue;
         }
+        if (live.state !== "live") continue;
         known.add(item.youtubeId);
         videos.push({ ...item, liveTitle: live.title, liveAuthor: live.author });
       }
     } catch {
-      // Skip a dead channel feed.
+      // A 503 on one channel must not drop videos discovered on earlier days.
     }
+  }
+  for (const prior of previous?.videos || []) {
+    if (!prior?.youtubeId || known.has(prior.youtubeId)) continue;
+    const live = await probeYoutube(prior.youtubeId);
+    if (live.state === "gone") {
+      skipped.push(prior.youtubeId);
+      continue;
+    }
+    keptIds.push(prior.youtubeId);
+    known.add(prior.youtubeId);
+    videos.push(live.state === "live" ? { ...prior, liveTitle: live.title, liveAuthor: live.author } : prior);
   }
   return {
     ok: videos.length > 0,
@@ -276,40 +425,57 @@ async function refreshVideos() {
     videos,
     skipped,
     stats: { live: videos.length, skipped: skipped.length },
-    note: "Daily refresh re-checks every video with YouTube oEmbed and adds new official-channel uploads that are still public."
+    note: "Daily refresh re-checks videos with YouTube oEmbed. A temporary 503 keeps previously verified videos that are not confirmed gone."
   };
 }
 
 export async function refreshLearnSnapshot() {
-  const generatedAt = new Date().toISOString();
-  const [books, articles, videos] = await Promise.all([
-    refreshBooks(),
-    refreshArticles(),
-    refreshVideos()
-  ]);
-  const snapshot = {
-    ok: Boolean(books.ok || articles.ok || videos.ok),
-    generatedAt,
-    fetchedAt: generatedAt,
-    books: { ...books, generatedAt, fetchedAt: generatedAt },
-    articles: { ...articles, generatedAt, fetchedAt: generatedAt },
-    videos: { ...videos, generatedAt, fetchedAt: generatedAt },
-    staleAfterHours: 36
-  };
-  return saveLearnSnapshot(snapshot);
+  if (refreshInFlight) return refreshInFlight;
+  refreshInFlight = (async () => {
+    const previous = await loadLearnSnapshot();
+    const generatedAt = new Date().toISOString();
+    const [books, articles, videos] = await Promise.all([
+      refreshBooks(previous?.books),
+      refreshArticles(previous?.articles),
+      refreshVideos(previous?.videos)
+    ]);
+    const snapshot = {
+      ok: Boolean(books.ok || articles.ok || videos.ok),
+      generatedAt,
+      fetchedAt: generatedAt,
+      books: { ...books, generatedAt, fetchedAt: generatedAt },
+      articles: { ...articles, generatedAt, fetchedAt: generatedAt },
+      videos: { ...videos, generatedAt, fetchedAt: generatedAt },
+      staleAfterHours: 36
+    };
+    return saveLearnSnapshot(snapshot);
+  })();
+  try {
+    return await refreshInFlight;
+  } finally {
+    refreshInFlight = null;
+  }
+}
+
+function shouldCatchUpRefresh() {
+  return Boolean(process.env.VERCEL) && !process.env.NODE_TEST_CONTEXT;
 }
 
 export async function getLearnSnapshot({ refresh = false } = {}) {
   const current = await loadLearnSnapshot();
-  if (!refresh && current && !isSnapshotStale(current.generatedAt)) {
+  const due = dailyRefreshDue(current?.generatedAt);
+  if (!refresh && current && !due && !isSnapshotStale(current.generatedAt)) {
     return { ...current, cached: true, stale: false };
   }
-  if (!refresh && current) {
+  if (!refresh && current && !due) {
     return { ...current, cached: true, stale: isSnapshotStale(current.generatedAt) };
   }
-  if (!refresh) return null;
+  if (!refresh && current && due && !shouldCatchUpRefresh()) {
+    return { ...current, cached: true, stale: isSnapshotStale(current.generatedAt), refreshDue: true };
+  }
+  if (!refresh && !current) return null;
   const fresh = await refreshLearnSnapshot();
-  return { ...fresh, cached: false, stale: false };
+  return { ...fresh, cached: false, stale: false, refreshDue: false };
 }
 
 export function snapshotAgeHours(generatedAt, now = Date.now()) {

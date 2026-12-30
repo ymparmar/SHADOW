@@ -5,12 +5,17 @@ on:
     - cron: "15 2 * * *"
 permissions:
   contents: write
+concurrency:
+  group: learn-refresh
+  cancel-in-progress: false
 jobs:
   refresh:
     name: refreshLearnSnapshot
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
@@ -22,10 +27,10 @@ jobs:
         run: |
           git config user.name "shadow-learn-refresh"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/learn-snapshot.json public/data/learn-snapshot.json
+          git add -f -- data/learn-snapshot.json public/data/learn-snapshot.json
           if git diff --cached --quiet; then
             echo "Snapshot unchanged"
           else
             git commit -m "Refresh daily Learn snapshot"
-            git push
+            git push origin HEAD:main
           fi
