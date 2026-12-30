@@ -725,6 +725,17 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
+        fun getDeviceSignals(): String {
+            val battery = getSystemService(android.os.BatteryManager::class.java)
+                ?.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: -1
+            val online = getSystemService(android.net.ConnectivityManager::class.java)?.activeNetwork != null
+            return org.json.JSONObject()
+                .put("battery", battery)
+                .put("online", online)
+                .toString()
+        }
+
+        @JavascriptInterface
         fun getBatteryStatus(): String {
             val pm = getSystemService(PowerManager::class.java)
             val ignoring = pm.isIgnoringBatteryOptimizations(packageName)

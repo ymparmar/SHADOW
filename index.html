@@ -80,10 +80,11 @@
 
     <div class="stage-wrap">
       
-      <section class="tab-panel active" id="tab-today" data-tab="today">
-        <div class="core-stage">
+      <section class="tab-panel active immersive-today" id="tab-today" data-tab="today">
+        <div class="core-stage" id="coreStage">
+          <div class="hud-line" id="hudLine" aria-live="polite">Reading live signals…</div>
           <button type="button" class="shadow-core" id="shadowCore" aria-label="Hold to talk to SHADOW">
-            <canvas id="coreCanvas" width="220" height="220"></canvas>
+            <canvas id="coreCanvas" width="280" height="280"></canvas>
           </button>
           <p class="core-kicker">SHADOW CORE</p>
           <h2 id="coreGreeting">SHADOW</h2>
@@ -93,12 +94,14 @@
             <span class="muted">Hold the core to talk</span>
           </div>
         </div>
-        <form class="command-bar" id="commandForm">
-          <input id="commandInput" maxlength="160" placeholder="Poocho: news, saved reel, BTC, flight, bill…" aria-label="SHADOW command bar">
-          <button class="primary-btn" type="submit">Go</button>
-        </form>
-        <div class="kicker next-kicker">WHAT YOU NEED NEXT</div>
-        <div class="bento-grid" id="todayBento"></div>
+        <div class="today-sheet" id="todaySheet">
+          <form class="command-bar" id="commandForm">
+            <input id="commandInput" maxlength="160" placeholder="Poocho: news, saved reel, BTC, flight, bill…" aria-label="SHADOW command bar">
+            <button class="primary-btn" type="submit">Go</button>
+          </form>
+          <div class="kicker next-kicker">WHAT YOU NEED NEXT</div>
+          <div class="bento-grid" id="todayBento"></div>
+        </div>
         <div class="card quiet-card">
           <div class="kicker">TRAVEL SHORTCUTS</div>
           <p class="muted">Real booking sites. SHADOW fare invent nahi karta.</p>
@@ -1303,6 +1306,11 @@
     <div class="standby-screen" id="standbyScreen" hidden>
       <p class="core-kicker">SHADOW</p>
       <strong id="standbyLine">SHADOW is quiet.</strong>
+    </div>
+    <div class="boot-wake" id="bootWake" hidden>
+      <p class="core-kicker">SHADOW</p>
+      <strong id="bootLine">Waking</strong>
+      <span>Tap to skip</span>
     </div>
     <div class="toast" id="toast" hidden></div>
   </div>

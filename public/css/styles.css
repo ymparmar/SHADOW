@@ -679,8 +679,40 @@ label.field, .field-label { display: block; font-size: 11px; color: var(--dim); 
 
 .command-bar { display: flex; gap: 8px; margin: 8px 0 12px; }
 .command-bar input { flex: 1; min-height: 48px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); padding: 0 14px; }
-.core-stage { display: grid; justify-items: center; text-align: center; gap: 8px; margin: 4px 0 14px; padding: 18px 12px 8px; border: 1px solid var(--line); border-radius: 28px; background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 12%, var(--surface)), var(--surface)); box-shadow: var(--shadow); }
-.shadow-core { width: 168px; height: 168px; border: 0; border-radius: 50%; padding: 0; background: transparent; cursor: pointer; touch-action: none; }
+body.today-open .pulse-strip,
+body:has(#tab-today.active) .pulse-strip { display: none; }
+.immersive-today { display: flex; flex-direction: column; gap: 12px; }
+.core-stage {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 8px;
+  min-height: min(62vh, 560px);
+  margin: 0;
+  padding: 18px 16px 12px;
+  border: 1px solid var(--line);
+  border-radius: 32px;
+  overflow: hidden;
+  background:
+    radial-gradient(420px 280px at calc(50% + var(--tilt-x, 0px)) calc(28% + var(--tilt-y, 0px)), color-mix(in srgb, var(--accent) 28%, transparent), transparent 62%),
+    linear-gradient(180deg, color-mix(in srgb, var(--accent) 14%, var(--bg)), var(--surface));
+  box-shadow: var(--shadow);
+}
+.hud-line { width: 100%; color: var(--muted); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
+.shadow-core { width: min(62vw, 240px); height: min(62vw, 240px); border: 0; border-radius: 50%; padding: 0; background: transparent; cursor: pointer; touch-action: none; }
+.today-sheet { padding: 14px 12px 8px; border: 1px solid var(--line); border-radius: 28px 28px 18px 18px; background: var(--glass); backdrop-filter: blur(22px); box-shadow: var(--shadow); animation: sheetUp 420ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes sheetUp { from { transform: translateY(28px); opacity: 0.4; } to { transform: none; opacity: 1; } }
+.boot-wake { position: fixed; inset: 0; z-index: 90; display: grid; place-content: center; gap: 8px; text-align: center; background: var(--bg); color: var(--text); }
+.boot-wake[hidden] { display: none; }
+.boot-wake strong { font-family: var(--font-display); font-size: 34px; letter-spacing: 0.16em; }
+.bento-card.card-open { transform: scale(1.03); }
+.bottom-nav, .topbar { background: var(--glass); backdrop-filter: blur(24px) saturate(1.25); }
+.tab-panel.active { animation: panelIn 280ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes panelIn { from { opacity: 0.35; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .today-sheet, .tab-panel.active, .bento-card { animation: none; transition: none; }
+}
 .shadow-core canvas { width: 100%; height: 100%; display: block; }
 .shadow-core.listening { filter: drop-shadow(0 0 18px var(--accent)); }
 .core-kicker, .next-kicker { color: var(--cyan); letter-spacing: .14em; font-size: 10px; margin: 0; }

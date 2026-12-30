@@ -4,6 +4,7 @@ import { featuredSaved } from "./saved-library.js";
 import { currentlyReading } from "./books.js";
 import { mountCoreOrb } from "./core-orb.js";
 import {
+  BOOT_KEY,
   NEWS_CACHE_KEY,
   OWNER_KEY,
   SOUND_KEY,
@@ -13,6 +14,8 @@ import {
   daypart,
   ownerName
 } from "./presence.js";
+import { fetchLivePrices } from "./market.js";
+import { istDayKey } from "./ist.js";
 
 function switchTab(tab) {
   document.querySelector(`.nav-btn[data-tab="${tab}"]`)?.click();
@@ -46,9 +49,12 @@ function calendarSnapshot() {
 }
 
 function moneyToday() {
-  const cash = $("#pulseCash")?.textContent || "₹0";
-  const pnl = $("#pulsePnl")?.textContent || "—";
-  return { cash, pnl };
+  const cashText = $("#pulseCash")?.textContent || "₹0";
+  const pnlText = $("#pulsePnl")?.textContent || "—";
+  return {
+    cash: cashText === "No spend" ? "₹0" : cashText,
+    pnl: pnlText === "Flat" ? "+0.00" : pnlText
+  };
 }
 
 function learnSnapshot() {
@@ -87,6 +93,9 @@ function speakBriefing(text) {
   window.speechSynthesis.cancel();
   const utter = new SpeechSynthesisUtterance(text);
   utter.rate = 1;
+  utter.onstart = () => orb?.setState("speaking");
+  utter.onend = () => orb?.setState("idle");
+  utter.onerror = () => orb?.setState("idle");
   window.speechSynthesis.speak(utter);
 }
 
@@ -122,6 +131,8 @@ export function renderToday() {
   const line = $("#coreBriefing");
   if (greet) greet.textContent = briefing.greeting;
   if (line) line.textContent = briefing.lines.slice(1, 4).join(" ");
+  const hud = $("#hudLine");
+  if (hud && !hud.dataset.locked) hud.textContent = briefing.lines[1];
   try {
     window.AndroidBridge?.syncPresence?.(JSON.stringify({
       line: briefing.lines[1] || briefing.greeting,
@@ -141,7 +152,11 @@ export function renderToday() {
   const reading = currentlyReading();
   const headline = (newsPayload || loadJson(NEWS_CACHE_KEY, null))?.items?.[0];
   const cards = {
-    money: { kicker: "AAJ KA PAISA", title: cash, detail: `Trade P&L ${pnl}` },
+    money: {
+      kicker: "AAJ KA PAISA",
+      title: cash === "₹0" ? "No spend" : cash,
+      detail: pnl === "+0.00" || pnl === "0.00" || pnl === "Flat" ? "No trade result today" : `Trade P&L ${pnl}`
+    },
     bills: {
       kicker: "BILLS",
       title: bills.length ? bills[0].service : "None due",
@@ -271,12 +286,49 @@ function runCommand(raw) {
   }
 }
 
+let micStream = null;
+let micRaf = 0;
+
+async function watchMic() {
+  if (!navigator.mediaDevices?.getUserMedia) return;
+  try {
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    const source = ctx.createMediaStreamSource(micStream);
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 256;
+    source.connect(analyser);
+    const data = new Uint8Array(analyser.frequencyBinCount);
+    const tick = () => {
+      if (!coreListening) return;
+      analyser.getByteTimeDomainData(data);
+      let sum = 0;
+      for (const sample of data) sum += Math.abs(sample - 128);
+      orb?.setAmplitude(Math.min(1, sum / data.length / 28));
+      micRaf = requestAnimationFrame(tick);
+    };
+    tick();
+  } catch {
+    orb?.setAmplitude(0.25);
+  }
+}
+
+function stopMic() {
+  cancelAnimationFrame(micRaf);
+  micStream?.getTracks?.().forEach((track) => track.stop());
+  micStream = null;
+  orb?.setAmplitude(0);
+}
+
 function startCoreListen() {
   coreListening = true;
-  orb?.setListening(true);
+  orb?.setState("listening");
   haptic(24);
   uiSound();
   $("#shadowCore")?.classList.add("listening");
+  watchMic();
   if (window.AndroidBridge?.startSpeechRecognition) {
     window.AndroidBridge.startSpeechRecognition();
     return;
@@ -284,7 +336,8 @@ function startCoreListen() {
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SpeechRec) {
     coreListening = false;
-    orb?.setListening(false);
+    orb?.setState("idle");
+    stopMic();
     toast("Voice input is not available in this browser.");
     return;
   }
@@ -296,7 +349,8 @@ function startCoreListen() {
   };
   rec.onend = () => {
     coreListening = false;
-    orb?.setListening(false);
+    orb?.setState("idle");
+    stopMic();
     $("#shadowCore")?.classList.remove("listening");
   };
   rec.start();
@@ -304,8 +358,79 @@ function startCoreListen() {
 
 function stopCoreListen() {
   coreListening = false;
-  orb?.setListening(false);
+  orb?.setState("thinking");
+  stopMic();
   $("#shadowCore")?.classList.remove("listening");
+  window.setTimeout(() => orb?.setState("idle"), 700);
+}
+
+function runBootWake() {
+  const wake = $("#bootWake");
+  if (!wake) return;
+  const today = istDayKey();
+  if (localStorage.getItem(BOOT_KEY) === today) return;
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) {
+    localStorage.setItem(BOOT_KEY, today);
+    return;
+  }
+  wake.removeAttribute("hidden");
+  const finish = () => {
+    wake.setAttribute("hidden", "");
+    document.documentElement.classList.remove("boot-pending");
+    localStorage.setItem(BOOT_KEY, today);
+  };
+  wake.addEventListener("click", finish, { once: true });
+  window.setTimeout(finish, 1500);
+}
+
+async function refreshHud() {
+  const hud = $("#hudLine");
+  if (!hud) return;
+  orb?.setState("thinking");
+  const bits = [];
+  try {
+    const prices = await fetchLivePrices();
+    const btc = prices?.coins?.find((coin) => coin.symbol === "BTCUSDT" || coin.id === "BTCUSDT");
+    const price = Number(btc?.priceUsd || btc?.usd || 0);
+    if (price > 0) bits.push(`BTC $${Math.round(price).toLocaleString("en-US")}`);
+  } catch {
+    bits.push("BTC price unavailable");
+  }
+  const event = (calendarPayload?.events || [])[0];
+  if (event?.title) bits.push(event.title);
+  else if (!window.AndroidBridge) bits.push("Calendar on Android");
+  let battery = "";
+  try {
+    const native = window.AndroidBridge?.getDeviceSignals?.();
+    if (native) {
+      const parsed = JSON.parse(native);
+      if (Number.isFinite(parsed.battery)) battery = `${parsed.battery}%`;
+      bits.push(parsed.online === false ? "Offline" : "Online");
+    }
+  } catch { /* browser */ }
+  if (!battery && navigator.getBattery) {
+    try {
+      const info = await navigator.getBattery();
+      battery = `${Math.round(info.level * 100)}%`;
+    } catch { /* unsupported */ }
+  }
+  if (battery) bits.push(`Battery ${battery}`);
+  if (!window.AndroidBridge?.getDeviceSignals) bits.push(navigator.onLine ? "Online" : "Offline");
+  hud.textContent = bits.join("  ·  ");
+  hud.dataset.locked = "1";
+  orb?.setState("idle");
+}
+
+function bindParallax() {
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) return;
+  const stage = $("#coreStage");
+  if (!stage) return;
+  window.addEventListener("deviceorientation", (event) => {
+    const x = Math.max(-12, Math.min(12, Number(event.gamma) || 0));
+    const y = Math.max(-12, Math.min(12, Number(event.beta) || 0));
+    stage.style.setProperty("--tilt-x", `${x * 0.4}px`);
+    stage.style.setProperty("--tilt-y", `${y * 0.25}px`);
+  });
 }
 
 export function initToday() {
@@ -332,7 +457,18 @@ export function initToday() {
   $("#btnHearBriefing")?.addEventListener("click", () => {
     haptic(18);
     uiSound();
+    orb?.setState("speaking");
     speakBriefing(currentBriefing().spoken);
+    if (window.AndroidBridge?.listenSpeak) {
+      window.setTimeout(() => orb?.setState("idle"), Math.min(12000, currentBriefing().spoken.length * 55));
+    }
+  });
+  runBootWake();
+  refreshHud();
+  bindParallax();
+  document.body.classList.add("today-open");
+  window.addEventListener("shadow:tab", (event) => {
+    document.body.classList.toggle("today-open", event.detail === "today");
   });
   window.ShadowRouteSpeech = (text) => {
     if (!coreListening) return false;
@@ -400,8 +536,13 @@ export function initToday() {
   $("#todayBento")?.addEventListener("click", (event) => {
     const card = event.target.closest("[data-jump-tab]");
     if (!card) return;
-    if (card.dataset.jumpTab === "alerts") $("#btnSmartAlerts")?.click();
-    else switchTab(card.dataset.jumpTab);
+    haptic(16);
+    card.classList.add("card-open");
+    window.setTimeout(() => {
+      card.classList.remove("card-open");
+      if (card.dataset.jumpTab === "alerts") $("#btnSmartAlerts")?.click();
+      else switchTab(card.dataset.jumpTab);
+    }, window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ? 0 : 180);
   });
   $("#commandForm")?.addEventListener("submit", (event) => {
     event.preventDefault();

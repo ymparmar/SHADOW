@@ -16,6 +16,9 @@ page.on("console", (msg) => {
 
 await page.goto(BASE, { waitUntil: "domcontentloaded" });
 await page.waitForTimeout(800);
+if (await page.locator("#bootWake:not([hidden])").count()) {
+  await page.click("#bootWake");
+}
 
 const tabs = ["today", "learn", "chat", "trade"];
 for (const tab of tabs) {

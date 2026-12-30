@@ -1,18 +1,19 @@
 const REDUCED = () => window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
 
 export function mountCoreOrb(canvas) {
-  if (!canvas) return { setListening() {}, stop() {} };
+  if (!canvas) return { setState() {}, setAmplitude() {}, stop() {} };
   const ctx = canvas.getContext("2d");
-  if (!ctx) return { setListening() {}, stop() {} };
+  if (!ctx) return { setState() {}, setAmplitude() {}, stop() {} };
 
-  let listening = false;
-  let frame = 0;
+  let state = "idle";
+  let amplitude = 0;
   let raf = 0;
   let running = true;
-  const particles = Array.from({ length: 42 }, (_, i) => ({
-    a: (Math.PI * 2 * i) / 42,
-    r: 0.34 + (i % 5) * 0.03,
-    s: 0.004 + (i % 7) * 0.0007
+  let t = 0;
+  const particles = Array.from({ length: 48 }, (_, i) => ({
+    a: (Math.PI * 2 * i) / 48,
+    r: 0.32 + (i % 6) * 0.028,
+    s: 0.0035 + (i % 7) * 0.0006
   }));
 
   function size() {
@@ -25,29 +26,32 @@ export function mountCoreOrb(canvas) {
 
   function draw() {
     if (!running) return;
+    t += 0.016;
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
     const cx = w / 2;
     const cy = h / 2;
-    const radius = Math.min(w, h) * 0.28;
+    const breath = REDUCED() ? 0 : Math.sin(t * (state === "idle" ? 1.4 : 3.2)) * (state === "listening" ? 6 : 4);
+    const react = state === "listening" ? amplitude * 18 : state === "speaking" ? 8 + Math.sin(t * 10) * 4 : state === "thinking" ? 5 : 0;
+    const radius = Math.min(w, h) * 0.27 + breath + react;
     const styles = getComputedStyle(document.documentElement);
     const accent = styles.getPropertyValue("--accent").trim() || "#5ee7f5";
     const violet = styles.getPropertyValue("--violet").trim() || "#b79cff";
     ctx.clearRect(0, 0, w, h);
 
-    const glow = ctx.createRadialGradient(cx, cy, radius * 0.2, cx, cy, radius * 2.1);
+    const glow = ctx.createRadialGradient(cx, cy, radius * 0.15, cx, cy, radius * 2.3);
     glow.addColorStop(0, accent);
-    glow.addColorStop(0.45, "transparent");
-    ctx.globalAlpha = listening ? 0.34 : 0.22;
+    glow.addColorStop(1, "transparent");
+    ctx.globalAlpha = state === "idle" ? 0.22 : 0.38;
     ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.arc(cx, cy, radius * 2.1, 0, Math.PI * 2);
+    ctx.arc(cx, cy, radius * 2.3, 0, Math.PI * 2);
     ctx.fill();
     ctx.globalAlpha = 1;
 
-    const core = ctx.createRadialGradient(cx - radius * 0.25, cy - radius * 0.3, radius * 0.1, cx, cy, radius);
+    const core = ctx.createRadialGradient(cx - radius * 0.28, cy - radius * 0.32, radius * 0.08, cx, cy, radius);
     core.addColorStop(0, "#ffffff");
-    core.addColorStop(0.28, accent);
+    core.addColorStop(0.3, accent);
     core.addColorStop(1, violet);
     ctx.fillStyle = core;
     ctx.beginPath();
@@ -55,16 +59,16 @@ export function mountCoreOrb(canvas) {
     ctx.fill();
 
     if (!REDUCED()) {
-      frame += 1;
+      const speed = state === "listening" ? 2.4 : state === "thinking" ? 1.8 : state === "speaking" ? 2 : 1;
       for (const p of particles) {
-        p.a += p.s * (listening ? 2.2 : 1);
-        const orbit = radius * (1.35 + p.r);
+        p.a += p.s * speed;
+        const orbit = radius * (1.42 + p.r) + (state === "listening" ? amplitude * 16 : 0);
         const x = cx + Math.cos(p.a) * orbit;
-        const y = cy + Math.sin(p.a * 1.04) * orbit * 0.72;
+        const y = cy + Math.sin(p.a * 1.05) * orbit * 0.74;
         ctx.fillStyle = accent;
-        ctx.globalAlpha = 0.55;
+        ctx.globalAlpha = 0.35 + amplitude * 0.5;
         ctx.beginPath();
-        ctx.arc(x, y, listening ? 2.2 : 1.5, 0, Math.PI * 2);
+        ctx.arc(x, y, state === "listening" ? 2.4 : 1.6, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.globalAlpha = 1;
@@ -75,8 +79,7 @@ export function mountCoreOrb(canvas) {
 
   size();
   draw();
-  const onResize = () => size();
-  window.addEventListener("resize", onResize);
+  window.addEventListener("resize", size);
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
       running = false;
@@ -88,13 +91,15 @@ export function mountCoreOrb(canvas) {
   });
 
   return {
-    setListening(value) {
-      listening = Boolean(value);
+    setState(next) {
+      state = next || "idle";
+    },
+    setAmplitude(value) {
+      amplitude = Math.max(0, Math.min(1, Number(value) || 0));
     },
     stop() {
       running = false;
       cancelAnimationFrame(raf);
-      window.removeEventListener("resize", onResize);
     }
   };
 }
