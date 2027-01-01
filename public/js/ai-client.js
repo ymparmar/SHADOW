@@ -1,3 +1,5 @@
+import { apiUrl } from "./core.js";
+
 const STORE = {
   provider: "shadow_ai_provider_v6",
   key: "shadow_ai_key_v6",
@@ -142,7 +144,7 @@ async function callProvider(provider, key, model, messages, signal) {
 }
 
 async function callBackend({ messages, persona, memories, goals, key, model, provider, signal }) {
-  const res = await fetch("/api/chat", {
+  const res = await fetch(apiUrl("/api/chat"), {
     method: "POST",
     headers: {
       "Content-Type": "application/json",

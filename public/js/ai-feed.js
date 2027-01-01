@@ -1,13 +1,11 @@
-import { $, $$, escapeHtml, loadJson, saveJson, toast } from "./core.js";
+import { $, $$, escapeHtml, loadJson, saveJson, toast , apiOrigin } from "./core.js";
 import { sendTelegramAlert, getAlertConfig } from "./alerts.js";
 import { liveUpdatedLabel, updatedTodayLabel } from "./freshness.js";
 
 const SAVED_KEY = "shadow_ai_feed_saved_v74";
 const CFG_KEY = "shadow_ai_feed_cfg_v74";
 const SEEN_KEY = "shadow_ai_feed_seen_v74";
-const API_ORIGIN = location.hostname.endsWith("github.io")
-  ? "https://shadow-v2-kohl.vercel.app"
-  : "";
+const API_ORIGIN = apiOrigin();
 
 let category = "all";
 let query = "";

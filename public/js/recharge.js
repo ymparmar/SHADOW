@@ -1,4 +1,4 @@
-import { $, escapeHtml, loadJson, saveJson, toast } from "./core.js";
+import { $, escapeHtml, loadJson, saveJson, toast , apiOrigin } from "./core.js";
 import { liveUpdatedLabel, updatedTodayLabel } from "./freshness.js";
 import { daysUntil, dueCountdownLabel } from "./bill-engine.js";
 import { sendTelegramAlert, getAlertConfig } from "./alerts.js";
@@ -6,9 +6,7 @@ import { istDayKey } from "./ist.js";
 
 const PLAN_KEY = "shadow_recharge_plan_v76";
 const SEEN_KEY = "shadow_recharge_seen_v76";
-const API_ORIGIN = location.hostname.endsWith("github.io")
-  ? "https://shadow-v2-kohl.vercel.app"
-  : "";
+const API_ORIGIN = apiOrigin();
 
 const OFFICIAL = {
   vi: { prepaid: "https://www.myvi.in/prepaid/best-prepaid-plans", postpaid: "https://www.myvi.in/postpaid/vi-postpaid-plans" },

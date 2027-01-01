@@ -1,4 +1,4 @@
-import { $, COINS, escapeHtml, haptic, loadJson, playChime, saveJson, toast, webNotify } from "./core.js";
+import { $, COINS, escapeHtml, haptic, loadJson, playChime, saveJson, toast, webNotify , apiOrigin } from "./core.js";
 import { fetchKlines, fetchLivePrices } from "./market.js";
 import { getAlertConfig, pingAlert } from "./alerts.js";
 import { closeSheets, openSheet } from "./sheets.js";
@@ -29,9 +29,7 @@ const LIVE_ERROR_ALERT_KEY = "shadow_live_error_alert_at";
 const LIVE_ERROR_ALERT_MS = 10 * 60 * 1000;
 const BALANCE_ALERT_KEY = "shadow_live_balance_alert_at";
 const BALANCE_ALERT_MS = 30 * 60 * 1000;
-const API_ORIGIN = location.hostname.endsWith("github.io")
-  ? "https://shadow-v2-kohl.vercel.app"
-  : "";
+const API_ORIGIN = apiOrigin();
 
 const defaultState = () => ({
   schema: 8,

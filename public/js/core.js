@@ -143,13 +143,28 @@ export function scheduleNativeReminder(id, title, body, intervalMinutes, frozen 
   } catch { /* ignore */ }
 }
 
+export const BACKEND_ORIGIN = "https://shadow-v2-kohl.vercel.app";
+
 export function isStaticHost() {
-  return /github\.io$/i.test(location.hostname) || location.protocol === "file:";
+  const path = location.pathname || "/";
+  return /github\.io$/i.test(location.hostname)
+    || location.protocol === "file:"
+    || path === "/SHADOW"
+    || path.startsWith("/SHADOW/");
+}
+
+export function apiOrigin() {
+  return isStaticHost() ? BACKEND_ORIGIN : "";
 }
 
 export function apiUrl(path) {
-  if (path.startsWith("http")) return path;
+  if (!path || /^https?:\/\//i.test(path)) return path;
+  if (path.startsWith("/api/") || path === "/api") return `${apiOrigin()}${path}`;
   return path;
+}
+
+export function assetUrl(file) {
+  return new URL(file, location.href).href;
 }
 
 let toastTimer = null;

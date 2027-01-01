@@ -1,9 +1,7 @@
-import { loadJson, saveJson, toast } from "./core.js";
+import { loadJson, saveJson, toast , apiOrigin } from "./core.js";
 
 const KEY = "shadow_alert_config_v5";
-const API_ORIGIN = location.hostname.endsWith("github.io")
-  ? "https://shadow-v2-kohl.vercel.app"
-  : "";
+const API_ORIGIN = apiOrigin();
 
 export function getAlertConfig() {
   return {

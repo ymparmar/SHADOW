@@ -26,7 +26,7 @@ async function fetchJson(url, timeoutMs = 8000) {
   }
 }
 
-async function fetchUsdInr() {
+export async function fetchUsdInr() {
   const sources = [
     async () => {
       const data = await fetchJson("https://api.frankfurter.app/latest?from=USD&to=INR");

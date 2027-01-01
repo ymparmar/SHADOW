@@ -1,9 +1,9 @@
-import { $, escapeHtml, toast } from "./core.js";
+import { $, escapeHtml, toast , apiOrigin } from "./core.js";
 import { updatedTodayLabel } from "./freshness.js";
 import { keyIdeasText, startTtsListen } from "./listen.js";
 import { hydrateMedia, mediaImg } from "./media.js";
 
-const API_ORIGIN = location.hostname.endsWith("github.io") ? "https://shadow-v2-kohl.vercel.app" : "";
+const API_ORIGIN = apiOrigin();
 let payload = null;
 
 function cards(rows) {

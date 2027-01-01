@@ -116,6 +116,10 @@ for (const tab of ["today", "learn", "chat", "trade"]) {
   });
   assert(stacked.sheetBottom <= stacked.navTop + 1, "More page overlaps the bottom nav");
   assert(Math.abs(stacked.navBottom - stacked.height) <= 1, "nav left the viewport while More was open");
+  if (tab === "trade" || tab === "today") {
+    const pulse = await page.locator("#pulseStrip").evaluate((node) => getComputedStyle(node).display);
+    assert(pulse === "none", `pulse strip stayed visible while More was open from ${tab}`);
+  }
   await page.click(`.nav-btn[data-tab="${tab}"]`);
   await page.waitForTimeout(200);
   assert(await page.locator("#moreSheet").evaluate((node) => node.hidden), `More stayed open after tapping ${tab}`);

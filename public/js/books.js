@@ -1,8 +1,8 @@
-import { $, escapeHtml, loadJson, saveJson, toast } from "./core.js";
+import { $, escapeHtml, loadJson, saveJson, toast , apiOrigin } from "./core.js";
 import { updatedTodayLabel } from "./freshness.js";
 import { keyIdeasText, startLibriVox, startTtsListen } from "./listen.js";
 
-const API_ORIGIN = location.hostname.endsWith("github.io") ? "https://shadow-v2-kohl.vercel.app" : "";
+const API_ORIGIN = apiOrigin();
 const STATE_KEY = "shadow_books_v79";
 const TEXT_PREFIX = "shadow_book_text_v79_";
 
