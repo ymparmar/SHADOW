@@ -61,6 +61,26 @@ class ReportScheduleWorker(context: Context, params: WorkerParameters) : Corouti
     }
 }
 
+class LifeRefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        val app = applicationContext
+        runCatching { AppUsageCollector.snapshot(app) }
+        if (LifeStore.prefs(app).getBoolean("evening_report", false)) {
+            val hour = java.time.ZonedDateTime.now(IstCalendar.ZONE).hour
+            val day = IstCalendar.dayKey()
+            if (hour >= 21 && LifeStore.prefs(app).getString("evening_sent", "") != day) {
+                val snap = LifeSnapshot.build(app)
+                val usage = snap.optJSONObject("usage")
+                val mood = snap.optJSONObject("mood")
+                val text = "Screen ${usage?.optInt("todayMin") ?: 0} min · mood estimate ${mood?.optString("label") ?: "not ready"}"
+                NotificationHub.showAlert(app, "life-evening-$day", "SHADOW evening report", text)
+                LifeStore.prefs(app).edit().putString("evening_sent", day).apply()
+            }
+        }
+        return Result.success()
+    }
+}
+
 class CatalogRefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         return try {

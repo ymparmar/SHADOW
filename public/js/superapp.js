@@ -8,6 +8,8 @@ import { initSheets } from "./sheets.js";
 import { initDeals } from "./deals.js";
 import { initAiFeed } from "./ai-feed.js";
 import { initMe } from "./me.js";
+import { initLife } from "./life.js";
+import { initPi } from "./pi.js";
 import { initSmartAlerts } from "./smart-alerts.js";
 import { initUpdater } from "./updater.js";
 import { initSavedLibrary, captureSharedLink } from "./saved-library.js";
@@ -82,6 +84,8 @@ export function initSuperApp() {
   initDeals();
   initAiFeed();
   initMe();
+  initLife();
+  initPi();
   initSmartAlerts();
   initSavedLibrary();
   initToday();

@@ -1,4 +1,6 @@
-# SHADOW v8.3.4
+# SHADOW v8.4.0
+
+SHADOW v8.4.0 keeps a private on-device Life timeline for places, app usage, sleep estimates, and mood estimates, plus an opt-in WhatsApp reply log. Raw phone data stays on the device.
 
 SHADOW v8.3.4 reads natural English, Hinglish, and Hindi commands in India time, and saves reminders, expenses, and notes from Today and Chat without an AI key.
 

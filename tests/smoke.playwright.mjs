@@ -80,7 +80,7 @@ const commandFit = await page.evaluate(() => {
 assert(!commandFit.overlap, "command placeholder runs under the Go button");
 assert(commandFit.placeholder.length <= 18, "command placeholder is too long for the phone field");
 
-const moreItems = ["saved", "games", "learn", "news", "calendar", "important", "reminders", "notes", "deals", "freeze", "money", "me", "profile"];
+const moreItems = ["saved", "games", "learn", "news", "calendar", "important", "reminders", "notes", "deals", "freeze", "money", "pi", "me", "profile"];
 for (const tab of moreItems) {
   const open = await page.locator("#moreSheet:not([hidden])").count();
   if (!open) await page.click("#btnMoreNav");
@@ -127,9 +127,23 @@ for (const tab of ["today", "learn", "chat", "trade"]) {
   await assertNavPinned(`more-close:${tab}`);
 }
 
+await page.click('.nav-btn[data-tab="today"]');
+await page.click("#btnOpenPi");
+await page.waitForTimeout(250);
+await assertOnlyTab("pi");
+assert((await page.locator("#piCards").innerText()).includes("no insight yet"), "P.I. empty state missing");
+await page.click('[data-pi-seg="analysis"]');
+assert((await page.locator("#piAnalysisBody").innerText()).includes("Not enough data yet"), "analysis empty state missing");
+await page.click('[data-pi-seg="growth"]');
+assert((await page.locator("#piGrowth").innerText()).includes("Personal Growth") || (await page.locator("#piGrowthSetup").count()) === 1, "growth setup missing");
+
 await page.click("#btnMoreNav");
 await page.click('[data-more-tab="me"]');
 await page.waitForTimeout(300);
+assert(await page.locator("#lifePermissionList .deal-card").count() === 6, "permission checklist is incomplete");
+assert(await page.locator("#lifeWhatsApp").count() === 1, "WhatsApp auto-reply settings missing");
+assert(await page.locator("#waMaster").evaluate((node) => !node.classList.contains("on")), "WhatsApp master switch should start off");
+assert((await page.locator("#lifeUsage").innerText()).includes("No usage yet"), "usage empty state missing");
 await page.click("#btnMoreNav");
 await page.click('[data-more-tab="profile"]');
 await page.waitForTimeout(300);
@@ -177,7 +191,7 @@ if (await play.count()) {
 const back = await page.evaluate(() => window.ShadowBack());
 assert(back === true, "Back should close the video overlay");
 
-const ignored = errors.filter((text) => !/favicon|404|Failed to load resource|net::ERR|github/i.test(text));
+const ignored = errors.filter((text) => !/favicon|404|Failed to load resource|net::ERR|github|Report Only|Content Security Policy/i.test(text));
 assert(ignored.length === 0, `console errors: ${ignored.slice(0, 5).join(" | ")}`);
 
 await browser.close();

@@ -14,12 +14,23 @@ object ShadowWorkScheduler {
     private const val WATCHDOG = "shadow-autotrade-watchdog"
     private const val REPORTS = "shadow-daily-reports"
     private const val CATALOG = "shadow-learn-catalog"
+    private const val LIFE = "shadow-life-refresh"
 
     fun scheduleAll(context: Context) {
         val app = context.applicationContext
         scheduleWatchdog(app)
         scheduleReports(app)
         scheduleCatalog(app)
+        scheduleLife(app)
+    }
+
+    fun scheduleLife(context: Context) {
+        val request = PeriodicWorkRequestBuilder<LifeRefreshWorker>(30, TimeUnit.MINUTES).build()
+        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+            LIFE,
+            ExistingPeriodicWorkPolicy.UPDATE,
+            request
+        )
     }
 
     fun scheduleWatchdog(context: Context) {

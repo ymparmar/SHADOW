@@ -45,11 +45,13 @@ object LocationStore {
             if (same) {
                 last.put("durationMin", maxOf(1, ((now - last.optLong("arrivedAt")) / 60000L).toInt()))
                 persist(context, rows)
+                LifeStore.saveVisit(context, last)
                 return
             }
             last.put("departedAt", now)
             last.put("departedIst", IstCalendar.formatIst(now))
             last.put("durationMin", maxOf(1, ((now - last.optLong("arrivedAt")) / 60000L).toInt()))
+            LifeStore.saveVisit(context, last)
         }
         val row = JSONObject()
             .put("id", "plc_$now")
@@ -63,10 +65,33 @@ object LocationStore {
             .put("departedAt", 0)
             .put("departedIst", "")
             .put("durationMin", 1)
+            .put("label", placeLabel(context, lat, lon, now))
+        LifeStore.saveVisit(context, row)
         val next = JSONArray().put(row)
         val keep = minOf(rows.length(), 199)
         for (i in 0 until keep) next.put(rows.get(i))
         persist(context, next)
+    }
+
+    private fun placeLabel(context: Context, lat: Double, lon: Double, now: Long): String {
+        val hour = java.time.Instant.ofEpochMilli(now).atZone(IstCalendar.ZONE).hour
+        val rows = try { JSONArray(dump(context)) } catch (_: Exception) { JSONArray() }
+        var homeScore = 0
+        var workScore = 0
+        for (i in 0 until rows.length()) {
+            val row = rows.optJSONObject(i) ?: continue
+            val same = kotlin.math.abs(row.optDouble("lat") - lat) < 0.002 && kotlin.math.abs(row.optDouble("lon") - lon) < 0.002
+            if (!same) continue
+            val arrivedHour = java.time.Instant.ofEpochMilli(row.optLong("arrivedAt")).atZone(IstCalendar.ZONE).hour
+            val dwell = row.optInt("durationMin")
+            if (arrivedHour >= 21 || arrivedHour <= 6) homeScore += dwell
+            if (arrivedHour in 10..17) workScore += dwell
+        }
+        return when {
+            hour >= 21 || hour <= 6 || homeScore >= 90 -> "home"
+            hour in 10..17 || workScore >= 90 -> "work"
+            else -> "other"
+        }
     }
 
     private fun persist(context: Context, rows: JSONArray) {

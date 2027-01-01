@@ -18,6 +18,8 @@
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.READ_CALENDAR" />
@@ -142,6 +144,14 @@
             android:exported="false">
             <intent-filter>
                 <action android:name="ai.shadow.companion.DAILY_DIGEST" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".WhatsAppSuggestReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="ai.shadow.companion.WA_SUGGEST_SEND" />
             </intent-filter>
         </receiver>
 

@@ -24,6 +24,7 @@ class BootReceiver : BroadcastReceiver() {
                 LocationTimelineService.start(app)
             }
             ShadowWorkScheduler.scheduleAll(app)
+            LifeMonitor.start(app)
             val snapshot = AutoTradeStore.snapshot(app)
             val auto = snapshot.optBoolean("auto", false)
             val open = snapshot.optJSONArray("positions")?.length() ?: 0

@@ -187,7 +187,7 @@ object NotificationHub {
         }
     }
 
-    private fun notify(context: Context, id: Int, notification: android.app.Notification) {
+    fun notify(context: Context, id: Int, notification: android.app.Notification) {
         try {
             NotificationManagerCompat.from(context).notify(id, notification)
         } catch (_: SecurityException) {

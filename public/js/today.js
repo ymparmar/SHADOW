@@ -360,6 +360,11 @@ export async function runCommand(raw, { fromChat = false } = {}) {
     switchTab("trade");
     return { handled: true, reply: "Opening trade." };
   }
+  if (parsed.intent === "pi-analysis") {
+    const { openPiSegment, analysisReply } = await import("./pi.js");
+    openPiSegment("analysis");
+    return { handled: true, reply: analysisReply(q) };
+  }
   if (parsed.intent === "digest") {
     return { handled: true, reply: currentDigest().summary };
   }
@@ -562,11 +567,20 @@ export function initToday() {
   orb = mountCoreOrb($("#coreCanvas"));
   const core = $("#shadowCore");
   let holdTimer = 0;
+  let holdStarted = false;
   core?.addEventListener("pointerdown", () => {
-    holdTimer = window.setTimeout(() => startCoreListen(), 280);
+    holdStarted = false;
+    holdTimer = window.setTimeout(() => {
+      holdStarted = true;
+      startCoreListen();
+    }, 280);
   });
   const endHold = () => window.clearTimeout(holdTimer);
-  core?.addEventListener("pointerup", endHold);
+  core?.addEventListener("pointerup", () => {
+    endHold();
+    if (!holdStarted && !coreListening) import("./pi.js").then((mod) => mod.openPi());
+    holdStarted = false;
+  });
   core?.addEventListener("pointerleave", endHold);
   core?.addEventListener("pointercancel", endHold);
   $("#btnHearBriefing")?.addEventListener("click", () => {
