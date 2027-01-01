@@ -81,6 +81,25 @@ function currentBriefing() {
   });
 }
 
+let todayReplyTimer = 0;
+
+function ttsEnabled() {
+  return document.querySelector("#btnTts")?.getAttribute("aria-pressed") === "true";
+}
+
+function showTodayReply(text) {
+  const card = $("#todayReply");
+  const body = $("#todayReplyText");
+  if (!card || !body || !text) return;
+  body.textContent = text;
+  card.hidden = false;
+  const panel = $("#tab-today");
+  if (panel) panel.scrollTop = card.offsetTop - 12;
+  clearTimeout(todayReplyTimer);
+  todayReplyTimer = setTimeout(() => { card.hidden = true; }, 12000);
+  if (ttsEnabled()) speakBriefing(text);
+}
+
 function speakBriefing(text) {
   if (window.AndroidBridge?.listenSpeak) {
     window.AndroidBridge.listenSpeak(text, "1", "");
@@ -259,6 +278,13 @@ function renderTopicChips() {
   if (!box) return;
   const selected = new Set(topics());
   box.innerHTML = TOPICS.map((topic) => `<button type="button" class="chip ${selected.has(topic) ? "active" : ""}" data-news-topic="${topic}">${topic}</button>`).join("");
+}
+
+export async function runTodayCommand(raw) {
+  const result = await runCommand(raw);
+  const reply = result?.reply || (result?.handled ? "" : "SHADOW could not answer that yet.");
+  if (reply) showTodayReply(reply);
+  return result;
 }
 
 export async function runCommand(raw, { fromChat = false } = {}) {
@@ -457,7 +483,7 @@ function startCoreListen() {
   rec.lang = navigator.language || "en-IN";
   rec.onresult = (event) => {
     const text = event.results?.[0]?.[0]?.transcript || "";
-    if (text) runCommand(text);
+    if (text) runTodayCommand(text);
   };
   rec.onend = () => {
     coreListening = false;
@@ -607,7 +633,7 @@ export function initToday() {
   window.ShadowRouteSpeech = (text) => {
     if (!coreListening) return false;
     stopCoreListen();
-    runCommand(text);
+    runTodayCommand(text);
     return true;
   };
   const ownerInput = $("#ownerNameInput");
@@ -680,7 +706,12 @@ export function initToday() {
   });
   $("#commandForm")?.addEventListener("submit", (event) => {
     event.preventDefault();
-    runCommand($("#commandInput")?.value);
+    runTodayCommand($("#commandInput")?.value);
+  });
+  $("#btnTodayReplyClose")?.addEventListener("click", () => {
+    const card = $("#todayReply");
+    if (card) card.hidden = true;
+    clearTimeout(todayReplyTimer);
   });
   $("#btnMoreNav")?.addEventListener("click", () => {
     toggleMoreSheet();

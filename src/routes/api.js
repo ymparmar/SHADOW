@@ -74,8 +74,8 @@ apiRouter.get("/app/version", (_req, res) => {
   res.json({
     ok: true,
     version: config.version,
-    versionCode: 95,
-    notes: "SHADOW v8.6.1 fixes the Life OS button spacing and answers sleep, screen, steps, places, and mood questions from recorded local data.",
+    versionCode: 96,
+    notes: "SHADOW v8.6.2 shows every Today command reply in an inline card and keeps the Chat key banner from covering the conversation.",
     apkUrl: "https://github.com/ymparmar/SHADOW/releases/latest/download/SHADOW-app-debug.apk",
     releaseApi: "https://api.github.com/repos/ymparmar/SHADOW/releases/latest"
   });

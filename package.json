@@ -1,7 +1,7 @@
 {
   "name": "shadow-digital-companion",
-  "version": "8.6.1",
-  "description": "SHADOW v8.6.1 — Life OS spacing and P.I. chat answers",
+  "version": "8.6.2",
+  "description": "SHADOW v8.6.2 — Today replies and Chat layout",
   "private": true,
   "type": "module",
   "scripts": {

@@ -80,6 +80,14 @@ const commandFit = await page.evaluate(() => {
 assert(!commandFit.overlap, "command placeholder runs under the Go button");
 assert(commandFit.placeholder.length <= 18, "command placeholder is too long for the phone field");
 
+await page.fill("#commandInput", "meri neend kaisi rahi is hafte");
+await page.click("#commandForm .primary-btn");
+await page.waitForTimeout(500);
+const todayReply = page.locator("#todayReply");
+assert(await todayReply.isVisible(), "Today command did not show a visible reply");
+assert((await todayReply.innerText()).trim().length > 12, "Today reply card was empty");
+await page.click("#btnTodayReplyClose");
+
 const moreItems = ["saved", "games", "learn", "news", "calendar", "important", "reminders", "notes", "deals", "freeze", "money", "pi", "me", "profile"];
 for (const tab of moreItems) {
   const open = await page.locator("#moreSheet:not([hidden])").count();

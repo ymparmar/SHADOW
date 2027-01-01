@@ -9,7 +9,7 @@
   <link rel="manifest" href="public/manifest.json">
   <link rel="icon" href="public/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="public/apple-touch-icon.png">
-  <title>SHADOW v8.6.1</title>
+  <title>SHADOW v8.6.2</title>
   <link rel="stylesheet" href="public/css/styles.css">
 </head>
 <body>
@@ -19,7 +19,7 @@
         <button class="icon-btn" id="btnToggleThreads" title="Conversations" aria-label="Toggle conversations" data-icon="menu"></button>
         <img class="brand-mark" src="public/icons/icon-192.png" alt="SHADOW">
         <div>
-          <div class="brand">SHADOW <span class="ver">v8.6.1</span></div>
+          <div class="brand">SHADOW <span class="ver">v8.6.2</span></div>
           <div class="brand-sub" id="brandSub">PERSONAL OS</div>
         </div>
       </div>
@@ -99,6 +99,13 @@
             <input id="commandInput" maxlength="160" placeholder="Ask SHADOW" aria-label="SHADOW command bar">
             <button class="primary-btn" type="submit">Go</button>
           </form>
+          <div class="today-reply" id="todayReply" hidden>
+            <div class="today-reply-head">
+              <span class="kicker">SHADOW CORE</span>
+              <button type="button" class="ghost-btn small" id="btnTodayReplyClose">Close</button>
+            </div>
+            <p id="todayReplyText"></p>
+          </div>
           <div class="routine-card" id="routineCard"></div>
           <div class="kicker next-kicker">WHAT YOU NEED NEXT</div>
           <div class="bento-grid" id="todayBento"></div>
