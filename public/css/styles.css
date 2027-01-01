@@ -730,6 +730,9 @@ label.field, .field-label { display: block; font-size: 11px; color: var(--dim); 
 .life-map circle { fill: #f4f1ea; }
 .life-map text { fill: #f4f1ea; font-size: 6px; }
 .life-skeleton { border: 1px dashed var(--line); border-radius: 18px; padding: 14px; margin: 8px 0; }
+.life-story-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 16px; }
+.life-story-actions > * { flex: 1 1 120px; min-width: 0; }
+#piLifeOs .kicker { display: block; margin: 4px 0 8px; }
 .story-stage { position: fixed; inset: 0; z-index: 40; background: #070814; color: #f4f1ea; padding: 28px 22px; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
 .story-stage[hidden] { display: none; }
 .story-progress { display: flex; gap: 6px; }

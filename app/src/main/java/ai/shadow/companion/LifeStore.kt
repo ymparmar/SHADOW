@@ -96,6 +96,23 @@ object LifeStore {
         db(context).insert("usage_rows", null, values)
     }
 
+    fun usageHistory(context: Context, days: Int = 7): JSONArray {
+        val rows = JSONArray()
+        val seen = mutableSetOf<String>()
+        db(context).rawQuery(
+            "SELECT day, payload FROM usage_rows ORDER BY at DESC LIMIT 40",
+            null
+        ).use { cursor ->
+            while (cursor.moveToNext() && seen.size < days) {
+                val day = cursor.getString(0)
+                if (!seen.add(day)) continue
+                val payload = runCatching { JSONObject(cursor.getString(1)) }.getOrNull() ?: continue
+                rows.put(JSONObject().put("day", day).put("minutes", payload.optInt("todayMin")))
+            }
+        }
+        return rows
+    }
+
     fun latestUsage(context: Context, day: String): JSONObject? {
         db(context).rawQuery(
             "SELECT payload FROM usage_rows WHERE day = ? ORDER BY at DESC LIMIT 1",

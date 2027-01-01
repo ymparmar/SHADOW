@@ -20,6 +20,8 @@ test("daily commands map to in-app actions", () => {
   assert.equal(parseCommand("read a book").intent, "books");
   assert.equal(parseCommand("recharge plans").intent, "recharge");
   assert.equal(parseCommand("what did I miss").intent, "digest");
+  assert.equal(parseCommand("meri neend kaisi rahi is hafte").intent, "pi-life");
+  assert.equal(parseCommand("aaj ke steps").intent, "pi-life");
   const expense = parseCommand("add expense 200 food");
   assert.equal(expense.intent, "expense");
   assert.equal(expense.amount, 200);

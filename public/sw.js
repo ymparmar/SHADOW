@@ -1,4 +1,4 @@
-const CACHE = "shadow-v860-shell";
+const CACHE = "shadow-v861-shell";
 const FILES = [
   "./",
   "./index.html",

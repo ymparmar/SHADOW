@@ -1,7 +1,7 @@
 {
   "name": "shadow-digital-companion",
-  "version": "8.6.0",
-  "description": "SHADOW v8.6.0 — P.I. actions, Life OS, and Telegram updates",
+  "version": "8.6.1",
+  "description": "SHADOW v8.6.1 — Life OS spacing and P.I. chat answers",
   "private": true,
   "type": "module",
   "scripts": {

@@ -136,7 +136,11 @@ test("scores, stories, wrapped, and chat answers refuse missing data", () => {
   assert.equal(lifeScores({}).ready, false);
   assert.equal(storyCards({}).ready, false);
   assert.equal(wrappedMonth({}).ready, false);
-  assert.match(answerLifeQuestion("meri neend kaisi rahi is hafte", {}), /Collecting data/);
+  assert.match(answerLifeQuestion("meri neend kaisi rahi is hafte", {}), /recorded night/);
+  assert.match(answerLifeQuestion("aaj ke steps", {}), /Activity permission/);
+  assert.match(answerLifeQuestion("aaj screen time", {}), /Usage access/);
+  assert.match(answerLifeQuestion("aaj kahan gaya", {}), /Location permission/);
+  assert.match(answerLifeQuestion("mood kaisa hai aaj", {}), /mood estimate/);
   const scores = lifeScores(rich.snapshot, rich);
   assert.equal(scores.ready, true);
   assert.ok(scores.sleep > 0);
@@ -144,6 +148,9 @@ test("scores, stories, wrapped, and chat answers refuse missing data", () => {
   assert.equal(story.ready, true);
   assert.ok(story.cards.some((card) => card.kicker === "SLEEP"));
   assert.match(answerLifeQuestion("meri neend kaisi rahi is hafte", rich.snapshot), /recorded nights/);
+  assert.match(answerLifeQuestion("aaj ke steps", rich.snapshot), /1200 steps/);
+  assert.match(answerLifeQuestion("aaj screen time", rich.snapshot), /180 min/);
+  assert.match(answerLifeQuestion("aaj kahan gaya", rich.snapshot), /Home/);
   const wrapped = wrappedMonth(rich.snapshot, { monthSpend: 1200 });
   assert.equal(wrapped.ready, true);
   assert.equal(wrapped.sleepMedian, 320);

@@ -163,7 +163,7 @@ export function renderLifeOs() {
       <div>${placeMap(data.snapshot.visits)}</div>
     </div>
     ${spark(sleepTrend)}
-    <div class="action-row">
+    <div class="life-story-actions">
       <button type="button" class="primary-btn" id="btnLifeStory">Life Story</button>
       <button type="button" class="ghost-btn" id="btnLifeWrapped">Wrapped</button>
     </div>

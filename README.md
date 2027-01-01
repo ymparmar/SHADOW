@@ -1,6 +1,6 @@
-# SHADOW v8.6.0
+# SHADOW v8.6.1
 
-SHADOW v8.6.0 turns P.I. insights into actions, Life Story cards, and Telegram updates on the bot already saved in Profile.
+SHADOW v8.6.1 fixes the Life OS button spacing and answers sleep, screen, steps, places, and mood questions from recorded local data.
 
 SHADOW v8.4.0 keeps a private on-device Life timeline for places, app usage, sleep estimates, and mood estimates, plus an opt-in WhatsApp reply log. Raw phone data stays on the device.
 

@@ -368,36 +368,97 @@ export function wrappedMonth(snapshot = {}, money = {}, history = []) {
   };
 }
 
-export function answerLifeQuestion(question, snapshot = {}, money = {}) {
+export function questionRange(question, now = new Date()) {
   const q = String(question || "").toLowerCase();
-  const nights = Array.isArray(snapshot.sleep) ? snapshot.sleep : [];
-  if (/neend|sleep|soya|soyi/.test(q)) {
-    if (nights.length < 1) return "Collecting data. Abhi koi recorded night nahi hai.";
-    const week = nights.slice(-7);
-    const avg = Math.round(week.reduce((sum, night) => sum + Number(night.durationMin || 0), 0) / week.length);
-    const debt = sleepDebt(nights);
-    const debtText = debt.ready ? ` Sleep debt ${debt.debtMin} min against your ${debt.needMin} min median.` : "";
-    return `Is hafte ${week.length} recorded nights, average ${avg} min.${debtText}`;
-  }
-  if (/step|chal|walk|movement/.test(q)) {
-    const steps = finite(snapshot.passive?.steps);
-    return steps == null ? "Collecting data. Steps abhi record nahi hue." : `Aaj ${steps} steps record hue.`;
-  }
-  if (/focus|reels|social|screen/.test(q)) {
-    const social = socialMinutes(snapshot.usage);
-    if (social == null) return "Collecting data. Usage access ke baad screen time dikhega.";
-    return `Aaj social apps ${social} min, total screen ${snapshot.usage.todayMin} min.`;
-  }
+  if (/\b(kal|yesterday)\b/.test(q)) return { id: "yesterday", day: shiftDay(istDayKey(now), -1), label: "Kal" };
+  if (/\b(hafte|hafta|week)\b/.test(q)) return { id: "week", day: istDayKey(now), label: "Is hafte" };
+  return { id: "today", day: istDayKey(now), label: "Aaj" };
+}
+
+export function answerLifeQuestion(question, snapshot = {}, money = {}, now = new Date()) {
+  const q = String(question || "").toLowerCase();
+  const range = questionRange(q, now);
+  if (/neend|sleep|soya|soyi/.test(q)) return answerSleep(snapshot, range);
+  if (/step|chal|walk|movement/.test(q)) return answerSteps(snapshot, range);
+  if (/jagah|place|kahan|location|gaya|gayi/.test(q)) return answerPlaces(snapshot, range);
+  if (/mood|mann|mood kaisa/.test(q)) return answerMood(snapshot, range);
+  if (/focus|reels|social|screen/.test(q)) return answerScreen(snapshot, range);
   if (/kharcha|spend|paisa|budget/.test(q)) {
     const spent = finite(money.spentToday);
-    return spent == null ? "Collecting data. Aaj koi expense record nahi hai." : `Aaj ₹${Math.round(spent)} spend record hua.`;
+    return spent == null ? "Aaj ka koi expense record nahi hai." : `Aaj ₹${Math.round(spent)} spend record hua.`;
   }
   if (/score|balance|life os|kaisa raha/.test(q)) {
     const scores = lifeScores(snapshot, money);
-    if (!scores.ready) return "Collecting data. Life score tab banega jab sleep, focus, ya movement record ho.";
+    if (!scores.ready) return "Life score ke liye sleep, screen time, ya steps ka recorded data chahiye.";
     return `Life balance ${scores.balance ?? "collecting"}. Sleep ${scores.sleep ?? "collecting"}, focus ${scores.focus ?? "collecting"}, movement ${scores.movement ?? "collecting"}.`;
   }
   return null;
+}
+
+function answerSleep(snapshot, range) {
+  const nights = Array.isArray(snapshot.sleep) ? snapshot.sleep : [];
+  if (!nights.length) return "Sleep batane ke liye kam se kam ek recorded night chahiye.";
+  if (range.id === "week") {
+    const week = nights.slice(-7);
+    const avg = Math.round(week.reduce((sum, night) => sum + Number(night.durationMin || 0), 0) / week.length);
+    return `Is hafte ${week.length} recorded nights, average ${avg} min.`;
+  }
+  const night = nights.find((row) => row.day === range.day) || (range.id === "today" ? nights.at(-1) : null);
+  if (!night || !Number.isFinite(Number(night.durationMin))) {
+    return `${range.label} ki sleep record nahi hui. Ek aur recorded night chahiye.`;
+  }
+  return `${range.label} sleep ${night.durationMin} min, ${night.sleepIst || ""} se ${night.wakeIst || ""}.`.replace(/\s+/g, " ").trim();
+}
+
+function answerSteps(snapshot, range) {
+  if (range.id === "today") {
+    const steps = finite(snapshot.passive?.steps);
+    return steps == null ? "Steps ke liye Activity permission aur aaj ka step record chahiye." : `Aaj ${steps} steps record hue.`;
+  }
+  const history = Array.isArray(snapshot.stepHistory) ? snapshot.stepHistory : [];
+  if (range.id === "yesterday") {
+    const row = history.find((item) => item.day === range.day);
+    return row ? `Kal ${row.steps} steps record hue.` : "Kal ke steps abhi save nahi hue. Activity permission ke baad ek din ka record chahiye.";
+  }
+  if (!history.length) return "Is hafte ke steps ke liye Activity permission aur recorded din chahiye.";
+  const total = history.reduce((sum, row) => sum + Number(row.steps || 0), 0);
+  return `Is hafte ${history.length} recorded din, ${total} steps.`;
+}
+
+function answerScreen(snapshot, range) {
+  if (range.id === "today") {
+    if (!snapshot.usage?.hasPermission) return "Screen time ke liye Usage access chahiye.";
+    if (!Number.isFinite(snapshot.usage.todayMin)) return "Aaj ka screen time abhi record nahi hua.";
+    const social = socialMinutes(snapshot.usage);
+    return `Aaj screen ${snapshot.usage.todayMin} min${social == null ? "" : `, social apps ${social} min`}.`;
+  }
+  const rows = Array.isArray(snapshot.usageHistory) ? snapshot.usageHistory : [];
+  if (!snapshot.usage?.hasPermission && !rows.length) return "Screen time ke liye Usage access chahiye.";
+  if (range.id === "yesterday") {
+    const row = rows.find((item) => item.day === range.day);
+    return row ? `Kal screen ${row.minutes} min.` : "Kal ka screen time save nahi hua. Usage access ke baad ek din ka record chahiye.";
+  }
+  if (!rows.length) return "Is hafte ka screen time abhi record nahi hua. Usage access chahiye.";
+  const total = rows.reduce((sum, row) => sum + Number(row.minutes || 0), 0);
+  return `Is hafte ${rows.length} recorded din, screen ${total} min.`;
+}
+
+function answerPlaces(snapshot, range) {
+  const today = Array.isArray(snapshot.visits) ? snapshot.visits : [];
+  const cutoff = shiftDay(range.day, range.id === "week" ? -6 : 0);
+  const week = (Array.isArray(snapshot.visitWeek) ? snapshot.visitWeek : today)
+    .filter((visit) => !visit.day || visit.day >= cutoff);
+  const rows = range.id === "today" ? today : range.id === "yesterday" ? week.filter((visit) => visit.day === range.day) : week;
+  if (!rows.length) return `${range.label} ki jagah record nahi hui. Location permission aur ek recorded visit chahiye.`;
+  const names = [...new Set(rows.map((visit) => visit.label || visit.place).filter(Boolean))].slice(0, 4);
+  return `${range.label} ${rows.length} stops${names.length ? `: ${names.join(", ")}` : ""}.`;
+}
+
+function answerMood(snapshot, range) {
+  const mood = snapshot.mood || snapshot.auto?.mood;
+  if (range.id !== "today") return `${range.label} ka mood history abhi save nahi hota. Aaj ka mood poochho.`;
+  if (!mood || !mood.confidence) return "Aaj ka mood estimate ke liye sleep, screen, ya steps ka recorded signal chahiye.";
+  return `Aaj mood ${mood.label}, confidence ${mood.confidence}%.`;
 }
 
 export function hourBuckets(snapshot = {}) {

@@ -1,7 +1,7 @@
 {
-  "version": "8.6.0",
-  "versionCode": 94,
-  "notes": "SHADOW v8.6.0 turns P.I. insights into actions, Life Story cards, and Telegram updates on the bot already saved in Profile.",
+  "version": "8.6.1",
+  "versionCode": 95,
+  "notes": "SHADOW v8.6.1 fixes the Life OS button spacing and answers sleep, screen, steps, places, and mood questions from recorded local data.",
   "apkUrl": "https://github.com/ymparmar/SHADOW/releases/latest/download/SHADOW-app-debug.apk",
   "releaseApi": "https://api.github.com/repos/ymparmar/SHADOW/releases/latest",
   "pages": "https://ymparmar.github.io/SHADOW/version.json"
