@@ -94,13 +94,13 @@ export function initProfile() {
       telegramChatId: $("#tgChat").value.trim(),
       whatsapp: $("#waNumber").value.trim()
     });
-    const result = await sendTelegramAlert("SHADOW v7 test alert — Telegram is connected.");
+    const result = await sendTelegramAlert("SHADOW test alert — Telegram is connected.");
     toast(result.ok ? "Test alert sent to Telegram." : (result.reason || "Could not send Telegram test."));
   });
 
   $("#btnTestWhatsApp").addEventListener("click", () => {
     saveAlertConfig({ whatsapp: $("#waNumber").value.trim() });
-    openWhatsAppAlert("SHADOW v7 WhatsApp test — alerts are ready.");
+    openWhatsAppAlert("SHADOW WhatsApp test — alerts are ready.");
   });
 
   $("#btnVoiceProfile").addEventListener("click", () => {
@@ -117,7 +117,7 @@ export function initProfile() {
     await renderUpdateBanner();
     const installBtn = $("#btnInstallUpdateProfile");
     if (!info?.updateAvailable) {
-      if (status) status.textContent = `SHADOW ${info?.localVersion || "8.3.2"} is current.`;
+      if (status) status.textContent = `SHADOW ${info?.localVersion || "8.3.3"} is current.`;
       if (installBtn) installBtn.hidden = true;
       toast("SHADOW is up to date.");
       return;

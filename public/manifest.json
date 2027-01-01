@@ -1,12 +1,12 @@
 {
-  "name": "SHADOW v8.3.2",
+  "name": "SHADOW v8.3.3",
   "short_name": "SHADOW",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#05060c",
   "theme_color": "#05060c",
-  "description": "SHADOW v8.3.2 — light and dark companion with Learn, Trade, and Auto-Trade",
+  "description": "SHADOW v8.3.3 — light and dark companion with Learn, Trade, and Auto-Trade",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }

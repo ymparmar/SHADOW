@@ -65,7 +65,7 @@ apiRouter.get("/health", (_req, res) => {
     ok: true,
     online: true,
     version: config.version,
-    service: "shadow-v7",
+    service: "shadow",
     time: new Date().toISOString()
   });
 });
@@ -74,8 +74,8 @@ apiRouter.get("/app/version", (_req, res) => {
   res.json({
     ok: true,
     version: config.version,
-    versionCode: 87,
-    notes: "SHADOW v8.3.2 routes GitHub Pages API calls to the backend and hides the stats bar on More.",
+    versionCode: 88,
+    notes: "SHADOW v8.3.3 replaces stale chat copy with the current keyless commands and free-key setup steps.",
     apkUrl: "https://github.com/ymparmar/SHADOW/releases/latest/download/SHADOW-app-debug.apk",
     releaseApi: "https://api.github.com/repos/ymparmar/SHADOW/releases/latest"
   });

@@ -29,7 +29,7 @@ const PERSONA_META = {
     bubble: "The room is quiet and I'm here. What's on your mind?",
     prompts: [
       { label: "Plan today's priorities", prompt: "Help me calmly plan my top 3 priorities for today." },
-      { label: "Explore SHADOW v3.0", prompt: "Who are you and what's new in SHADOW v3.0?" },
+      { label: "What works without a key", prompt: "What can SHADOW do without an AI key, and where do I add a free key for full chat?" },
       { label: "Unpack a thought", prompt: "I have a lot on my mind and want to think through it clearly." },
       { label: "Check active memory", prompt: "What do you currently have in my active memory and daily goals?" }
     ]

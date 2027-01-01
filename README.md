@@ -1,4 +1,6 @@
-# SHADOW v8.3.2
+# SHADOW v8.3.3
+
+SHADOW v8.3.3 replaces stale chat copy with the current state: Shadow Core commands work without an AI key, and full AI chat needs a free key in Profile → AI Engine.
 
 SHADOW v8.3.2 sends GitHub Pages and Android WebView API calls to the Vercel backend, loads version.json from the /SHADOW/ path, proxies the USD to INR rate, and hides the Today/Trade stats bar on More.
 
