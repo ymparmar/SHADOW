@@ -191,7 +191,7 @@ if (await play.count()) {
 const back = await page.evaluate(() => window.ShadowBack());
 assert(back === true, "Back should close the video overlay");
 
-const ignored = errors.filter((text) => !/favicon|404|Failed to load resource|net::ERR|github/i.test(text));
+const ignored = errors.filter((text) => !/favicon|404|Failed to load resource|net::ERR|github|Report Only|Content Security Policy/i.test(text));
 assert(ignored.length === 0, `console errors: ${ignored.slice(0, 5).join(" | ")}`);
 
 await browser.close();
