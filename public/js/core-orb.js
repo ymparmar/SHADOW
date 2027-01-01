@@ -29,12 +29,16 @@ export function mountCoreOrb(canvas) {
     t += 0.016;
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
+    if (w < 2 || h < 2) {
+      raf = requestAnimationFrame(draw);
+      return;
+    }
     const cx = w / 2;
     const cy = h / 2;
     const breath = REDUCED() ? 0 : Math.sin(t * (state === "idle" ? 1.4 : 3.2)) * (state === "listening" ? 6 : 4);
     const react = state === "listening" ? amplitude * 18 : state === "speaking" ? 8 + Math.sin(t * 10) * 4 : state === "thinking" ? 5 : 0;
-    const radius = Math.min(w, h) * 0.22 + breath + react;
-    const halo = Math.min(w, h) * 0.46;
+    const radius = Math.max(8, Math.min(w, h) * 0.22 + breath + react);
+    const halo = Math.max(radius + 8, Math.min(w, h) * 0.46);
     const styles = getComputedStyle(document.documentElement);
     const accent = styles.getPropertyValue("--accent").trim() || "#5ee7f5";
     const violet = styles.getPropertyValue("--violet").trim() || "#b79cff";

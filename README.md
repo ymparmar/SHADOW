@@ -1,4 +1,6 @@
-# SHADOW v8.2.0
+# SHADOW v8.2.1
+
+SHADOW v8.2.1 fixes tab switching so Learn, Chat, Trade, and More each show their own screen. The boot sequence always dismisses, Today no longer stacks glass panels, and the command placeholder stays clear of Go.
 
 SHADOW v8.2.0 turns Today into a personal OS home. A living core greets Yashrajsinh by India time of day, reads a briefing built only from data already on the device or live APIs, and listens when the core is held. Empty sources stay empty and say what to set up.
 
