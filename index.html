@@ -6,10 +6,10 @@
   <meta name="theme-color" content="#05060c">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <link rel="manifest" href="manifest.json">
+  <link rel="manifest" href="public/manifest.json">
   <link rel="icon" href="public/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="public/apple-touch-icon.png">
-  <title>SHADOW v8.5.0</title>
+  <title>SHADOW v8.5.1</title>
   <link rel="stylesheet" href="public/css/styles.css">
 </head>
 <body>
@@ -19,7 +19,7 @@
         <button class="icon-btn" id="btnToggleThreads" title="Conversations" aria-label="Toggle conversations" data-icon="menu"></button>
         <img class="brand-mark" src="public/icons/icon-192.png" alt="SHADOW">
         <div>
-          <div class="brand">SHADOW <span class="ver">v8.5.0</span></div>
+          <div class="brand">SHADOW <span class="ver">v8.5.1</span></div>
           <div class="brand-sub" id="brandSub">PERSONAL OS</div>
         </div>
       </div>
@@ -739,7 +739,20 @@
           <div>
             <div class="kicker">PERSONAL INTELLIGENCE</div>
             <h2>P.I.</h2>
-            <p class="muted">What you can do now, from signals that already live on this phone.</p>
+            <p class="muted">P.I. reads phone use on its own. Nothing here needs typing.</p>
+          </div>
+        </div>
+        <div class="card quiet-card" id="piAutoOnboard">
+          <div class="kicker">FULL AUTO MODE</div>
+          <h3>Enable once, then leave it</h3>
+          <p class="muted">Permissions ke baad SHADOW usage, places, sleep, calendar, and steps khud padhta hai. WhatsApp reply band hi rehta hai.</p>
+          <div id="piSourceStatus"></div>
+          <button type="button" class="primary-btn" id="btnEnableAuto">Enable full auto mode</button>
+          <div id="piAutoToggles">
+            <div class="row" style="justify-content:space-between;margin-top:10px"><p>Morning brief</p><button class="switch on" data-auto-toggle="brief_morning" aria-pressed="true"><i></i></button></div>
+            <div class="row" style="justify-content:space-between;margin-top:10px"><p>Evening summary</p><button class="switch on" data-auto-toggle="brief_evening" aria-pressed="true"><i></i></button></div>
+            <div class="row" style="justify-content:space-between;margin-top:10px"><p>Sunday report</p><button class="switch on" data-auto-toggle="brief_weekly" aria-pressed="true"><i></i></button></div>
+            <div class="row" style="justify-content:space-between;margin-top:10px"><p>Smart nudges</p><button class="switch on" data-auto-toggle="brief_nudge" aria-pressed="true"><i></i></button></div>
           </div>
         </div>
         <div class="learn-switch" id="piSegments">
@@ -765,14 +778,16 @@
           <div class="card quiet-card">
             <div class="kicker">LIFE ANALYSIS</div>
             <h3>Know me</h3>
-            <div id="piAnalysisBody"><div class="empty-state"><strong>Not enough data yet.</strong><p>P.I. needs 3 days of real phone data before it describes what you do most.</p></div></div>
+            <div id="piAnalysisBody"><div class="empty-state"><strong>Collecting data.</strong><p>P.I. needs 3 days of real phone data before it describes what you do most.</p></div></div>
           </div>
         </div>
         <div id="piGrowth" hidden>
           <div class="card quiet-card">
             <div class="kicker">PERSONAL GROWTH</div>
-            <h3>Goals, habits, journal</h3>
-            <div id="piGrowthSetup">
+            <h3>Auto goals and diary</h3>
+            <div id="piAutoGrowth"></div>
+            <button type="button" class="ghost-btn" id="btnPiEditGrowth">Edit goals</button>
+            <div id="piGrowthSetup" hidden>
               <p class="muted">Pehli baar: ek goal chuno. Progress tabhi dikhegi jab real signal mile.</p>
               <label class="field" for="piGoalArea">Area</label>
               <select id="piGoalArea">
@@ -795,13 +810,17 @@
           </div>
           <div class="card quiet-card">
             <div class="kicker">HABITS</div>
+            <div id="piHabitEdit" hidden>
             <label class="field" for="piHabitTitle">Habit</label>
             <input id="piHabitTitle" maxlength="60" placeholder="Walk after dinner">
             <button type="button" class="ghost-btn" id="btnPiHabit">Add habit</button>
-            <div id="piHabitList"><div class="empty-state"><strong>No habits yet.</strong><p>Add one, then check it off. Streaks use only days you actually marked.</p></div></div>
+            </div>
+            <div id="piHabitList"><div class="empty-state"><strong>Collecting data.</strong><p>Habits are detected automatically after 3 days.</p></div></div>
           </div>
           <div class="card quiet-card">
-            <div class="kicker">JOURNAL</div>
+            <div class="kicker">AAJ KI KAHANI</div>
+            <div id="piDiary"></div>
+            <div id="piJournalEdit" hidden>
             <label class="field" for="piJournal">Today</label>
             <textarea id="piJournal" rows="3" maxlength="500" placeholder="Aaj kaisa raha?"></textarea>
             <div class="action-row">
@@ -814,6 +833,7 @@
             <label class="field" for="piReflection">Weekly reflection</label>
             <textarea id="piReflection" rows="2" maxlength="400" placeholder="Is hafte kya seekha?"></textarea>
             <button type="button" class="ghost-btn" id="btnPiReflection">Save reflection</button>
+            </div>
             <div id="piJournalList"></div>
             <div id="piGrowthCoach"></div>
             <div id="piWeeklyReport"></div>
@@ -1536,10 +1556,5 @@
   </div>
 
   <script type="module" src="public/js/app.js"></script>
-  <script>
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
-    }
-  </script>
 </body>
 </html>

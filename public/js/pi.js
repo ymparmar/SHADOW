@@ -253,7 +253,7 @@ function renderGrowth() {
       const streak = habitStreak(habit.days || []);
       const mark = milestoneFor(streak);
       return `<article class="pi-card"><h3>${escapeHtml(habit.title)}</h3><p class="muted">Streak ${streak}${mark ? ` · ${mark}` : ""}</p><button type="button" class="ghost-btn small" data-habit-check="${escapeHtml(habit.id)}">Check today</button></article>`;
-    }).join("") : `<div class="empty-state"><strong>No habits yet.</strong><p>Add one, then check it off. Streaks use only days you actually marked.</p></div>`;
+    }).join("") : `<div class="empty-state"><strong>Collecting data.</strong><p>Habits are detected automatically after 3 days.</p></div>`;
   }
   const journalBox = $("#piJournalList");
   if (journalBox) {

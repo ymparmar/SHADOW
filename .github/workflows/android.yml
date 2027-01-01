@@ -25,6 +25,8 @@ jobs:
         run: node --test tests/freshness.test.js
       - name: Pages asset paths
         run: node --test tests/pages-assets.test.js
+      - name: Root index matches public shell
+        run: node scripts/sync-root-index.mjs --check
       - name: Install Playwright
         run: npx --yes playwright@1.49.1 install --with-deps chromium
       - name: Mobile smoke

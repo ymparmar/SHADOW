@@ -4,7 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "public");
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PREFIX = "/SHADOW";
 const TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -69,6 +69,18 @@ page.on("pageerror", (err) => misses.push(String(err)));
 try {
   await page.goto(BASE, { waitUntil: "domcontentloaded" });
   await page.waitForTimeout(3200);
+  await page.click("#btnOpenPi");
+  await page.waitForTimeout(400);
+  assert(await page.locator("#btnEnableAuto").count() === 1, "Pages shell is missing Enable full auto mode");
+  assert((await page.locator("#piAutoOnboard").innerText()).includes("FULL AUTO MODE"), "Pages shell is missing auto-mode onboarding");
+  await page.click('[data-pi-seg="growth"]');
+  await page.waitForTimeout(300);
+  const visibleInputs = await page.locator("#tab-pi input, #tab-pi textarea, #tab-pi select").evaluateAll((nodes) =>
+    nodes.filter((node) => node.offsetParent !== null && !node.closest("[hidden]")).map((node) => node.id || node.tagName)
+  );
+  assert(visibleInputs.length === 0, `P.I. main views still show inputs: ${visibleInputs.join(", ")}`);
+  assert((await page.locator("#piHabitList").innerText()).includes("detected automatically"), "Habits empty state is still manual");
+  await page.click('.nav-btn[data-tab="today"]');
   await page.click('.nav-btn[data-tab="trade"]');
   await page.waitForTimeout(3500);
   await page.click("#btnMoreNav");

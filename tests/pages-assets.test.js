@@ -32,6 +32,15 @@ test("root index.html local assets resolve from the repository root", () => {
   assert.match(html, /src="public\/icons\/icon-192\.png"/);
 });
 
+test("root index.html is generated from public/index.html", async () => {
+  const { generatedRootIndex } = await import("../scripts/sync-root-index.mjs");
+  const generated = generatedRootIndex();
+  const root = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+  assert.equal(root, generated);
+  assert.match(root, /id="btnEnableAuto"/);
+  assert.match(root, /Habits are detected automatically after 3 days/);
+});
+
 test("public index.html local assets resolve from the public folder", () => {
   const missing = missingAssets(path.join(ROOT, "public/index.html"), path.join(ROOT, "public"));
   assert.equal(missing.length, 0, `public/index.html missing assets: ${missing.join(", ")}`);

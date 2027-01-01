@@ -1,7 +1,7 @@
 {
   "name": "shadow-digital-companion",
-  "version": "8.5.0",
-  "description": "SHADOW v8.5.0 — automatic Personal Intelligence",
+  "version": "8.5.1",
+  "description": "SHADOW v8.5.1 — Pages shell and Learn catalog hotfix",
   "private": true,
   "type": "module",
   "scripts": {

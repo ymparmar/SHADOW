@@ -74,8 +74,8 @@ apiRouter.get("/app/version", (_req, res) => {
   res.json({
     ok: true,
     version: config.version,
-    versionCode: 92,
-    notes: "SHADOW v8.5.0 makes P.I. automatic: sleep, places, habits, and briefs come from phone signals, with confidence on each insight.",
+    versionCode: 93,
+    notes: "SHADOW v8.5.1 syncs the Pages shell with the automatic P.I. screens and keeps the Learn catalog from shrinking when a source fails.",
     apkUrl: "https://github.com/ymparmar/SHADOW/releases/latest/download/SHADOW-app-debug.apk",
     releaseApi: "https://api.github.com/repos/ymparmar/SHADOW/releases/latest"
   });

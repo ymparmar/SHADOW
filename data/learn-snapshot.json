@@ -1,7 +1,7 @@
 {
   "ok": true,
-  "generatedAt": "2027-01-01T09:40:38.782Z",
-  "fetchedAt": "2027-01-01T09:40:38.782Z",
+  "generatedAt": "2027-01-01T14:54:16.509Z",
+  "fetchedAt": "2027-01-01T14:54:16.509Z",
   "books": {
     "ok": true,
     "categories": [
@@ -3753,8 +3753,8 @@
       "discovered": 73
     },
     "note": "Titles, authors, years, and covers come from Open Library. SHADOW does not invent books or covers.",
-    "generatedAt": "2027-01-01T09:40:38.782Z",
-    "fetchedAt": "2027-01-01T09:40:38.782Z"
+    "generatedAt": "2027-01-01T14:54:16.509Z",
+    "fetchedAt": "2027-01-01T14:54:16.509Z"
   },
   "articles": {
     "ok": true,
@@ -4267,6 +4267,48 @@
         "publishedAt": "2026-12-30T20:20:27.000Z"
       },
       {
+        "image": "https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/dae0/live/4cb38f50-05cc-11f2-83aa-1be806eb3ef7.jpg",
+        "id": "live|https://www.bbc.co.uk/news/articles/cmx22q790zl6o?at_medium=RSS&at_campaign=rss",
+        "title": "News of Kashmir avalanche did not reach outside world for days, locals tell BBC",
+        "author": "BBC Science",
+        "source": "BBC Science",
+        "url": "https://www.bbc.co.uk/news/articles/cmx22q790zl6o?at_medium=RSS&at_campaign=rss",
+        "category": "science",
+        "minutes": null,
+        "why": "Live headline from BBC Science. Open the original page to read it. SHADOW does not copy the article text.",
+        "access": "link",
+        "live": true,
+        "publishedAt": "2027-01-01T13:10:09.000Z"
+      },
+      {
+        "image": "https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/9ad6/live/9acf8c20-05d6-11f2-8284-810c579fb08b.jpg",
+        "id": "live|https://www.bbc.co.uk/news/articles/c9vgg7l80jjdo?at_medium=RSS&at_campaign=rss",
+        "title": "Storm Eric brings snow and ice warnings for parts of UK",
+        "author": "BBC Science",
+        "source": "BBC Science",
+        "url": "https://www.bbc.co.uk/news/articles/c9vgg7l80jjdo?at_medium=RSS&at_campaign=rss",
+        "category": "science",
+        "minutes": null,
+        "why": "Live headline from BBC Science. Open the original page to read it. SHADOW does not copy the article text.",
+        "access": "link",
+        "live": true,
+        "publishedAt": "2027-01-01T12:47:33.000Z"
+      },
+      {
+        "image": "https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/6a4f/live/93db24b0-05c7-11f2-b462-6bbda1ac84cb.jpg",
+        "id": "live|https://www.bbc.co.uk/news/articles/cw0778394981o?at_medium=RSS&at_campaign=rss",
+        "title": "More than 40 dead and dozens missing in Kashmir avalanche that buried village",
+        "author": "BBC Science",
+        "source": "BBC Science",
+        "url": "https://www.bbc.co.uk/news/articles/cw0778394981o?at_medium=RSS&at_campaign=rss",
+        "category": "science",
+        "minutes": null,
+        "why": "Live headline from BBC Science. Open the original page to read it. SHADOW does not copy the article text.",
+        "access": "link",
+        "live": true,
+        "publishedAt": "2027-01-01T11:53:42.000Z"
+      },
+      {
         "image": "https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/acee/live/985efa30-053a-11f2-857b-116d6e26972c.jpg",
         "id": "live|https://www.bbc.co.uk/weather/articles/crvgg8jelg1xo?at_medium=RSS&at_campaign=rss",
         "title": "Storm Eric brings New Year's Day snow and wind warnings for parts of UK",
@@ -4279,20 +4321,6 @@
         "access": "link",
         "live": true,
         "publishedAt": "2027-01-01T09:03:55.000Z"
-      },
-      {
-        "image": "https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/3035/live/1e112a10-0584-11f2-aa76-ddabb8e2293b.jpg",
-        "id": "live|https://www.bbc.co.uk/news/articles/cw0778394981o?at_medium=RSS&at_campaign=rss",
-        "title": "More than 30 dead and dozens missing in Kashmir avalanche that buried village",
-        "author": "BBC Science",
-        "source": "BBC Science",
-        "url": "https://www.bbc.co.uk/news/articles/cw0778394981o?at_medium=RSS&at_campaign=rss",
-        "category": "science",
-        "minutes": null,
-        "why": "Live headline from BBC Science. Open the original page to read it. SHADOW does not copy the article text.",
-        "access": "link",
-        "live": true,
-        "publishedAt": "2027-01-01T07:50:49.000Z"
       },
       {
         "image": "https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/3351/live/c060e380-f7c1-11f1-8195-9b194497d3ab.jpg",
@@ -4349,34 +4377,6 @@
         "access": "link",
         "live": true,
         "publishedAt": "2026-12-31T19:11:20.000Z"
-      },
-      {
-        "image": "https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/c169/live/6f723c30-0540-11f2-857b-116d6e26972c.jpg",
-        "id": "live|https://www.bbc.co.uk/news/articles/cwlyy8dexke3o?at_medium=RSS&at_campaign=rss",
-        "title": "At least 31 dead and dozens missing after avalanche buries Kashmir village",
-        "author": "BBC Science",
-        "source": "BBC Science",
-        "url": "https://www.bbc.co.uk/news/articles/cwlyy8dexke3o?at_medium=RSS&at_campaign=rss",
-        "category": "science",
-        "minutes": null,
-        "why": "Live headline from BBC Science. Open the original page to read it. SHADOW does not copy the article text.",
-        "access": "link",
-        "live": true,
-        "publishedAt": "2026-12-31T17:53:40.000Z"
-      },
-      {
-        "image": "https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/3105/live/06aa3820-08ce-11f1-bed4-8368e91e11b3.jpg",
-        "id": "live|https://www.bbc.co.uk/news/articles/cw622g3z2mggo?at_medium=RSS&at_campaign=rss",
-        "title": "Yellow weather warning for icy surfaces across NI on NYE",
-        "author": "BBC Science",
-        "source": "BBC Science",
-        "url": "https://www.bbc.co.uk/news/articles/cw622g3z2mggo?at_medium=RSS&at_campaign=rss",
-        "category": "science",
-        "minutes": null,
-        "why": "Live headline from BBC Science. Open the original page to read it. SHADOW does not copy the article text.",
-        "access": "link",
-        "live": true,
-        "publishedAt": "2026-12-31T11:20:21.000Z"
       },
       {
         "image": "",
@@ -4604,6 +4604,76 @@
       },
       {
         "image": "",
+        "id": "live|https://shkspr.mobi/blog/2027/01/my-ears-are-getting-worse-and-disk-space-is-getting-more-expensive/",
+        "title": "My ears are getting worse and disk space is getting more expensive",
+        "author": "Hacker News",
+        "source": "Hacker News",
+        "url": "https://shkspr.mobi/blog/2027/01/my-ears-are-getting-worse-and-disk-space-is-getting-more-expensive/",
+        "category": "tech",
+        "minutes": null,
+        "why": "Live headline from Hacker News. Open the original page to read it. SHADOW does not copy the article text.",
+        "access": "link",
+        "live": true,
+        "publishedAt": "2027-01-01T12:56:14.000Z"
+      },
+      {
+        "image": "",
+        "id": "live|https://charemza.name/blog/posts/development/tips/subdomains-of-localhost/",
+        "title": "localhost has automatic subdomains",
+        "author": "Hacker News",
+        "source": "Hacker News",
+        "url": "https://charemza.name/blog/posts/development/tips/subdomains-of-localhost/",
+        "category": "tech",
+        "minutes": null,
+        "why": "Live headline from Hacker News. Open the original page to read it. SHADOW does not copy the article text.",
+        "access": "link",
+        "live": true,
+        "publishedAt": "2027-01-01T12:46:10.000Z"
+      },
+      {
+        "image": "",
+        "id": "live|https://www.os2museum.com/wp/how-not-to-release-historic-source-code/",
+        "title": "How not to release historic source code (2024)",
+        "author": "Hacker News",
+        "source": "Hacker News",
+        "url": "https://www.os2museum.com/wp/how-not-to-release-historic-source-code/",
+        "category": "tech",
+        "minutes": null,
+        "why": "Live headline from Hacker News. Open the original page to read it. SHADOW does not copy the article text.",
+        "access": "link",
+        "live": true,
+        "publishedAt": "2027-01-01T12:23:28.000Z"
+      },
+      {
+        "image": "",
+        "id": "live|https://news.ycombinator.com/item?id=51145835",
+        "title": "Tell HN: You can't ever change your Anthropic email",
+        "author": "Hacker News",
+        "source": "Hacker News",
+        "url": "https://news.ycombinator.com/item?id=51145835",
+        "category": "tech",
+        "minutes": null,
+        "why": "Live headline from Hacker News. Open the original page to read it. SHADOW does not copy the article text.",
+        "access": "link",
+        "live": true,
+        "publishedAt": "2027-01-01T12:02:37.000Z"
+      },
+      {
+        "image": "",
+        "id": "live|https://github.com/ianchitdas/Cadence",
+        "title": "Show HN: Plan all 12 months on one screen like a wall calendar, no scrolling",
+        "author": "Hacker News",
+        "source": "Hacker News",
+        "url": "https://github.com/ianchitdas/Cadence",
+        "category": "tech",
+        "minutes": null,
+        "why": "Live headline from Hacker News. Open the original page to read it. SHADOW does not copy the article text.",
+        "access": "link",
+        "live": true,
+        "publishedAt": "2027-01-01T10:46:35.000Z"
+      },
+      {
+        "image": "",
         "id": "live|https://aaddrick.com/blog/a-toy-phone-that-knows-how-to-phone-home",
         "title": "A toy phone sold on Amazon had a hidden program in it to check in and send texts",
         "author": "Hacker News",
@@ -4632,20 +4702,6 @@
       },
       {
         "image": "",
-        "id": "live|https://henrygetz.github.io/PhotoBomb3D/",
-        "title": "Show HN: PhotoBomb3D – Print any image and fold it into a 3D cube",
-        "author": "Hacker News",
-        "source": "Hacker News",
-        "url": "https://henrygetz.github.io/PhotoBomb3D/",
-        "category": "tech",
-        "minutes": null,
-        "why": "Live headline from Hacker News. Open the original page to read it. SHADOW does not copy the article text.",
-        "access": "link",
-        "live": true,
-        "publishedAt": "2027-01-01T06:00:27.000Z"
-      },
-      {
-        "image": "",
         "id": "live|https://floodlightnews.org/dow-dioxane-mississippi-river-louisiana/",
         "title": "Dow dumped record amount of likely cancer-causing toxin into Mississippi River",
         "author": "Hacker News",
@@ -4657,6 +4713,48 @@
         "access": "link",
         "live": true,
         "publishedAt": "2027-01-01T05:54:22.000Z"
+      },
+      {
+        "image": "https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/c169/live/6f723c30-0540-11f2-857b-116d6e26972c.jpg",
+        "id": "live|https://www.bbc.co.uk/news/articles/cwlyy8dexke3o?at_medium=RSS&at_campaign=rss",
+        "title": "At least 31 dead and dozens missing after avalanche buries Kashmir village",
+        "author": "BBC Science",
+        "source": "BBC Science",
+        "url": "https://www.bbc.co.uk/news/articles/cwlyy8dexke3o?at_medium=RSS&at_campaign=rss",
+        "category": "science",
+        "minutes": null,
+        "why": "Live headline from BBC Science. Open the original page to read it. SHADOW does not copy the article text.",
+        "access": "link",
+        "live": true,
+        "publishedAt": "2026-12-31T17:53:40.000Z"
+      },
+      {
+        "image": "https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/3105/live/06aa3820-08ce-11f1-bed4-8368e91e11b3.jpg",
+        "id": "live|https://www.bbc.co.uk/news/articles/cw622g3z2mggo?at_medium=RSS&at_campaign=rss",
+        "title": "Yellow weather warning for icy surfaces across NI on NYE",
+        "author": "BBC Science",
+        "source": "BBC Science",
+        "url": "https://www.bbc.co.uk/news/articles/cw622g3z2mggo?at_medium=RSS&at_campaign=rss",
+        "category": "science",
+        "minutes": null,
+        "why": "Live headline from BBC Science. Open the original page to read it. SHADOW does not copy the article text.",
+        "access": "link",
+        "live": true,
+        "publishedAt": "2026-12-31T11:20:21.000Z"
+      },
+      {
+        "image": "",
+        "id": "live|https://henrygetz.github.io/PhotoBomb3D/",
+        "title": "Show HN: PhotoBomb3D – Print any image and fold it into a 3D cube",
+        "author": "Hacker News",
+        "source": "Hacker News",
+        "url": "https://henrygetz.github.io/PhotoBomb3D/",
+        "category": "tech",
+        "minutes": null,
+        "why": "Live headline from Hacker News. Open the original page to read it. SHADOW does not copy the article text.",
+        "access": "link",
+        "live": true,
+        "publishedAt": "2027-01-01T06:00:27.000Z"
       },
       {
         "image": "",
@@ -4718,12 +4816,12 @@
     "dropped": [],
     "stats": {
       "curated": 15,
-      "live": 53,
+      "live": 60,
       "dropped": 0
     },
     "note": "Daily refresh drops confirmed-dead article URLs and pulls new live RSS headlines. A temporary source failure keeps the previous still-valid items.",
-    "generatedAt": "2027-01-01T09:40:38.782Z",
-    "fetchedAt": "2027-01-01T09:40:38.782Z"
+    "generatedAt": "2027-01-01T14:54:16.509Z",
+    "fetchedAt": "2027-01-01T14:54:16.509Z"
   },
   "videos": {
     "ok": true,
@@ -5717,14 +5815,14 @@
         "id": "yt-NljjYWP_4g0",
         "category": "ai",
         "youtubeId": "NljjYWP_4g0",
-        "title": "AI Breaking Cryptography, Encryption, Security, Hacking, Spying &amp; Privacy | Lex Fridman Podcast #508",
+        "title": "AI Attack on Cryptography, Security, Encryption, Spying, Hacking &amp; NSA | Lex Fridman Podcast #508",
         "speaker": "Lex Fridman",
         "why": "New upload from the official Lex Fridman channel. SHADOW verified the video with YouTube oEmbed.",
         "watchUrl": "https://www.youtube.com/watch?v=NljjYWP_4g0",
         "embedUrl": "https://www.youtube-nocookie.com/embed/NljjYWP_4g0",
         "thumbUrl": "https://i.ytimg.com/vi/NljjYWP_4g0/hqdefault.jpg",
         "discovered": true,
-        "liveTitle": "AI Breaking Cryptography, Encryption, Security, Hacking, Spying & Privacy | Lex Fridman Podcast #508",
+        "liveTitle": "AI Attack on Cryptography, Security, Encryption, Spying, Hacking & NSA | Lex Fridman Podcast #508",
         "liveAuthor": "Lex Fridman"
       },
       {
@@ -5888,8 +5986,8 @@
       "skipped": 0
     },
     "note": "Daily refresh re-checks videos with YouTube oEmbed. A temporary 503 keeps previously verified videos that are not confirmed gone.",
-    "generatedAt": "2027-01-01T09:40:38.782Z",
-    "fetchedAt": "2027-01-01T09:40:38.782Z"
+    "generatedAt": "2027-01-01T14:54:16.509Z",
+    "fetchedAt": "2027-01-01T14:54:16.509Z"
   },
   "staleAfterHours": 36
 }
