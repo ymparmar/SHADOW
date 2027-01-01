@@ -396,9 +396,11 @@ async function refreshHud() {
   } catch {
     bits.push("BTC price unavailable");
   }
-  const event = (calendarPayload?.events || [])[0];
+  const now = Date.now();
+  const event = (calendarPayload?.events || [])
+    .filter((row) => row?.title && Number(row.begin) >= now - 60_000)
+    .sort((a, b) => Number(a.begin) - Number(b.begin))[0];
   if (event?.title) bits.push(event.title);
-  else if (!window.AndroidBridge) bits.push("Calendar on Android");
   let battery = "";
   try {
     const native = window.AndroidBridge?.getDeviceSignals?.();
