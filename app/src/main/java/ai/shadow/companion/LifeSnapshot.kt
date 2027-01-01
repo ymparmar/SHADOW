@@ -61,7 +61,10 @@ object LifeSnapshot {
         return JSONObject()
             .put("day", day)
             .put("visits", visits)
+            .put("visitWeek", LifeStore.visits(context))
             .put("usage", usage)
+            .put("usageHistory", LifeStore.usageHistory(context))
+            .put("stepHistory", stepHistory(context))
             .put("sleep", sleepRows)
             .put("sleepWeek", JSONObject(week))
             .put(
@@ -196,13 +199,27 @@ object LifeSnapshot {
         if (prefs.getString("step_hist_day", "") == day) return
         val history = prefs.getString("step_hist", "")!!.split(",").mapNotNull { it.toIntOrNull() }.toMutableList()
         history += steps
+        val dated = prefs.getString("step_days", "")!!.split(",").filter { it.contains(":") }.toMutableList()
+        dated.removeAll { it.startsWith("$day:") }
+        dated += "$day:$steps"
         val recent = history.takeLast(7)
         val median = recent.sorted()[recent.size / 2]
         prefs.edit()
             .putString("step_hist", recent.joinToString(","))
+            .putString("step_days", dated.takeLast(7).joinToString(","))
             .putString("step_hist_day", day)
             .putInt("step_median", median)
             .apply()
+    }
+
+    private fun stepHistory(context: Context): JSONArray {
+        val rows = JSONArray()
+        LifeStore.prefs(context).getString("step_days", "")!!.split(",").forEach { item ->
+            val day = item.substringBefore(":", "")
+            val steps = item.substringAfter(":", "").toIntOrNull() ?: return@forEach
+            if (day.isNotBlank()) rows.put(JSONObject().put("day", day).put("steps", steps))
+        }
+        return rows
     }
 
     fun sources(context: Context): JSONObject = JSONObject()

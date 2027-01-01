@@ -220,7 +220,10 @@ export function parseCommand(raw, now = new Date()) {
     return { intent: "reminder", title, at, repeat };
   }
 
-  if (/\b(mere bare me batao|main kya sabse zyada karta hoon|kya improve karun|life analysis|about me|meri neend|neend kaisi|sleep this week|aaj ke steps)\b/.test(lower)) {
+  if (/\b(meri neend|neend kaisi|sleep this week|aaj ke steps|kal ke steps|screen time|aaj kahan|mood kaisa|is hafte)\b/.test(lower) && /\b(neend|sleep|steps|screen|kahan|place|mood|hafte)\b/.test(lower)) {
+    return { intent: "pi-life", text };
+  }
+  if (/\b(mere bare me batao|main kya sabse zyada karta hoon|kya improve karun|life analysis|about me)\b/.test(lower)) {
     return { intent: "pi-analysis", text };
   }
   if (/\b(what did i miss|kya miss|digest|important inbox|missed)\b/.test(lower)) return { intent: "digest" };
@@ -253,6 +256,7 @@ export function replyFor(result) {
   if (result.intent === "reminder") return "Tell me the time, like 6 pm or in 10 minutes, and I will save the reminder.";
   if (result.intent === "expense") return `Logged ₹${result.amount} for ${result.category}.`;
   if (result.intent === "note") return `Note saved: ${result.body}.`;
+  if (result.intent === "pi-life") return "Checking your recorded P.I. data.";
   if (result.intent === "pi-analysis") return "Opening P.I. life analysis.";
   if (result.intent === "digest") return "Opening what you missed.";
   if (result.intent === "btc") return "Checking the live BTC price.";

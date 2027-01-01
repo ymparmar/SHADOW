@@ -360,6 +360,10 @@ export async function runCommand(raw, { fromChat = false } = {}) {
     switchTab("trade");
     return { handled: true, reply: "Opening trade." };
   }
+  if (parsed.intent === "pi-life") {
+    const { lifeReply } = await import("./pi-lifeos.js");
+    return { handled: true, reply: lifeReply(q) || "Is sawal ke liye recorded P.I. data abhi nahi hai." };
+  }
   if (parsed.intent === "pi-analysis") {
     const { openPiSegment, analysisReply } = await import("./pi.js");
     openPiSegment("analysis");
