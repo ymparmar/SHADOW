@@ -1,7 +1,7 @@
 {
   "ok": true,
-  "generatedAt": "2027-01-01T09:40:38.782Z",
-  "fetchedAt": "2027-01-01T09:40:38.782Z",
+  "generatedAt": "2027-01-01T14:40:39.543Z",
+  "fetchedAt": "2027-01-01T14:40:39.543Z",
   "books": {
     "ok": true,
     "categories": [
@@ -3426,246 +3426,6 @@
         "license": "Copyrighted — no full text in SHADOW",
         "sourceUrl": null,
         "discovered": true
-      },
-      {
-        "id": "ai-bishop",
-        "category": "ai",
-        "title": "Pattern Recognition and Machine Learning (Information Science and Statistics)",
-        "author": "Christopher M. Bishop",
-        "year": 2008,
-        "coverUrl": "https://covers.openlibrary.org/b/id/245089-M.jpg",
-        "openLibraryUrl": "https://openlibrary.org/works/OL2963587W",
-        "googleBooksUrl": "https://www.google.com/search?tbm=bks&q=Pattern%20Recognition%20and%20Machine%20Learning%20Christopher%20Bishop",
-        "buyUrl": "https://www.google.com/search?tbm=shop&q=Pattern%20Recognition%20and%20Machine%20Learning%20Christopher%20Bishop%20book",
-        "why": "A careful statistical view of recognition and learning.",
-        "ideas": [
-          "Probability is the language of uncertainty.",
-          "Models should say how sure they are."
-        ],
-        "access": "preview",
-        "accessLabel": "Preview / Borrow / Buy",
-        "license": "Copyrighted — no full text in SHADOW",
-        "sourceUrl": null
-      },
-      {
-        "id": "fin-psych",
-        "category": "finance",
-        "title": "The Psychology Of Money Urdu Book PDF",
-        "author": "Morgan Housel",
-        "year": 2026,
-        "coverUrl": "https://covers.openlibrary.org/b/id/15218642-M.jpg",
-        "openLibraryUrl": "https://openlibrary.org/works/OL45352338W",
-        "googleBooksUrl": "https://www.google.com/search?tbm=bks&q=The%20Psychology%20of%20Money%20Morgan%20Housel",
-        "buyUrl": "https://www.google.com/search?tbm=shop&q=The%20Psychology%20of%20Money%20Morgan%20Housel%20book",
-        "why": "Money choices are driven more by behavior than by formulas.",
-        "ideas": [
-          "Staying wealthy is different from getting wealthy.",
-          "Room for error matters more than perfect forecasts."
-        ],
-        "access": "preview",
-        "accessLabel": "Preview / Borrow / Buy",
-        "license": "Copyrighted — no full text in SHADOW",
-        "sourceUrl": null
-      },
-      {
-        "id": "fin-kiyosaki",
-        "category": "finance",
-        "title": "Rich Dad, Poor Dad",
-        "author": "Robert T. Kiyosaki, Sharon L. Lechter, Tim Wheeler",
-        "year": 1997,
-        "coverUrl": "https://covers.openlibrary.org/b/id/8315302-M.jpg",
-        "openLibraryUrl": "https://openlibrary.org/works/OL2010879W",
-        "googleBooksUrl": "https://www.google.com/search?tbm=bks&q=Rich%20Dad%20Poor%20Dad%20Robert%20Kiyosaki",
-        "buyUrl": "https://www.google.com/search?tbm=shop&q=Rich%20Dad%20Poor%20Dad%20Robert%20Kiyosaki%20book",
-        "why": "A popular argument for assets, cash flow, and financial literacy.",
-        "ideas": [
-          "Track what puts money in versus takes money out.",
-          "Learn the language of money early."
-        ],
-        "access": "preview",
-        "accessLabel": "Preview / Borrow / Buy",
-        "license": "Copyrighted — no full text in SHADOW",
-        "sourceUrl": null
-      },
-      {
-        "id": "mastering-btc",
-        "category": "crypto",
-        "title": "Mastering Bitcoin: Unlocking Digital Cryptocurrencies",
-        "author": "Andreas M. Antonopoulos",
-        "year": 2014,
-        "coverUrl": "https://covers.openlibrary.org/b/id/8513486-M.jpg",
-        "openLibraryUrl": "https://openlibrary.org/works/OL19547324W",
-        "googleBooksUrl": "https://www.google.com/search?tbm=bks&q=Mastering%20Bitcoin%20Andreas%20Antonopoulos",
-        "buyUrl": "https://www.google.com/search?tbm=shop&q=Mastering%20Bitcoin%20Andreas%20Antonopoulos%20book",
-        "why": "An open technical book on keys, transactions, and the Bitcoin network.",
-        "ideas": [
-          "Keys control coins.",
-          "Verify, do not trust a screenshot."
-        ],
-        "access": "free",
-        "accessLabel": "Read free in app",
-        "license": "CC BY-SA 4.0",
-        "sourceUrl": "https://github.com/bitcoinbook/bitcoinbook"
-      },
-      {
-        "id": "biz-measure",
-        "category": "business",
-        "title": "Measure What Matter",
-        "author": "John Doerr",
-        "year": 2018,
-        "coverUrl": "https://covers.openlibrary.org/b/id/10706481-M.jpg",
-        "openLibraryUrl": "https://openlibrary.org/works/OL24232412W",
-        "googleBooksUrl": "https://www.google.com/search?tbm=bks&q=Measure%20What%20Matters%20John%20Doerr",
-        "buyUrl": "https://www.google.com/search?tbm=shop&q=Measure%20What%20Matters%20John%20Doerr%20book",
-        "why": "A practical guide to objectives and key results.",
-        "ideas": [
-          "Goals need measurable outcomes.",
-          "Transparency makes priorities real."
-        ],
-        "access": "preview",
-        "accessLabel": "Preview / Borrow / Buy",
-        "license": "Copyrighted — no full text in SHADOW",
-        "sourceUrl": null
-      },
-      {
-        "id": "psy-mans",
-        "category": "psychology",
-        "title": "Man's Search for Meaning adapted for Young Adults",
-        "author": "Viktor Emil Frankl",
-        "year": 2017,
-        "coverUrl": "https://covers.openlibrary.org/b/id/11203708-M.jpg",
-        "openLibraryUrl": "https://openlibrary.org/works/OL24557376W",
-        "googleBooksUrl": "https://www.google.com/search?tbm=bks&q=Man's%20Search%20for%20Meaning%20Viktor%20Frankl",
-        "buyUrl": "https://www.google.com/search?tbm=shop&q=Man's%20Search%20for%20Meaning%20Viktor%20Frankl%20book",
-        "why": "A survivor's account of meaning under extreme suffering.",
-        "ideas": [
-          "Meaning can outlast comfort.",
-          "Choose the stance you take toward hardship."
-        ],
-        "access": "preview",
-        "accessLabel": "Preview / Borrow / Buy",
-        "license": "Copyrighted — no full text in SHADOW",
-        "sourceUrl": null
-      },
-      {
-        "id": "sci-origin",
-        "category": "science",
-        "title": "On the origin of species by means of natural selection",
-        "author": "Charles Darwin",
-        "year": 1859,
-        "coverUrl": "https://covers.openlibrary.org/b/id/7153600-M.jpg",
-        "openLibraryUrl": "https://openlibrary.org/works/OL515051W",
-        "googleBooksUrl": "https://www.google.com/search?tbm=bks&q=On%20the%20Origin%20of%20Species%20Charles%20Darwin",
-        "buyUrl": "https://www.google.com/search?tbm=shop&q=On%20the%20Origin%20of%20Species%20Charles%20Darwin%20book",
-        "why": "The public-domain case for evolution by natural selection.",
-        "ideas": [
-          "Variation plus selection changes populations.",
-          "Evidence beats a fixed story of design."
-        ],
-        "access": "free",
-        "accessLabel": "Read free in app",
-        "license": "Public domain in the US",
-        "sourceUrl": "https://www.gutenberg.org/ebooks/1228"
-      },
-      {
-        "id": "prince",
-        "category": "philosophy",
-        "title": "The prince, and selected discourses",
-        "author": "Niccolò Machiavelli",
-        "year": 1966,
-        "coverUrl": "https://covers.openlibrary.org/b/id/6603635-M.jpg",
-        "openLibraryUrl": "https://openlibrary.org/works/OL15958W",
-        "googleBooksUrl": "https://www.google.com/search?tbm=bks&q=The%20Prince%20Niccolo%20Machiavelli",
-        "buyUrl": "https://www.google.com/search?tbm=shop&q=The%20Prince%20Niccolo%20Machiavelli%20book",
-        "why": "A public-domain handbook on power and political survival.",
-        "ideas": [
-          "Study power as it is practiced.",
-          "Reputation and force both shape rule."
-        ],
-        "access": "free",
-        "accessLabel": "Read free in app",
-        "license": "Public domain in the US",
-        "sourceUrl": "https://www.gutenberg.org/ebooks/1232"
-      },
-      {
-        "id": "phil-republic",
-        "category": "philosophy",
-        "title": "The Republic of Plato--Books I.-V.",
-        "author": "Πλάτων",
-        "year": 1888,
-        "coverUrl": "https://covers.openlibrary.org/b/id/14377522-M.jpg",
-        "openLibraryUrl": "https://openlibrary.org/works/OL380265W",
-        "googleBooksUrl": "https://www.google.com/search?tbm=bks&q=The%20Republic%20Plato",
-        "buyUrl": "https://www.google.com/search?tbm=shop&q=The%20Republic%20Plato%20book",
-        "why": "A dialogue on justice, education, and the ideal city.",
-        "ideas": [
-          "Ask what justice is, not only who wins.",
-          "Education shapes the city."
-        ],
-        "access": "preview",
-        "accessLabel": "Preview / Borrow / Buy",
-        "license": "Copyrighted — no full text in SHADOW",
-        "sourceUrl": null
-      },
-      {
-        "id": "fic-1984",
-        "category": "fiction",
-        "title": "Animal Farm / Nineteen Eighty-Four",
-        "author": "George Orwell, G Orwell",
-        "year": 1949,
-        "coverUrl": "https://covers.openlibrary.org/b/id/10524365-M.jpg",
-        "openLibraryUrl": "https://openlibrary.org/works/OL1167981W",
-        "googleBooksUrl": "https://www.google.com/search?tbm=bks&q=Nineteen%20Eighty-Four%20George%20Orwell",
-        "buyUrl": "https://www.google.com/search?tbm=shop&q=Nineteen%20Eighty-Four%20George%20Orwell%20book",
-        "why": "A novel of surveillance, language, and power.",
-        "ideas": [
-          "Control the record and you control memory.",
-          "Private thought becomes a political act."
-        ],
-        "access": "preview",
-        "accessLabel": "Preview / Borrow / Buy",
-        "license": "Copyrighted — no full text in SHADOW",
-        "sourceUrl": null
-      },
-      {
-        "id": "fic-franken",
-        "category": "fiction",
-        "title": "Frankenstein; or, The Modern Prometheus",
-        "author": "Mary Shelley",
-        "year": 1818,
-        "coverUrl": "https://covers.openlibrary.org/b/id/12356249-M.jpg",
-        "openLibraryUrl": "https://openlibrary.org/works/OL450063W",
-        "googleBooksUrl": "https://www.google.com/search?tbm=bks&q=Frankenstein%20Mary%20Shelley",
-        "buyUrl": "https://www.google.com/search?tbm=shop&q=Frankenstein%20Mary%20Shelley%20book",
-        "why": "A public-domain novel about creation and responsibility.",
-        "ideas": [
-          "Making something does not end the duty to it.",
-          "Isolation can turn injury into revenge."
-        ],
-        "access": "free",
-        "accessLabel": "Read free in app",
-        "license": "Public domain in the US",
-        "sourceUrl": "https://www.gutenberg.org/ebooks/84"
-      },
-      {
-        "id": "gitanjali",
-        "category": "india",
-        "title": "Gitanjali (song offerings)",
-        "author": "Rabindranath Tagore, Marie Luise Gothein, William Butler Yeats",
-        "year": 1910,
-        "coverUrl": "https://covers.openlibrary.org/b/id/8246100-M.jpg",
-        "openLibraryUrl": "https://openlibrary.org/works/OL308575W",
-        "googleBooksUrl": "https://www.google.com/search?tbm=bks&q=Gitanjali%20Rabindranath%20Tagore",
-        "buyUrl": "https://www.google.com/search?tbm=shop&q=Gitanjali%20Rabindranath%20Tagore%20book",
-        "why": "Tagore's public-domain song offerings, in English translation.",
-        "ideas": [
-          "Devotion can be quiet and exact.",
-          "Freedom includes the inner life."
-        ],
-        "access": "free",
-        "accessLabel": "Read free in app",
-        "license": "Public domain in the US",
-        "sourceUrl": "https://www.gutenberg.org/ebooks/7164"
       }
     ],
     "stats": {
@@ -3748,13 +3508,13 @@
           "count": 6
         }
       ],
-      "resolved": 172,
+      "resolved": 160,
       "freeResolved": 13,
       "discovered": 73
     },
     "note": "Titles, authors, years, and covers come from Open Library. SHADOW does not invent books or covers.",
-    "generatedAt": "2027-01-01T09:40:38.782Z",
-    "fetchedAt": "2027-01-01T09:40:38.782Z"
+    "generatedAt": "2027-01-01T14:40:39.543Z",
+    "fetchedAt": "2027-01-01T14:40:39.543Z"
   },
   "articles": {
     "ok": true,
@@ -4267,6 +4027,48 @@
         "publishedAt": "2026-12-30T20:20:27.000Z"
       },
       {
+        "image": "https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/dae0/live/4cb38f50-05cc-11f2-83aa-1be806eb3ef7.jpg",
+        "id": "live|https://www.bbc.co.uk/news/articles/cmx22q790zl6o?at_medium=RSS&at_campaign=rss",
+        "title": "News of Kashmir avalanche did not reach outside world for days, locals tell BBC",
+        "author": "BBC Science",
+        "source": "BBC Science",
+        "url": "https://www.bbc.co.uk/news/articles/cmx22q790zl6o?at_medium=RSS&at_campaign=rss",
+        "category": "science",
+        "minutes": null,
+        "why": "Live headline from BBC Science. Open the original page to read it. SHADOW does not copy the article text.",
+        "access": "link",
+        "live": true,
+        "publishedAt": "2027-01-01T13:10:09.000Z"
+      },
+      {
+        "image": "https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/9ad6/live/9acf8c20-05d6-11f2-8284-810c579fb08b.jpg",
+        "id": "live|https://www.bbc.co.uk/news/articles/c9vgg7l80jjdo?at_medium=RSS&at_campaign=rss",
+        "title": "Storm Eric brings snow and ice warnings for parts of UK",
+        "author": "BBC Science",
+        "source": "BBC Science",
+        "url": "https://www.bbc.co.uk/news/articles/c9vgg7l80jjdo?at_medium=RSS&at_campaign=rss",
+        "category": "science",
+        "minutes": null,
+        "why": "Live headline from BBC Science. Open the original page to read it. SHADOW does not copy the article text.",
+        "access": "link",
+        "live": true,
+        "publishedAt": "2027-01-01T12:47:33.000Z"
+      },
+      {
+        "image": "https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/6a4f/live/93db24b0-05c7-11f2-b462-6bbda1ac84cb.jpg",
+        "id": "live|https://www.bbc.co.uk/news/articles/cw0778394981o?at_medium=RSS&at_campaign=rss",
+        "title": "More than 40 dead and dozens missing in Kashmir avalanche that buried village",
+        "author": "BBC Science",
+        "source": "BBC Science",
+        "url": "https://www.bbc.co.uk/news/articles/cw0778394981o?at_medium=RSS&at_campaign=rss",
+        "category": "science",
+        "minutes": null,
+        "why": "Live headline from BBC Science. Open the original page to read it. SHADOW does not copy the article text.",
+        "access": "link",
+        "live": true,
+        "publishedAt": "2027-01-01T11:53:42.000Z"
+      },
+      {
         "image": "https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/acee/live/985efa30-053a-11f2-857b-116d6e26972c.jpg",
         "id": "live|https://www.bbc.co.uk/weather/articles/crvgg8jelg1xo?at_medium=RSS&at_campaign=rss",
         "title": "Storm Eric brings New Year's Day snow and wind warnings for parts of UK",
@@ -4279,20 +4081,6 @@
         "access": "link",
         "live": true,
         "publishedAt": "2027-01-01T09:03:55.000Z"
-      },
-      {
-        "image": "https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/3035/live/1e112a10-0584-11f2-aa76-ddabb8e2293b.jpg",
-        "id": "live|https://www.bbc.co.uk/news/articles/cw0778394981o?at_medium=RSS&at_campaign=rss",
-        "title": "More than 30 dead and dozens missing in Kashmir avalanche that buried village",
-        "author": "BBC Science",
-        "source": "BBC Science",
-        "url": "https://www.bbc.co.uk/news/articles/cw0778394981o?at_medium=RSS&at_campaign=rss",
-        "category": "science",
-        "minutes": null,
-        "why": "Live headline from BBC Science. Open the original page to read it. SHADOW does not copy the article text.",
-        "access": "link",
-        "live": true,
-        "publishedAt": "2027-01-01T07:50:49.000Z"
       },
       {
         "image": "https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/3351/live/c060e380-f7c1-11f1-8195-9b194497d3ab.jpg",
@@ -4349,34 +4137,6 @@
         "access": "link",
         "live": true,
         "publishedAt": "2026-12-31T19:11:20.000Z"
-      },
-      {
-        "image": "https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/c169/live/6f723c30-0540-11f2-857b-116d6e26972c.jpg",
-        "id": "live|https://www.bbc.co.uk/news/articles/cwlyy8dexke3o?at_medium=RSS&at_campaign=rss",
-        "title": "At least 31 dead and dozens missing after avalanche buries Kashmir village",
-        "author": "BBC Science",
-        "source": "BBC Science",
-        "url": "https://www.bbc.co.uk/news/articles/cwlyy8dexke3o?at_medium=RSS&at_campaign=rss",
-        "category": "science",
-        "minutes": null,
-        "why": "Live headline from BBC Science. Open the original page to read it. SHADOW does not copy the article text.",
-        "access": "link",
-        "live": true,
-        "publishedAt": "2026-12-31T17:53:40.000Z"
-      },
-      {
-        "image": "https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/3105/live/06aa3820-08ce-11f1-bed4-8368e91e11b3.jpg",
-        "id": "live|https://www.bbc.co.uk/news/articles/cw622g3z2mggo?at_medium=RSS&at_campaign=rss",
-        "title": "Yellow weather warning for icy surfaces across NI on NYE",
-        "author": "BBC Science",
-        "source": "BBC Science",
-        "url": "https://www.bbc.co.uk/news/articles/cw622g3z2mggo?at_medium=RSS&at_campaign=rss",
-        "category": "science",
-        "minutes": null,
-        "why": "Live headline from BBC Science. Open the original page to read it. SHADOW does not copy the article text.",
-        "access": "link",
-        "live": true,
-        "publishedAt": "2026-12-31T11:20:21.000Z"
       },
       {
         "image": "",
@@ -4601,129 +4361,17 @@
         "access": "link",
         "live": true,
         "publishedAt": "2026-12-26T17:15:07.000Z"
-      },
-      {
-        "image": "",
-        "id": "live|https://aaddrick.com/blog/a-toy-phone-that-knows-how-to-phone-home",
-        "title": "A toy phone sold on Amazon had a hidden program in it to check in and send texts",
-        "author": "Hacker News",
-        "source": "Hacker News",
-        "url": "https://aaddrick.com/blog/a-toy-phone-that-knows-how-to-phone-home",
-        "category": "tech",
-        "minutes": null,
-        "why": "Live headline from Hacker News. Open the original page to read it. SHADOW does not copy the article text.",
-        "access": "link",
-        "live": true,
-        "publishedAt": "2027-01-01T08:13:18.000Z"
-      },
-      {
-        "image": "",
-        "id": "live|https://github.com/openai/codex/issues/71902",
-        "title": "Codex Desktop sends raw Git diffs to analytics with analytics disabled",
-        "author": "Hacker News",
-        "source": "Hacker News",
-        "url": "https://github.com/openai/codex/issues/71902",
-        "category": "tech",
-        "minutes": null,
-        "why": "Live headline from Hacker News. Open the original page to read it. SHADOW does not copy the article text.",
-        "access": "link",
-        "live": true,
-        "publishedAt": "2027-01-01T07:21:10.000Z"
-      },
-      {
-        "image": "",
-        "id": "live|https://henrygetz.github.io/PhotoBomb3D/",
-        "title": "Show HN: PhotoBomb3D – Print any image and fold it into a 3D cube",
-        "author": "Hacker News",
-        "source": "Hacker News",
-        "url": "https://henrygetz.github.io/PhotoBomb3D/",
-        "category": "tech",
-        "minutes": null,
-        "why": "Live headline from Hacker News. Open the original page to read it. SHADOW does not copy the article text.",
-        "access": "link",
-        "live": true,
-        "publishedAt": "2027-01-01T06:00:27.000Z"
-      },
-      {
-        "image": "",
-        "id": "live|https://floodlightnews.org/dow-dioxane-mississippi-river-louisiana/",
-        "title": "Dow dumped record amount of likely cancer-causing toxin into Mississippi River",
-        "author": "Hacker News",
-        "source": "Hacker News",
-        "url": "https://floodlightnews.org/dow-dioxane-mississippi-river-louisiana/",
-        "category": "tech",
-        "minutes": null,
-        "why": "Live headline from Hacker News. Open the original page to read it. SHADOW does not copy the article text.",
-        "access": "link",
-        "live": true,
-        "publishedAt": "2027-01-01T05:54:22.000Z"
-      },
-      {
-        "image": "",
-        "id": "live|https://www.autodidacts.io/the-joy-of-kintsugi/",
-        "title": "The Joy of Kintsugi",
-        "author": "Hacker News",
-        "source": "Hacker News",
-        "url": "https://www.autodidacts.io/the-joy-of-kintsugi/",
-        "category": "tech",
-        "minutes": null,
-        "why": "Live headline from Hacker News. Open the original page to read it. SHADOW does not copy the article text.",
-        "access": "link",
-        "live": true,
-        "publishedAt": "2027-01-01T04:28:53.000Z"
-      },
-      {
-        "image": "",
-        "id": "live|https://gavin.carothers.name/2026/12/31/keeping-ssh-keys-off-my-laptop/",
-        "title": "Keeping SSH keys off my laptop",
-        "author": "Hacker News",
-        "source": "Hacker News",
-        "url": "https://gavin.carothers.name/2026/12/31/keeping-ssh-keys-off-my-laptop/",
-        "category": "tech",
-        "minutes": null,
-        "why": "Live headline from Hacker News. Open the original page to read it. SHADOW does not copy the article text.",
-        "access": "link",
-        "live": true,
-        "publishedAt": "2027-01-01T01:13:03.000Z"
-      },
-      {
-        "image": "",
-        "id": "live|https://www.rose-hulman.edu/~bryan/googleFinalVersionFixed.pdf",
-        "title": "The $25B Eigenvector (2006) [pdf]",
-        "author": "Hacker News",
-        "source": "Hacker News",
-        "url": "https://www.rose-hulman.edu/~bryan/googleFinalVersionFixed.pdf",
-        "category": "tech",
-        "minutes": null,
-        "why": "Live headline from Hacker News. Open the original page to read it. SHADOW does not copy the article text.",
-        "access": "link",
-        "live": true,
-        "publishedAt": "2027-01-01T00:33:49.000Z"
-      },
-      {
-        "image": "",
-        "id": "live|https://news.ycombinator.com/item?id=51139671",
-        "title": "Tell HN: Opus 5.5 is aggressively checking licenses",
-        "author": "Hacker News",
-        "source": "Hacker News",
-        "url": "https://news.ycombinator.com/item?id=51139671",
-        "category": "tech",
-        "minutes": null,
-        "why": "Live headline from Hacker News. Open the original page to read it. SHADOW does not copy the article text.",
-        "access": "link",
-        "live": true,
-        "publishedAt": "2026-12-31T22:33:02.000Z"
       }
     ],
     "dropped": [],
     "stats": {
       "curated": 15,
-      "live": 53,
+      "live": 45,
       "dropped": 0
     },
-    "note": "Daily refresh drops confirmed-dead article URLs and pulls new live RSS headlines. A temporary source failure keeps the previous still-valid items.",
-    "generatedAt": "2027-01-01T09:40:38.782Z",
-    "fetchedAt": "2027-01-01T09:40:38.782Z"
+    "note": "Daily refresh drops dead article URLs and pulls new live RSS headlines. SHADOW does not paste copyrighted article text.",
+    "generatedAt": "2027-01-01T14:40:39.543Z",
+    "fetchedAt": "2027-01-01T14:40:39.543Z"
   },
   "videos": {
     "ok": true,
@@ -5717,14 +5365,14 @@
         "id": "yt-NljjYWP_4g0",
         "category": "ai",
         "youtubeId": "NljjYWP_4g0",
-        "title": "AI Breaking Cryptography, Encryption, Security, Hacking, Spying &amp; Privacy | Lex Fridman Podcast #508",
+        "title": "AI Attack on Cryptography, Security, Encryption, Spying, Hacking &amp; NSA | Lex Fridman Podcast #508",
         "speaker": "Lex Fridman",
         "why": "New upload from the official Lex Fridman channel. SHADOW verified the video with YouTube oEmbed.",
         "watchUrl": "https://www.youtube.com/watch?v=NljjYWP_4g0",
         "embedUrl": "https://www.youtube-nocookie.com/embed/NljjYWP_4g0",
         "thumbUrl": "https://i.ytimg.com/vi/NljjYWP_4g0/hqdefault.jpg",
         "discovered": true,
-        "liveTitle": "AI Breaking Cryptography, Encryption, Security, Hacking, Spying & Privacy | Lex Fridman Podcast #508",
+        "liveTitle": "AI Attack on Cryptography, Security, Encryption, Spying, Hacking & NSA | Lex Fridman Podcast #508",
         "liveAuthor": "Lex Fridman"
       },
       {
@@ -5796,100 +5444,16 @@
         "discovered": true,
         "liveTitle": "Fall harvesting at Stanford's educational farm",
         "liveAuthor": "Stanford"
-      },
-      {
-        "id": "yt-lH4EOcF4ygI",
-        "category": "growth",
-        "youtubeId": "lH4EOcF4ygI",
-        "title": "If hearing your voice in a video makes you cringe, this might be the reason #TEDTalks",
-        "speaker": "TED",
-        "why": "New upload from the official TED channel. SHADOW verified the video with YouTube oEmbed.",
-        "watchUrl": "https://www.youtube.com/watch?v=lH4EOcF4ygI",
-        "embedUrl": "https://www.youtube-nocookie.com/embed/lH4EOcF4ygI",
-        "thumbUrl": "https://i.ytimg.com/vi/lH4EOcF4ygI/hqdefault.jpg",
-        "discovered": true,
-        "liveTitle": "If hearing your voice in a video makes you cringe, this might be the reason #TEDTalks",
-        "liveAuthor": "TED"
-      },
-      {
-        "id": "yt-cHFcKnrlDh8",
-        "category": "growth",
-        "youtubeId": "cHFcKnrlDh8",
-        "title": "What Countries with Young Democracies Can Teach the World | Janelle A.N. Persaud | TED",
-        "speaker": "TED",
-        "why": "New upload from the official TED channel. SHADOW verified the video with YouTube oEmbed.",
-        "watchUrl": "https://www.youtube.com/watch?v=cHFcKnrlDh8",
-        "embedUrl": "https://www.youtube-nocookie.com/embed/cHFcKnrlDh8",
-        "thumbUrl": "https://i.ytimg.com/vi/cHFcKnrlDh8/hqdefault.jpg",
-        "discovered": true,
-        "liveTitle": "What Countries with Young Democracies Can Teach the World | Janelle A.N. Persaud | TED",
-        "liveAuthor": "TED"
-      },
-      {
-        "id": "yt-v1X9Fqs5a14",
-        "category": "ai",
-        "youtubeId": "v1X9Fqs5a14",
-        "title": "GTA 6, Crime, Money, Prison Gangs &amp; Biggest Jewelry Thief in US History | Lex Fridman Podcast #505",
-        "speaker": "Lex Fridman",
-        "why": "New upload from the official Lex Fridman channel. SHADOW verified the video with YouTube oEmbed.",
-        "watchUrl": "https://www.youtube.com/watch?v=v1X9Fqs5a14",
-        "embedUrl": "https://www.youtube-nocookie.com/embed/v1X9Fqs5a14",
-        "thumbUrl": "https://i.ytimg.com/vi/v1X9Fqs5a14/hqdefault.jpg",
-        "discovered": true,
-        "liveTitle": "GTA 6, Crime, Money, Prison Gangs & Biggest Jewelry Thief in US History | Lex Fridman Podcast #505",
-        "liveAuthor": "Lex Fridman"
-      },
-      {
-        "id": "yt-1mWK9tYXtUE",
-        "category": "growth",
-        "youtubeId": "1mWK9tYXtUE",
-        "title": "Death is inevitable. Making peace with it is another story. #TEDTalks",
-        "speaker": "TED",
-        "why": "New upload from the official TED channel. SHADOW verified the video with YouTube oEmbed.",
-        "watchUrl": "https://www.youtube.com/watch?v=1mWK9tYXtUE",
-        "embedUrl": "https://www.youtube-nocookie.com/embed/1mWK9tYXtUE",
-        "thumbUrl": "https://i.ytimg.com/vi/1mWK9tYXtUE/hqdefault.jpg",
-        "discovered": true,
-        "liveTitle": "Death is inevitable. Making peace with it is another story. #TEDTalks",
-        "liveAuthor": "TED"
-      },
-      {
-        "id": "yt-bOYrhStFEAA",
-        "category": "growth",
-        "youtubeId": "bOYrhStFEAA",
-        "title": "Why Your Best Investment Choice Is to Go Clean | Emmanuel Lagarrigue | TED",
-        "speaker": "TED",
-        "why": "New upload from the official TED channel. SHADOW verified the video with YouTube oEmbed.",
-        "watchUrl": "https://www.youtube.com/watch?v=bOYrhStFEAA",
-        "embedUrl": "https://www.youtube-nocookie.com/embed/bOYrhStFEAA",
-        "thumbUrl": "https://i.ytimg.com/vi/bOYrhStFEAA/hqdefault.jpg",
-        "discovered": true,
-        "liveTitle": "Why Your Best Investment Choice Is to Go Clean | Emmanuel Lagarrigue | TED",
-        "liveAuthor": "TED"
-      },
-      {
-        "id": "yt-vvReakxFmAc",
-        "category": "growth",
-        "youtubeId": "vvReakxFmAc",
-        "title": "The 4-Billion-Year History of Sound on Earth | David George Haskell, Matthew Mikkelsen | TED",
-        "speaker": "TED",
-        "why": "New upload from the official TED channel. SHADOW verified the video with YouTube oEmbed.",
-        "watchUrl": "https://www.youtube.com/watch?v=vvReakxFmAc",
-        "embedUrl": "https://www.youtube-nocookie.com/embed/vvReakxFmAc",
-        "thumbUrl": "https://i.ytimg.com/vi/vvReakxFmAc/hqdefault.jpg",
-        "discovered": true,
-        "liveTitle": "The 4-Billion-Year History of Sound on Earth | David George Haskell, Matthew Mikkelsen | TED",
-        "liveAuthor": "TED"
       }
     ],
     "skipped": [],
     "stats": {
-      "live": 83,
+      "live": 77,
       "skipped": 0
     },
-    "note": "Daily refresh re-checks videos with YouTube oEmbed. A temporary 503 keeps previously verified videos that are not confirmed gone.",
-    "generatedAt": "2027-01-01T09:40:38.782Z",
-    "fetchedAt": "2027-01-01T09:40:38.782Z"
+    "note": "Daily refresh re-checks every video with YouTube oEmbed and adds new official-channel uploads that are still public.",
+    "generatedAt": "2027-01-01T14:40:39.543Z",
+    "fetchedAt": "2027-01-01T14:40:39.543Z"
   },
   "staleAfterHours": 36
 }

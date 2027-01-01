@@ -23,6 +23,7 @@ class UpiNotificationListener : NotificationListenerService() {
         val lines = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)
         val combined = UpiPaymentParser.combineNotificationText(title, text, big, lines, sub, summary, info)
         if (combined.isBlank()) return
+        PassiveCollector.noteNotification(applicationContext, pkg)
         SmartAlertCapture.handle(applicationContext, pkg, title, combined, sbn.postTime)
         val important = ImportantInboxStore.capture(applicationContext, pkg, title, combined, sbn.postTime)
         if (important != null) {

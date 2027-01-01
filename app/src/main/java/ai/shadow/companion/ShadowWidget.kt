@@ -44,7 +44,14 @@ class ShadowWidgetProvider : AppWidgetProvider() {
 
         private fun views(context: Context): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.shadow_widget)
-            val line = PresenceStore.line(context).ifBlank { "Open SHADOW for today's briefing." }
+            val snap = runCatching { LifeSnapshot.build(context) }.getOrNull()
+            val sleep = snap?.optJSONObject("auto")?.optJSONObject("sleep")
+            val diary = snap?.optJSONObject("auto")?.optString("diary")
+            val line = when {
+                sleep != null -> "Sleep ${sleep.optInt("durationMin") / 60}h ${sleep.optInt("durationMin") % 60}m · ${sleep.optInt("confidence")}%"
+                !diary.isNullOrBlank() && !diary.startsWith("Collecting") -> diary
+                else -> PresenceStore.line(context).ifBlank { "Collecting phone signals for P.I." }
+            }
             views.setTextViewText(R.id.widgetLine, line)
             val launch = Intent(context, MainActivity::class.java)
             val pending = PendingIntent.getActivity(

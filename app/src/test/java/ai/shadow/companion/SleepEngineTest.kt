@@ -40,6 +40,23 @@ class SleepEngineTest {
     }
 
     @Test
+    fun briefNightCheckDoesNotEndSleep() {
+        val sleep = ist("2027-01-01T23:10:00")
+        val nights = SleepEngine.infer(
+            listOf(
+                LifeEvent("screen_off", sleep),
+                LifeEvent("unlock", ist("2027-01-02T02:10:00")),
+                LifeEvent("screen_off", ist("2027-01-02T02:13:00")),
+                LifeEvent("unlock", ist("2027-01-02T07:05:00"))
+            )
+        )
+        assertEquals(1, nights.size)
+        assertEquals(ist("2027-01-02T07:05:00"), nights[0].wakeAt)
+        assertTrue(nights[0].confidence > 0)
+        assertTrue(nights[0].why.isNotEmpty())
+    }
+
+    @Test
     fun shortEveningGapIsNotSleep() {
         val nights = SleepEngine.infer(
             listOf(

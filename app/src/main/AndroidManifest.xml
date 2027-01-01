@@ -24,6 +24,9 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <uses-permission android:name="android.permission.health.READ_STEPS" />
+    <uses-permission android:name="android.permission.health.READ_SLEEP" />
+    <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND" />
 
     <queries>
         <package android:name="com.whatsapp" />
@@ -46,6 +49,7 @@
         <package android:name="com.google.android.apps.messaging" />
         <package android:name="com.samsung.android.messaging" />
         <package android:name="com.truecaller" />
+        <package android:name="com.google.android.apps.healthdata" />
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="upi" />
@@ -76,7 +80,20 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
+            </intent-filter>
         </activity>
+        <activity-alias
+            android:name=".ViewPermissionUsageActivity"
+            android:exported="true"
+            android:targetActivity=".MainActivity"
+            android:permission="android.permission.START_VIEW_PERMISSION_USAGE">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+            </intent-filter>
+        </activity-alias>
 
         <receiver
             android:name=".ReminderReceiver"
@@ -162,6 +179,26 @@
                 <action android:name="ai.shadow.companion.BILL_REMINDER_CHECK" />
             </intent-filter>
         </receiver>
+
+        <receiver
+            android:name=".SleepApiReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="ai.shadow.companion.SLEEP_SEGMENT" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".ActivityTransitionReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="ai.shadow.companion.ACTIVITY_TRANSITION" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".PiAlarmReceiver"
+            android:exported="false" />
 
         <service
             android:name=".LocationTimelineService"

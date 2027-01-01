@@ -9,7 +9,8 @@ const PERMS = [
   ["location", "Location · Allow all the time", "Pehle While using the app, phir Allow all the time. Background visits ke liye zaroori."],
   ["notifications", "Notification access", "SHADOW ko notification access do. WhatsApp reply isi se jata hai."],
   ["battery", "Battery optimisation exemption", "Unrestricted battery, warna background timeline ruk sakti hai."],
-  ["activity", "Activity recognition", "Optional. Phone still hai ya chal raha hai, yeh samajhne ke liye."],
+  ["activity", "Activity recognition", "Sleep API, stillness, and walking detection ke liye. Android 10+ par zaroori."],
+  ["health", "Health Connect", "Steps aur sleep sessions, jab Health Connect available ho. Warna phone sensors fallback hain."],
   ["contacts", "Contacts", "Naam match aur birthdays ke liye. Messages upload nahi hote."]
 ];
 

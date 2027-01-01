@@ -74,8 +74,8 @@ apiRouter.get("/app/version", (_req, res) => {
   res.json({
     ok: true,
     version: config.version,
-    versionCode: 91,
-    notes: "SHADOW v8.4.1 restores GitHub Pages asset paths so the Android app and Pages shell load CSS, scripts, and icons.",
+    versionCode: 92,
+    notes: "SHADOW v8.5.0 makes P.I. automatic: sleep, places, habits, and briefs come from phone signals, with confidence on each insight.",
     apkUrl: "https://github.com/ymparmar/SHADOW/releases/latest/download/SHADOW-app-debug.apk",
     releaseApi: "https://api.github.com/repos/ymparmar/SHADOW/releases/latest"
   });

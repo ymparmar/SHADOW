@@ -21,6 +21,10 @@ object LifeMonitor {
         }
         app.registerReceiver(ScreenReceiver(), filter)
         registered = true
+        StepReader.start(app)
+        SleepSignals.register(app)
+        HealthConnectReader.refresh(app)
+        PiDelivery.schedule(app)
         val charging = app.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
             ?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0
         if (charging != 0) LifeStore.addEvent(app, "charge_on")
