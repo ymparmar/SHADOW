@@ -74,8 +74,8 @@ apiRouter.get("/app/version", (_req, res) => {
   res.json({
     ok: true,
     version: config.version,
-    versionCode: 89,
-    notes: "SHADOW v8.3.4 reads natural English, Hinglish, and Hindi commands in IST.",
+    versionCode: 90,
+    notes: "SHADOW v8.4.0 adds an on-device Life timeline, permission checklist, and opt-in WhatsApp replies.",
     apkUrl: "https://github.com/ymparmar/SHADOW/releases/latest/download/SHADOW-app-debug.apk",
     releaseApi: "https://api.github.com/repos/ymparmar/SHADOW/releases/latest"
   });

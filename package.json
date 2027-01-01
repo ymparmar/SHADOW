@@ -1,7 +1,7 @@
 {
   "name": "shadow-digital-companion",
-  "version": "8.3.4",
-  "description": "SHADOW v8.3.4 — natural IST commands",
+  "version": "8.4.0",
+  "description": "SHADOW v8.4.0 — on-device Life timeline",
   "private": true,
   "type": "module",
   "scripts": {

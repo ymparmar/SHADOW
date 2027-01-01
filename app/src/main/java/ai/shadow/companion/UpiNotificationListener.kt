@@ -25,6 +25,7 @@ class UpiNotificationListener : NotificationListenerService() {
         if (combined.isBlank()) return
         SmartAlertCapture.handle(applicationContext, pkg, title, combined, sbn.postTime)
         ImportantInboxStore.capture(applicationContext, pkg, title, combined, sbn.postTime)
+        WhatsAppReplyHandler.handle(applicationContext, sbn)
         val source = UpiPaymentParser.sourceFor(pkg) ?: return
         val parsed = UpiPaymentParser.parsePayment(combined) ?: return
         val row = JSONObject()

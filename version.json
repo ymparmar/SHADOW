@@ -1,7 +1,7 @@
 {
-  "version": "8.3.4",
-  "versionCode": 89,
-  "notes": "SHADOW v8.3.4 reads natural English, Hinglish, and Hindi commands in IST.",
+  "version": "8.4.0",
+  "versionCode": 90,
+  "notes": "SHADOW v8.4.0 adds an on-device Life timeline, permission checklist, and opt-in WhatsApp replies.",
   "apkUrl": "https://github.com/ymparmar/SHADOW/releases/latest/download/SHADOW-app-debug.apk",
   "releaseApi": "https://api.github.com/repos/ymparmar/SHADOW/releases/latest",
   "pages": "https://ymparmar.github.io/SHADOW/version.json"

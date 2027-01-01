@@ -40,6 +40,7 @@ export function initProfile() {
       key: $("#aiKey").value.trim(),
       model: $("#aiModel").value
     });
+    window.AndroidBridge?.syncAiForReplies?.($("#aiProvider").value, $("#aiKey").value.trim(), $("#aiModel").value);
     window.dispatchEvent(new CustomEvent("shadow:ai"));
     toast("AI Engine saved on this device.");
   });
@@ -117,7 +118,7 @@ export function initProfile() {
     await renderUpdateBanner();
     const installBtn = $("#btnInstallUpdateProfile");
     if (!info?.updateAvailable) {
-      if (status) status.textContent = `SHADOW ${info?.localVersion || "8.3.4"} is current.`;
+      if (status) status.textContent = `SHADOW ${info?.localVersion || "8.4.0"} is current.`;
       if (installBtn) installBtn.hidden = true;
       toast("SHADOW is up to date.");
       return;

@@ -9,7 +9,7 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <title>SHADOW v8.3.4</title>
+  <title>SHADOW v8.4.0</title>
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
@@ -19,7 +19,7 @@
         <button class="icon-btn" id="btnToggleThreads" title="Conversations" aria-label="Toggle conversations" data-icon="menu"></button>
         <img class="brand-mark" src="icons/icon-192.png" alt="SHADOW">
         <div>
-          <div class="brand">SHADOW <span class="ver">v8.3.4</span></div>
+          <div class="brand">SHADOW <span class="ver">v8.4.0</span></div>
           <div class="brand-sub" id="brandSub">PERSONAL OS</div>
         </div>
       </div>
@@ -102,6 +102,9 @@
           <div class="routine-card" id="routineCard"></div>
           <div class="kicker next-kicker">WHAT YOU NEED NEXT</div>
           <div class="bento-grid" id="todayBento"></div>
+          <div class="kicker next-kicker">NEXT STEP</div>
+          <div id="todayNextSteps"><div class="empty-state"><strong>No next step yet.</strong><p>Reminders, bills, sleep, and screen time ke real signals aane par yahan dikhenge.</p></div></div>
+          <button type="button" class="ghost-btn" id="btnOpenLife">Open Life timeline</button>
         </div>
         <div class="card quiet-card">
           <div class="kicker">TRAVEL SHORTCUTS</div>
@@ -741,7 +744,7 @@
         <div class="page-head">
           <div>
             <div class="kicker">PERSONAL HUB</div>
-            <h2>Me</h2>
+            <h2>Life</h2>
           </div>
         </div>
         <div class="card quiet-card">
@@ -774,6 +777,87 @@
           </div>
           <p class="muted">Opt-in location logger. SHADOW records arrival, departure, duration, and reverse-geocoded places. Nothing is stored until you turn this on.</p>
           <div class="deal-grid" id="meTimeline"></div>
+        </div>
+        <div class="card quiet-card" id="lifePermissions">
+          <div class="kicker">PHONE ACCESS</div>
+          <h3>Permission checklist</h3>
+          <p class="muted">Har permission phone par rehti hai. Button dabao, Settings khulegi, phir wapas SHADOW aao.</p>
+          <div id="lifePermissionList"></div>
+        </div>
+        <div class="card quiet-card">
+          <div class="kicker">SOURCES</div>
+          <h3>What SHADOW may read</h3>
+          <div id="lifeSources"></div>
+          <div class="action-row">
+            <button type="button" class="ghost-btn" id="btnLifeExport">Export life data</button>
+            <button type="button" class="ghost-btn" id="btnLifeDelete">Delete all life data</button>
+          </div>
+        </div>
+        <div class="card quiet-card">
+          <div class="kicker">APP USAGE</div>
+          <h3>Today and this week</h3>
+          <div id="lifeUsage"><div class="empty-state"><strong>No usage yet.</strong><p>Usage access dene ke baad aaj ka screen time yahan aayega.</p></div></div>
+        </div>
+        <div class="card quiet-card">
+          <div class="kicker">SLEEP ESTIMATE</div>
+          <h3>Last night</h3>
+          <p class="muted">Screen, unlock, and charging se estimate. Medical reading nahi. Galat ho to theek kar sakte ho.</p>
+          <div id="lifeSleep"><div class="empty-state"><strong>No sleep estimate yet.</strong><p>Raat ke screen events ke baad estimate dikhega.</p></div></div>
+          <div class="action-row">
+            <button type="button" class="ghost-btn" id="btnSleepCorrect">Correct last night</button>
+          </div>
+        </div>
+        <div class="card quiet-card">
+          <div class="kicker">MOOD ESTIMATE</div>
+          <h3>Today</h3>
+          <p class="muted">On-device heuristic. Yeh medical fact nahi hai.</p>
+          <div id="lifeMood"><div class="empty-state"><strong>No mood estimate yet.</strong><p>Sleep, screen time, and places ke baad estimate banega.</p></div></div>
+          <div class="action-row" id="lifeCheckIn">
+            <button type="button" class="ghost-btn small" data-checkin="1">Low</button>
+            <button type="button" class="ghost-btn small" data-checkin="3">Okay</button>
+            <button type="button" class="ghost-btn small" data-checkin="5">Good</button>
+          </div>
+        </div>
+        <div class="card quiet-card">
+          <div class="kicker">REPORT CARD</div>
+          <h3>Daily and weekly</h3>
+          <div id="lifeReport"><div class="empty-state"><strong>Report waits for real data.</strong><p>Jab visits, usage, ya sleep aa jayein, report yahan banegi.</p></div></div>
+          <div class="row" style="justify-content:space-between;margin-top:12px">
+            <p class="muted">Evening notification, optional.</p>
+            <button class="switch" id="lifeEveningToggle" aria-pressed="false" aria-label="Toggle evening report"><i></i></button>
+          </div>
+        </div>
+        <div class="card quiet-card" id="lifeWhatsApp">
+          <div class="kicker">WHATSAPP AUTO-REPLY</div>
+          <h3>Opt-in, off by default</h3>
+          <p class="muted" id="waWarning">Replies aapke naam se jaati hain. WhatsApp automation use karne wale accounts ko restrict kar sakta hai. Notification se emoji reaction nahi ja sakti, isliye SHADOW text reply bhejta hai.</p>
+          <button type="button" class="primary-btn" id="btnWaWarn">I understand</button>
+          <div class="row" style="justify-content:space-between;margin-top:12px">
+            <p>Master switch</p>
+            <button class="switch" id="waMaster" aria-pressed="false" aria-label="Toggle WhatsApp auto-reply"><i></i></button>
+          </div>
+          <label class="field" for="waMode">Mode</label>
+          <select id="waMode">
+            <option value="suggest">Suggest only</option>
+            <option value="away">Away template</option>
+            <option value="smart">Smart AI reply</option>
+          </select>
+          <label class="field" for="waAllow">Allowlist, comma separated</label>
+          <input id="waAllow" placeholder="Rahul, Priya">
+          <label class="field" for="waBlock">Blocklist, comma separated</label>
+          <input id="waBlock" placeholder="Unknown">
+          <label class="field" for="waAway">Away template</label>
+          <input id="waAway" value="Abhi busy hoon, thodi der mein reply karta/karti hoon.">
+          <label class="field" for="waReel">Reel or link reply</label>
+          <input id="waReel" value="haha fire">
+          <div class="row" style="justify-content:space-between;margin-top:12px">
+            <p>Reply in groups</p>
+            <button class="switch" id="waGroups" aria-pressed="false" aria-label="Toggle group replies"><i></i></button>
+          </div>
+          <label class="field" for="waRate">Replies per hour</label>
+          <input id="waRate" type="number" min="1" max="20" value="6">
+          <button type="button" class="primary-btn" id="btnWaSave">Save WhatsApp settings</button>
+          <div id="waLog"><div class="empty-state"><strong>No auto-replies yet.</strong><p>Jo reply jayegi, woh yahan log hogi. WhatsApp mein khud undo kar sakte ho.</p></div></div>
         </div>
       </section>
 
@@ -928,7 +1012,7 @@
       <div class="more-group"><div class="kicker">MONEY AND YOU</div>
         <button type="button" data-more-tab="money" data-icon="chart-line">Pulse</button>
         <button type="button" data-more-tab="freeze" data-icon="contrast">Freeze</button>
-        <button type="button" data-more-tab="me" data-icon="bell">Me</button>
+        <button type="button" data-more-tab="me" data-icon="bell">Life</button>
         <button type="button" data-more-tab="profile" data-icon="settings">Profile</button>
       </div>
     </div>

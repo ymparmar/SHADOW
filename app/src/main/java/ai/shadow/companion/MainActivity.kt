@@ -44,6 +44,7 @@ class MainActivity : Activity() {
             LocationTimelineService.start(this)
         }
         ShadowWorkScheduler.scheduleAll(this)
+        LifeMonitor.start(this)
 
         web = WebView(this)
         web.settings.javaScriptEnabled = true
@@ -838,6 +839,108 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun getLocationTimeline(): String {
             return LocationStore.dump(this@MainActivity)
+        }
+
+        @JavascriptInterface
+        fun getLifeSnapshot(): String = LifeSnapshot.build(this@MainActivity).toString()
+
+        @JavascriptInterface
+        fun getPermissionChecklist(): String {
+            val fine = ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+            val background = if (Build.VERSION.SDK_INT >= 29) {
+                ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED
+            } else fine
+            val activity = if (Build.VERSION.SDK_INT >= 29) {
+                ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED
+            } else true
+            val contacts = ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
+            val battery = getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
+            return org.json.JSONObject()
+                .put("usage", UsageStatsHelper.hasPermission(this@MainActivity))
+                .put("location", fine && background)
+                .put("locationForeground", fine)
+                .put("notifications", UpiNotificationListener.listenerEnabled(this@MainActivity))
+                .put("battery", battery)
+                .put("activity", activity)
+                .put("contacts", contacts)
+                .toString()
+        }
+
+        @JavascriptInterface
+        fun requestLifePermission(kind: String): String {
+            runOnUiThread {
+                when (kind) {
+                    "usage" -> openUsageAccessSettings()
+                    "notifications" -> openNotificationListenerSettings()
+                    "battery" -> requestUnrestrictedBattery()
+                    "contacts" -> requestContactsPermission()
+                    "activity" -> if (Build.VERSION.SDK_INT >= 29) {
+                        ActivityCompat.requestPermissions(this@MainActivity, arrayOf(Manifest.permission.ACTIVITY_RECOGNITION), REQ_LOCATION)
+                    }
+                    "location" -> {
+                        val fine = ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                        if (!fine) {
+                            ActivityCompat.requestPermissions(
+                                this@MainActivity,
+                                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
+                                REQ_LOCATION
+                            )
+                        } else if (Build.VERSION.SDK_INT >= 29) {
+                            ActivityCompat.requestPermissions(this@MainActivity, arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION), REQ_LOCATION)
+                        }
+                    }
+                }
+            }
+            return "asked"
+        }
+
+        @JavascriptInterface
+        fun setLifeSource(source: String, on: String): String {
+            LifeStore.setSource(this@MainActivity, source, on == "true" || on == "1")
+            return "saved"
+        }
+
+        @JavascriptInterface
+        fun saveWhatsAppConfig(json: String): String {
+            WhatsAppReplyHandler.saveConfig(this@MainActivity, org.json.JSONObject(json))
+            return "saved"
+        }
+
+        @JavascriptInterface
+        fun syncAiForReplies(provider: String, key: String, model: String): String {
+            LifeStore.prefs(this@MainActivity).edit()
+                .putString("ai_provider", provider)
+                .putString("ai_key", key)
+                .putString("ai_model", model)
+                .apply()
+            return "saved"
+        }
+
+        @JavascriptInterface
+        fun correctSleep(day: String, sleepAt: String, wakeAt: String): String {
+            LifeStore.correctSleep(this@MainActivity, day, sleepAt.toLong(), wakeAt.toLong())
+            return "saved"
+        }
+
+        @JavascriptInterface
+        fun saveMoodCheckIn(score: String): String {
+            LifeStore.checkIn(this@MainActivity, IstCalendar.dayKey(), score.toIntOrNull() ?: 3)
+            return "saved"
+        }
+
+        @JavascriptInterface
+        fun exportLifeData(): String = LifeStore.exportJson(this@MainActivity)
+
+        @JavascriptInterface
+        fun deleteLifeData(): String {
+            LifeStore.deleteAll(this@MainActivity)
+            return "deleted"
+        }
+
+        @JavascriptInterface
+        fun setEveningReport(on: String): String {
+            LifeStore.prefs(this@MainActivity).edit().putBoolean("evening_report", on == "true" || on == "1").apply()
+            return "saved"
         }
 
         @JavascriptInterface

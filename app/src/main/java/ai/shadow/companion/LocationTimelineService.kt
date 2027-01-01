@@ -75,7 +75,7 @@ class LocationTimelineService : Service(), LocationListener {
             else -> LocationManager.PASSIVE_PROVIDER
         }
         try {
-            manager?.requestLocationUpdates(provider, 60_000L, 40f, this)
+            manager?.requestLocationUpdates(provider, 5 * 60_000L, 80f, this)
             manager?.getLastKnownLocation(provider)?.let { onLocationChanged(it) }
         } catch (_: SecurityException) {
             stopSelf()
@@ -134,7 +134,7 @@ class LocationTimelineService : Service(), LocationListener {
         val notification: Notification = NotificationCompat.Builder(this, NotificationHub.CHANNEL_ALERTS)
             .setSmallIcon(R.drawable.ic_stat_shadow)
             .setContentTitle("SHADOW Timeline")
-            .setContentText("Recording visited places while the timeline toggle is on.")
+            .setContentText("Recording place visits on this phone. Updates are spaced out to save battery.")
             .setOngoing(true)
             .setSilent(true)
             .setContentIntent(NotificationHub.launchIntent(this, 7203))

@@ -130,6 +130,10 @@ for (const tab of ["today", "learn", "chat", "trade"]) {
 await page.click("#btnMoreNav");
 await page.click('[data-more-tab="me"]');
 await page.waitForTimeout(300);
+assert(await page.locator("#lifePermissionList .deal-card").count() === 6, "permission checklist is incomplete");
+assert(await page.locator("#lifeWhatsApp").count() === 1, "WhatsApp auto-reply settings missing");
+assert(await page.locator("#waMaster").evaluate((node) => !node.classList.contains("on")), "WhatsApp master switch should start off");
+assert((await page.locator("#lifeUsage").innerText()).includes("No usage yet"), "usage empty state missing");
 await page.click("#btnMoreNav");
 await page.click('[data-more-tab="profile"]');
 await page.waitForTimeout(300);
