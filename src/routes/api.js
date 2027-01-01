@@ -54,8 +54,8 @@ apiRouter.get("/app/version", (_req, res) => {
   res.json({
     ok: true,
     version: config.version,
-    versionCode: 83,
-    notes: "SHADOW v8.2.0 adds a living Today core, a real daily briefing, and hold-to-talk.",
+    versionCode: 84,
+    notes: "SHADOW v8.2.1 keeps every tab on its own screen and clears stuck overlays.",
     apkUrl: "https://github.com/ymparmar/SHADOW/releases/latest/download/SHADOW-app-debug.apk",
     releaseApi: "https://api.github.com/repos/ymparmar/SHADOW/releases/latest"
   });

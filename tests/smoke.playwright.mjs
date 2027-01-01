@@ -16,8 +16,24 @@ page.on("console", (msg) => {
 
 await page.goto(BASE, { waitUntil: "domcontentloaded" });
 await page.waitForTimeout(800);
-if (await page.locator("#bootWake:not([hidden])").count()) {
-  await page.click("#bootWake");
+await page.waitForTimeout(2400);
+assert(await page.locator("#bootWake").evaluate((node) => node.hidden && getComputedStyle(node).display === "none"), "boot sequence stayed on screen");
+assert(await page.locator("#bootWake").evaluate((node) => getComputedStyle(node).pointerEvents === "none"), "boot sequence still blocks taps");
+
+async function assertOnlyTab(tab) {
+  const state = await page.evaluate((name) => {
+    const panels = [...document.querySelectorAll(".tab-panel")];
+    const visible = panels.filter((panel) => getComputedStyle(panel).display !== "none").map((panel) => panel.dataset.tab);
+    const stage = document.querySelector(".stage-wrap").getBoundingClientRect();
+    const panel = document.querySelector(`#tab-${name}`);
+    const box = panel.getBoundingClientRect();
+    return {
+      visible,
+      covers: box.top < stage.bottom && box.height > 40 && getComputedStyle(panel).display !== "none"
+    };
+  }, tab);
+  assert(state.visible.length === 1 && state.visible[0] === tab, `expected only ${tab}, saw ${state.visible.join(",")}`);
+  assert(state.covers, `${tab} content is not on screen`);
 }
 
 const tabs = ["today", "learn", "chat", "trade"];
@@ -26,7 +42,19 @@ for (const tab of tabs) {
   await page.waitForTimeout(200);
   const active = await page.locator(`#tab-${tab}.active`).count();
   assert(active === 1, `tab ${tab} did not open`);
+  await assertOnlyTab(tab);
 }
+
+await page.click('.nav-btn[data-tab="today"]');
+const commandFit = await page.evaluate(() => {
+  const input = document.querySelector("#commandInput");
+  const go = document.querySelector("#commandForm .primary-btn");
+  const ir = input.getBoundingClientRect();
+  const gr = go.getBoundingClientRect();
+  return { overlap: ir.right > gr.left + 0.5, placeholder: input.placeholder, width: ir.width };
+});
+assert(!commandFit.overlap, "command placeholder runs under the Go button");
+assert(commandFit.placeholder.length <= 18, "command placeholder is too long for the phone field");
 
 const moreItems = ["saved", "games", "learn", "news", "calendar", "deals", "freeze", "money", "me", "profile"];
 for (const tab of moreItems) {
@@ -37,6 +65,8 @@ for (const tab of moreItems) {
   await page.waitForTimeout(250);
   const active = await page.locator(`#tab-${tab}.active`).count();
   assert(active === 1, `More item ${tab} did not open`);
+  await assertOnlyTab(tab);
+  assert(await page.locator("#moreSheet").evaluate((node) => node.hidden), "More sheet stayed open over the tab");
 }
 
 for (const theme of ["light", "dark", "amoled"]) {

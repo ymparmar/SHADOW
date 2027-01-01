@@ -1,7 +1,7 @@
 {
-  "version": "8.2.0",
-  "versionCode": 83,
-  "notes": "SHADOW v8.2.0: a living Today core, a real daily briefing, and hold-to-talk.",
+  "version": "8.2.1",
+  "versionCode": 84,
+  "notes": "SHADOW v8.2.1: every tab shows its own screen, overlays stay out of the way, and the command field no longer runs under Go.",
   "apkUrl": "https://github.com/ymparmar/SHADOW/releases/latest/download/SHADOW-app-debug.apk",
   "releaseApi": "https://api.github.com/repos/ymparmar/SHADOW/releases/latest",
   "pages": "https://ymparmar.github.io/SHADOW/version.json"

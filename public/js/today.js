@@ -364,23 +364,33 @@ function stopCoreListen() {
   window.setTimeout(() => orb?.setState("idle"), 700);
 }
 
+function hideBootWake() {
+  const wake = $("#bootWake");
+  if (!wake) return;
+  wake.setAttribute("hidden", "");
+  wake.style.pointerEvents = "none";
+  document.documentElement.classList.remove("boot-pending");
+}
+
 function runBootWake() {
   const wake = $("#bootWake");
   if (!wake) return;
   const today = istDayKey();
+  hideBootWake();
   if (localStorage.getItem(BOOT_KEY) === today) return;
   if (window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) {
     localStorage.setItem(BOOT_KEY, today);
     return;
   }
+  wake.style.pointerEvents = "auto";
   wake.removeAttribute("hidden");
   const finish = () => {
-    wake.setAttribute("hidden", "");
-    document.documentElement.classList.remove("boot-pending");
+    hideBootWake();
     localStorage.setItem(BOOT_KEY, today);
   };
   wake.addEventListener("click", finish, { once: true });
   window.setTimeout(finish, 1500);
+  window.setTimeout(finish, 2200);
 }
 
 async function refreshHud() {
@@ -471,6 +481,7 @@ export function initToday() {
   document.body.classList.add("today-open");
   window.addEventListener("shadow:tab", (event) => {
     document.body.classList.toggle("today-open", event.detail === "today");
+    hideBootWake();
   });
   window.ShadowRouteSpeech = (text) => {
     if (!coreListening) return false;

@@ -1,7 +1,7 @@
 {
   "name": "shadow-digital-companion",
-  "version": "8.2.0",
-  "description": "SHADOW v8.2.0 — light and dark design system, icons, and images on top of Learn, Trade, and Auto-Trade",
+  "version": "8.2.1",
+  "description": "SHADOW v8.2.1 — light and dark design system, icons, and images on top of Learn, Trade, and Auto-Trade",
   "private": true,
   "type": "module",
   "scripts": {
