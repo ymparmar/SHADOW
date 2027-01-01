@@ -1,5 +1,5 @@
 const LOCAL_VERSION = "8.3.0";
-const LOCAL_CODE = 83;
+const LOCAL_CODE = 85;
 const API_ORIGIN = typeof location !== "undefined" && location.hostname.endsWith("github.io")
   ? "https://shadow-v2-kohl.vercel.app"
   : "";
@@ -143,31 +143,16 @@ export async function renderUpdateBanner() {
   const box = banner();
   if (!box) return null;
   const info = await checkForAppUpdate();
+  const settings = document.getElementById("btnSettings");
+  box.hidden = true;
+  box.innerHTML = "";
   if (!info?.updateAvailable) {
-    box.hidden = true;
-    box.innerHTML = "";
+    settings?.classList.remove("update-ready");
+    settings?.setAttribute("title", "Settings");
     return info;
   }
-  const native = Boolean(window.ShadowNative?.downloadAndInstallUpdate);
-  box.hidden = false;
-  box.innerHTML = `
-    <div>
-      <strong>SHADOW ${info.latestVersion} is ready</strong>
-      <small>${info.notes ? String(info.notes).slice(0, 140) : "A newer SHADOW build is available."}</small>
-    </div>
-    <button type="button" class="primary-btn small" id="btnInstallUpdate">${native ? "Update now" : "Refresh app"}</button>
-  `;
-  box.querySelector("#btnInstallUpdate")?.addEventListener("click", () => {
-    if (native) {
-      const result = startNativeUpdate();
-      box.querySelector("small").textContent = result === "permission"
-        ? "Allow SHADOW to install updates, then tap Update now again."
-        : "Downloading the APK inside SHADOW…";
-      pollNativeProgress(box);
-      return;
-    }
-    location.reload();
-  });
+  settings?.classList.add("update-ready");
+  settings?.setAttribute("title", `SHADOW ${info.latestVersion} is ready`);
   return info;
 }
 

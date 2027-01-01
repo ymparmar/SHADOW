@@ -34,6 +34,10 @@ async function assertOnlyTab(tab) {
   }, tab);
   assert(state.visible.length === 1 && state.visible[0] === tab, `expected only ${tab}, saw ${state.visible.join(",")}`);
   assert(state.covers, `${tab} content is not on screen`);
+  const pulse = await page.locator("#pulseStrip").evaluate((node) => getComputedStyle(node).display);
+  const pulseAllowed = tab === "today" || tab === "trade";
+  assert(pulseAllowed ? pulse !== "none" : pulse === "none", `pulse strip visibility wrong on ${tab}`);
+  assert(await page.locator("#updateBanner").evaluate((node) => node.hidden || getComputedStyle(node).display === "none"), "update banner is covering the tab");
 }
 
 const tabs = ["today", "learn", "chat", "trade"];

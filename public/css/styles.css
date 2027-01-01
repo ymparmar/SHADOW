@@ -101,11 +101,13 @@ img, svg, canvas { max-width: 100%; }
 .icon-btn { width: 38px; padding: 0; display: grid; place-items: center; color: var(--text); }
 
 .pulse-strip {
-  display: grid;
+  display: none;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
   padding: 8px 14px 10px;
 }
+body:has(#tab-today.active) .pulse-strip,
+body:has(#tab-trade.active) .pulse-strip { display: grid; }
 .pulse-cell {
   border: 1px solid var(--line);
   background: rgba(255,255,255,0.03);
@@ -124,18 +126,18 @@ img, svg, canvas { max-width: 100%; }
   background: linear-gradient(90deg, rgba(181, 107, 255, 0.18), rgba(34, 240, 255, 0.12));
 }
 .freeze-banner.show { display: grid; }
-.update-banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin: 0 14px 8px;
-  padding: 10px 12px;
-  border-radius: 16px;
-  border: 1px solid rgba(61, 255, 176, 0.28);
-  background: linear-gradient(90deg, rgba(61, 255, 176, 0.12), rgba(60, 240, 255, 0.1));
+.update-banner { display: none !important; }
+.settings-btn { position: relative; }
+.settings-btn.update-ready::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
 }
-.update-banner[hidden] { display: none !important; }
 .update-banner strong { display: block; font-size: 13px; }
 .update-banner small { display: block; color: var(--dim); font-size: 11px; margin-top: 2px; }
 .freeze-banner-item {
@@ -681,8 +683,6 @@ label.field, .field-label { display: block; font-size: 11px; color: var(--dim); 
 .command-bar { display: flex; align-items: stretch; gap: 8px; margin: 8px 0 12px; min-width: 0; }
 .command-bar input { flex: 1 1 auto; min-width: 0; min-height: 48px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); padding: 0 14px; overflow: hidden; text-overflow: ellipsis; }
 .command-bar .primary-btn { flex: 0 0 auto; min-width: 64px; padding: 0 16px; }
-body.today-open .pulse-strip,
-body:has(#tab-today.active) .pulse-strip { display: none; }
 #tab-today.tab-panel.active { display: flex; flex-direction: column; gap: 12px; }
 #tab-today.tab-panel.active > * { flex: 0 0 auto; }
 .core-stage {
