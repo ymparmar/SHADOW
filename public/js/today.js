@@ -1,7 +1,21 @@
-import { $, escapeHtml, loadJson, saveJson, toast } from "./core.js";
+import { $, escapeHtml, haptic, loadJson, playChime, saveJson, toast } from "./core.js";
 import { liveUpdatedLabel, updatedTodayLabel } from "./freshness.js";
 import { featuredSaved } from "./saved-library.js";
 import { currentlyReading } from "./books.js";
+import { mountCoreOrb } from "./core-orb.js";
+import {
+  BOOT_KEY,
+  NEWS_CACHE_KEY,
+  OWNER_KEY,
+  SOUND_KEY,
+  STANDBY_KEY,
+  buildBriefing,
+  cardOrder,
+  daypart,
+  ownerName
+} from "./presence.js";
+import { fetchLivePrices } from "./market.js";
+import { istDayKey } from "./ist.js";
 
 function switchTab(tab) {
   document.querySelector(`.nav-btn[data-tab="${tab}"]`)?.click();
@@ -35,19 +49,97 @@ function calendarSnapshot() {
 }
 
 function moneyToday() {
-  const cash = $("#pulseCash")?.textContent || "₹0";
-  const pnl = $("#pulsePnl")?.textContent || "—";
-  return { cash, pnl };
+  const cashText = $("#pulseCash")?.textContent || "₹0";
+  const pnlText = $("#pulsePnl")?.textContent || "—";
+  return {
+    cash: cashText === "No spend" ? "₹0" : cashText,
+    pnl: pnlText === "Flat" ? "+0.00" : pnlText
+  };
 }
+
+function learnSnapshot() {
+  const native = (() => {
+    try {
+      const raw = window.AndroidBridge?.getLearnSnapshot?.();
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  })();
+  return native?.generatedAt ? native : loadJson("shadow_learn_snapshot_v79", null);
+}
+
+function currentBriefing() {
+  return buildBriefing({
+    name: ownerName(localStorage.getItem(OWNER_KEY)),
+    pulse: moneyToday(),
+    bills: loadJson("shadow_smart_bills_v75", []).filter((bill) => !bill.handled),
+    learn: learnSnapshot(),
+    news: newsPayload || loadJson(NEWS_CACHE_KEY, null),
+    calendar: calendarPayload || calendarSnapshot(),
+    hasBridge: Boolean(window.AndroidBridge)
+  });
+}
+
+function speakBriefing(text) {
+  if (window.AndroidBridge?.listenSpeak) {
+    window.AndroidBridge.listenSpeak(text, "1", "");
+    return;
+  }
+  if (!window.speechSynthesis) {
+    toast("Speech is not available here.");
+    return;
+  }
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.rate = 1;
+  utter.onstart = () => orb?.setState("speaking");
+  utter.onend = () => orb?.setState("idle");
+  utter.onerror = () => orb?.setState("idle");
+  window.speechSynthesis.speak(utter);
+}
+
+function uiSound() {
+  if (localStorage.getItem(SOUND_KEY) !== "on") return;
+  playChime("success");
+}
+
+let orb = null;
+let coreListening = false;
 
 function billsDue() {
   const rows = loadJson("shadow_smart_bills_v75", []).filter((bill) => !bill.handled);
   return rows.slice(0, 3);
 }
 
+function cardHtml(id, data) {
+  return `
+    <button type="button" class="bento-card ${id === "money" || id === "news" ? "wide" : ""}" data-jump-tab="${id === "bills" ? "alerts" : id}">
+      <small>${escapeHtml(data.kicker)}</small>
+      <strong>${escapeHtml(data.title)}</strong>
+      <span>${escapeHtml(data.detail)}</span>
+    </button>
+  `;
+}
+
 export function renderToday() {
   const grid = $("#todayBento");
   if (!grid) return;
+  document.documentElement.setAttribute("data-daypart", daypart());
+  const briefing = currentBriefing();
+  const greet = $("#coreGreeting");
+  const line = $("#coreBriefing");
+  if (greet) greet.textContent = briefing.greeting;
+  if (line) line.textContent = briefing.lines.slice(1, 4).join(" ");
+  const hud = $("#hudLine");
+  if (hud && !hud.dataset.locked) hud.textContent = briefing.lines[1];
+  try {
+    window.AndroidBridge?.syncPresence?.(JSON.stringify({
+      line: briefing.lines[1] || briefing.greeting,
+      greeting: briefing.greeting
+    }));
+  } catch { /* browser preview */ }
+
   const { cash, pnl } = moneyToday();
   const bills = billsDue();
   const events = (calendarPayload?.events || []).filter((event) => {
@@ -58,39 +150,40 @@ export function renderToday() {
   });
   const saved = featuredSaved();
   const reading = currentlyReading();
-  const headline = newsPayload?.items?.[0];
-  grid.innerHTML = `
-    <button type="button" class="bento-card wide" data-jump-tab="money">
-      <small>AAJ KA PAISA</small>
-      <strong>${escapeHtml(cash)}</strong>
-      <span>Trade P&L ${escapeHtml(pnl)}</span>
-    </button>
-    <button type="button" class="bento-card" data-jump-tab="alerts">
-      <small>BILLS</small>
-      <strong>${bills.length ? escapeHtml(bills[0].service) : "None due"}</strong>
-      <span>${bills.length ? `${bills.length} on watchlist` : "Watchlist empty"}</span>
-    </button>
-    <button type="button" class="bento-card" data-jump-tab="calendar">
-      <small>CALENDAR</small>
-      <strong>${!window.AndroidBridge ? "Needs Android" : events.length ? escapeHtml(events[0].title) : "No events today"}</strong>
-      <span>${!window.AndroidBridge ? "Calendar stays on the phone" : calendarPayload?.hasPermission ? `${events.length} today` : "Phone calendar permission"}</span>
-    </button>
-    <button type="button" class="bento-card wide" data-jump-tab="news">
-      <small>TOP NEWS</small>
-      <strong>${headline ? escapeHtml(headline.title) : "Live digest loading"}</strong>
-      <span>${newsPayload?.fetchedAt ? liveUpdatedLabel(newsPayload.fetchedAt) : "Fetching live RSS…"}</span>
-    </button>
-    <button type="button" class="bento-card" data-jump-tab="learn">
-      <small>CURRENTLY READING</small>
-      <strong>${reading ? escapeHtml(reading.title) : "No book open"}</strong>
-      <span>${reading ? escapeHtml(reading.author) : "Open Books"}</span>
-    </button>
-    <button type="button" class="bento-card" data-jump-tab="saved">
-      <small>SAVED REEL</small>
-      <strong>${saved ? escapeHtml(saved.author || saved.kind) : "Library empty"}</strong>
-      <span>${saved ? "Open library" : "Share from Instagram"}</span>
-    </button>
-  `;
+  const headline = (newsPayload || loadJson(NEWS_CACHE_KEY, null))?.items?.[0];
+  const cards = {
+    money: {
+      kicker: "AAJ KA PAISA",
+      title: cash === "₹0" ? "No spend" : cash,
+      detail: pnl === "+0.00" || pnl === "0.00" || pnl === "Flat" ? "No trade result today" : `Trade P&L ${pnl}`
+    },
+    bills: {
+      kicker: "BILLS",
+      title: bills.length ? bills[0].service : "None due",
+      detail: bills.length ? `${bills.length} on watchlist` : "Watchlist empty"
+    },
+    calendar: {
+      kicker: "CALENDAR",
+      title: !window.AndroidBridge ? "Needs Android" : events.length ? events[0].title : "No events today",
+      detail: !window.AndroidBridge ? "Calendar stays on the phone" : calendarPayload?.hasPermission ? `${events.length} today` : "Phone calendar permission"
+    },
+    news: {
+      kicker: "TOP NEWS",
+      title: headline ? headline.title : "Live news has not arrived yet",
+      detail: newsPayload?.fetchedAt ? liveUpdatedLabel(newsPayload.fetchedAt) : "Waiting for the live digest"
+    },
+    learn: {
+      kicker: "CURRENTLY READING",
+      title: reading ? reading.title : "No book open",
+      detail: reading ? reading.author : "Open Books"
+    },
+    saved: {
+      kicker: "SAVED REEL",
+      title: saved ? (saved.author || saved.kind) : "Library empty",
+      detail: saved ? "Open library" : "Share from Instagram"
+    }
+  };
+  grid.innerHTML = cardOrder().map((id) => cardHtml(id, cards[id])).join("");
 }
 
 function renderNews() {
@@ -152,8 +245,9 @@ async function loadNews({ refresh = false } = {}) {
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
     newsPayload = data;
+    if (data?.items) saveJson(NEWS_CACHE_KEY, data);
   } catch (err) {
-    newsPayload = { ok: false, items: [], note: err.message || "Live news unavailable", fetchedAt: new Date().toISOString() };
+    newsPayload = loadJson(NEWS_CACHE_KEY, null) || { ok: false, items: [], note: err.message || "Live news unavailable", fetchedAt: new Date().toISOString() };
   }
   renderNews();
   renderToday();
@@ -192,11 +286,240 @@ function runCommand(raw) {
   }
 }
 
+let micStream = null;
+let micRaf = 0;
+
+async function watchMic() {
+  if (!navigator.mediaDevices?.getUserMedia) return;
+  try {
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    const source = ctx.createMediaStreamSource(micStream);
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 256;
+    source.connect(analyser);
+    const data = new Uint8Array(analyser.frequencyBinCount);
+    const tick = () => {
+      if (!coreListening) return;
+      analyser.getByteTimeDomainData(data);
+      let sum = 0;
+      for (const sample of data) sum += Math.abs(sample - 128);
+      orb?.setAmplitude(Math.min(1, sum / data.length / 28));
+      micRaf = requestAnimationFrame(tick);
+    };
+    tick();
+  } catch {
+    orb?.setAmplitude(0.25);
+  }
+}
+
+function stopMic() {
+  cancelAnimationFrame(micRaf);
+  micStream?.getTracks?.().forEach((track) => track.stop());
+  micStream = null;
+  orb?.setAmplitude(0);
+}
+
+function startCoreListen() {
+  coreListening = true;
+  orb?.setState("listening");
+  haptic(24);
+  uiSound();
+  $("#shadowCore")?.classList.add("listening");
+  watchMic();
+  if (window.AndroidBridge?.startSpeechRecognition) {
+    window.AndroidBridge.startSpeechRecognition();
+    return;
+  }
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) {
+    coreListening = false;
+    orb?.setState("idle");
+    stopMic();
+    toast("Voice input is not available in this browser.");
+    return;
+  }
+  const rec = new SpeechRec();
+  rec.lang = navigator.language || "en-IN";
+  rec.onresult = (event) => {
+    const text = event.results?.[0]?.[0]?.transcript || "";
+    if (text) runCommand(text);
+  };
+  rec.onend = () => {
+    coreListening = false;
+    orb?.setState("idle");
+    stopMic();
+    $("#shadowCore")?.classList.remove("listening");
+  };
+  rec.start();
+}
+
+function stopCoreListen() {
+  coreListening = false;
+  orb?.setState("thinking");
+  stopMic();
+  $("#shadowCore")?.classList.remove("listening");
+  window.setTimeout(() => orb?.setState("idle"), 700);
+}
+
+function runBootWake() {
+  const wake = $("#bootWake");
+  if (!wake) return;
+  const today = istDayKey();
+  if (localStorage.getItem(BOOT_KEY) === today) return;
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) {
+    localStorage.setItem(BOOT_KEY, today);
+    return;
+  }
+  wake.removeAttribute("hidden");
+  const finish = () => {
+    wake.setAttribute("hidden", "");
+    document.documentElement.classList.remove("boot-pending");
+    localStorage.setItem(BOOT_KEY, today);
+  };
+  wake.addEventListener("click", finish, { once: true });
+  window.setTimeout(finish, 1500);
+}
+
+async function refreshHud() {
+  const hud = $("#hudLine");
+  if (!hud) return;
+  orb?.setState("thinking");
+  const bits = [];
+  try {
+    const prices = await fetchLivePrices();
+    const btc = prices?.coins?.find((coin) => coin.symbol === "BTCUSDT" || coin.id === "BTCUSDT");
+    const price = Number(btc?.priceUsd || btc?.usd || 0);
+    if (price > 0) bits.push(`BTC $${Math.round(price).toLocaleString("en-US")}`);
+  } catch {
+    bits.push("BTC price unavailable");
+  }
+  const now = Date.now();
+  const event = (calendarPayload?.events || [])
+    .filter((row) => row?.title && Number(row.begin) >= now - 60_000)
+    .sort((a, b) => Number(a.begin) - Number(b.begin))[0];
+  if (event?.title) bits.push(event.title);
+  let battery = "";
+  try {
+    const native = window.AndroidBridge?.getDeviceSignals?.();
+    if (native) {
+      const parsed = JSON.parse(native);
+      if (Number.isFinite(parsed.battery)) battery = `${parsed.battery}%`;
+      bits.push(parsed.online === false ? "Offline" : "Online");
+    }
+  } catch { /* browser */ }
+  if (!battery && navigator.getBattery) {
+    try {
+      const info = await navigator.getBattery();
+      battery = `${Math.round(info.level * 100)}%`;
+    } catch { /* unsupported */ }
+  }
+  if (battery) bits.push(`Battery ${battery}`);
+  if (!window.AndroidBridge?.getDeviceSignals) bits.push(navigator.onLine ? "Online" : "Offline");
+  hud.textContent = bits.join("  ·  ");
+  hud.dataset.locked = "1";
+  orb?.setState("idle");
+}
+
+function bindParallax() {
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) return;
+  const stage = $("#coreStage");
+  if (!stage) return;
+  window.addEventListener("deviceorientation", (event) => {
+    const x = Math.max(-12, Math.min(12, Number(event.gamma) || 0));
+    const y = Math.max(-12, Math.min(12, Number(event.beta) || 0));
+    stage.style.setProperty("--tilt-x", `${x * 0.4}px`);
+    stage.style.setProperty("--tilt-y", `${y * 0.25}px`);
+  });
+}
+
 export function initToday() {
+  newsPayload = loadJson(NEWS_CACHE_KEY, null);
   renderTopicChips();
   renderCalendar();
   renderToday();
   loadNews();
+  fetch(`${API_ORIGIN}/api/learn/snapshot`).then((res) => res.json()).then((data) => {
+    if (!data?.generatedAt) return;
+    saveJson("shadow_learn_snapshot_v79", data);
+    renderToday();
+  }).catch(() => {});
+  orb = mountCoreOrb($("#coreCanvas"));
+  const core = $("#shadowCore");
+  let holdTimer = 0;
+  core?.addEventListener("pointerdown", () => {
+    holdTimer = window.setTimeout(() => startCoreListen(), 280);
+  });
+  const endHold = () => window.clearTimeout(holdTimer);
+  core?.addEventListener("pointerup", endHold);
+  core?.addEventListener("pointerleave", endHold);
+  core?.addEventListener("pointercancel", endHold);
+  $("#btnHearBriefing")?.addEventListener("click", () => {
+    haptic(18);
+    uiSound();
+    orb?.setState("speaking");
+    speakBriefing(currentBriefing().spoken);
+    if (window.AndroidBridge?.listenSpeak) {
+      window.setTimeout(() => orb?.setState("idle"), Math.min(12000, currentBriefing().spoken.length * 55));
+    }
+  });
+  runBootWake();
+  refreshHud();
+  bindParallax();
+  document.body.classList.add("today-open");
+  window.addEventListener("shadow:tab", (event) => {
+    document.body.classList.toggle("today-open", event.detail === "today");
+  });
+  window.ShadowRouteSpeech = (text) => {
+    if (!coreListening) return false;
+    stopCoreListen();
+    runCommand(text);
+    return true;
+  };
+  const ownerInput = $("#ownerNameInput");
+  if (ownerInput) {
+    ownerInput.value = ownerName(localStorage.getItem(OWNER_KEY));
+    ownerInput.addEventListener("change", () => {
+      localStorage.setItem(OWNER_KEY, ownerName(ownerInput.value));
+      renderToday();
+    });
+  }
+  const soundToggle = $("#btnUiSound");
+  if (soundToggle) {
+    const syncSound = () => soundToggle.setAttribute("aria-pressed", localStorage.getItem(SOUND_KEY) === "on" ? "true" : "false");
+    syncSound();
+    soundToggle.addEventListener("click", () => {
+      localStorage.setItem(SOUND_KEY, localStorage.getItem(SOUND_KEY) === "on" ? "off" : "on");
+      syncSound();
+    });
+  }
+  const standbyToggle = $("#btnStandby");
+  if (standbyToggle) {
+    const syncStandby = () => standbyToggle.setAttribute("aria-pressed", localStorage.getItem(STANDBY_KEY) === "on" ? "true" : "false");
+    syncStandby();
+    standbyToggle.addEventListener("click", () => {
+      localStorage.setItem(STANDBY_KEY, localStorage.getItem(STANDBY_KEY) === "on" ? "off" : "on");
+      syncStandby();
+    });
+  }
+  let idleTimer = 0;
+  const armStandby = () => {
+    window.clearTimeout(idleTimer);
+    $("#standbyScreen")?.setAttribute("hidden", "");
+    if (localStorage.getItem(STANDBY_KEY) !== "on") return;
+    idleTimer = window.setTimeout(() => {
+      const screen = $("#standbyScreen");
+      if (!screen) return;
+      $("#standbyLine").textContent = currentBriefing().lines[1] || currentBriefing().greeting;
+      screen.removeAttribute("hidden");
+    }, 90000);
+  };
+  ["pointerdown", "keydown"].forEach((name) => window.addEventListener(name, armStandby));
+  $("#standbyScreen")?.addEventListener("click", armStandby);
+  armStandby();
+  window.ShadowStandby = { arm: armStandby };
   $("#btnNewsRefresh")?.addEventListener("click", () => loadNews({ refresh: true }));
   $("#btnCalendarRefresh")?.addEventListener("click", () => {
     renderCalendar();
@@ -215,8 +538,13 @@ export function initToday() {
   $("#todayBento")?.addEventListener("click", (event) => {
     const card = event.target.closest("[data-jump-tab]");
     if (!card) return;
-    if (card.dataset.jumpTab === "alerts") $("#btnSmartAlerts")?.click();
-    else switchTab(card.dataset.jumpTab);
+    haptic(16);
+    card.classList.add("card-open");
+    window.setTimeout(() => {
+      card.classList.remove("card-open");
+      if (card.dataset.jumpTab === "alerts") $("#btnSmartAlerts")?.click();
+      else switchTab(card.dataset.jumpTab);
+    }, window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ? 0 : 180);
   });
   $("#commandForm")?.addEventListener("submit", (event) => {
     event.preventDefault();

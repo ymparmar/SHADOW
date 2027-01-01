@@ -679,6 +679,56 @@ label.field, .field-label { display: block; font-size: 11px; color: var(--dim); 
 
 .command-bar { display: flex; gap: 8px; margin: 8px 0 12px; }
 .command-bar input { flex: 1; min-height: 48px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); padding: 0 14px; }
+body.today-open .pulse-strip,
+body:has(#tab-today.active) .pulse-strip { display: none; }
+.immersive-today { display: flex; flex-direction: column; gap: 12px; }
+.core-stage {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 8px;
+  min-height: min(62vh, 560px);
+  margin: 0;
+  padding: 18px 16px 12px;
+  border: 1px solid var(--line);
+  border-radius: 32px;
+  overflow: visible;
+  background:
+    radial-gradient(circle at calc(50% + var(--tilt-x, 0px)) calc(36% + var(--tilt-y, 0px)), color-mix(in srgb, var(--accent) 16%, transparent) 0%, transparent 34%),
+    linear-gradient(180deg, var(--surface), var(--bg));
+  box-shadow: var(--shadow);
+}
+.hud-line { width: 100%; color: var(--muted); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
+.shadow-core { width: min(78vw, 300px); height: min(78vw, 300px); border: 0; border-radius: 50%; padding: 0; background: transparent; cursor: pointer; touch-action: none; overflow: visible; }
+.today-sheet { padding: 14px 12px 8px; border: 1px solid var(--line); border-radius: 28px 28px 18px 18px; background: var(--glass); backdrop-filter: blur(22px); box-shadow: var(--shadow); animation: sheetUp 420ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes sheetUp { from { transform: translateY(28px); opacity: 0.4; } to { transform: none; opacity: 1; } }
+.boot-wake { position: fixed; inset: 0; z-index: 90; display: grid; place-content: center; gap: 8px; text-align: center; background: var(--bg); color: var(--text); }
+.boot-wake[hidden] { display: none; }
+.boot-wake strong { font-family: var(--font-display); font-size: 34px; letter-spacing: 0.16em; }
+.bento-card.card-open { transform: scale(1.03); }
+.bottom-nav, .topbar { background: var(--glass); backdrop-filter: blur(24px) saturate(1.25); }
+.tab-panel.active { animation: panelIn 280ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes panelIn { from { opacity: 0.35; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .today-sheet, .tab-panel.active, .bento-card { animation: none; transition: none; }
+}
+.shadow-core canvas { width: 100%; height: 100%; display: block; }
+.shadow-core.listening { filter: none; }
+.core-kicker, .next-kicker { color: var(--cyan); letter-spacing: .14em; font-size: 10px; margin: 0; }
+.core-stage h2 { margin: 0; font-family: var(--font-display); font-size: 26px; line-height: 1.15; }
+.core-briefing { margin: 0; max-width: 36rem; color: var(--dim); font-size: 13px; line-height: 1.45; }
+.core-actions { justify-content: center; }
+.next-kicker { margin: 4px 2px 8px; }
+.standby-screen { position: fixed; inset: 0; z-index: 80; display: grid; place-content: center; gap: 10px; padding: 24px; text-align: center; background: var(--bg); color: var(--text); }
+.standby-screen[hidden] { display: none; }
+html[data-daypart="morning"] .core-stage { background: radial-gradient(circle at 50% 36%, color-mix(in srgb, var(--gold) 14%, transparent) 0%, transparent 34%), linear-gradient(180deg, var(--surface), var(--bg)); }
+html[data-daypart="evening"] .core-stage, html[data-daypart="night"] .core-stage { background: radial-gradient(circle at 50% 36%, color-mix(in srgb, var(--violet) 14%, transparent) 0%, transparent 34%), linear-gradient(180deg, var(--surface), var(--bg)); }
+.bento-card { transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.bento-card:active { transform: scale(0.98); }
+@media (prefers-reduced-motion: reduce) {
+  .bento-card, .shadow-core { transition: none; }
+}
 .bento-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
 .bento-card { text-align: left; min-height: 108px; border: 1px solid var(--line); border-radius: 20px; padding: 14px; background: var(--surface); color: var(--text); display: grid; align-content: start; gap: 6px; box-shadow: var(--shadow); }
 .bento-card.wide { grid-column: span 2; }

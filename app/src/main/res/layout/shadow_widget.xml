@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widgetRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#07090F"
+    android:orientation="vertical"
+    android:padding="16dp">
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="SHADOW"
+        android:textColor="#5EE7F5"
+        android:textSize="12sp"
+        android:letterSpacing="0.12" />
+    <TextView
+        android:id="@+id/widgetLine"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:text="Open SHADOW for today's briefing."
+        android:textColor="#F4F7FF"
+        android:textSize="15sp" />
+</LinearLayout>

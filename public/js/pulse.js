@@ -2,6 +2,7 @@ import { $, $$ } from "./core.js";
 import { frozenCount } from "./freeze.js";
 import { getMoneyPulse } from "./money.js";
 import { getTradePulse } from "./trade.js";
+import { pulseLabel } from "./presence.js";
 
 function jumpTab(tab) {
   $$(".tab-panel").forEach((panel) => panel.classList.toggle("active", panel.dataset.tab === tab));
@@ -18,12 +19,12 @@ export function renderPulse() {
     void $("#pulsePnl").offsetWidth;
     $("#pulsePnl").classList.add("pnl-flash");
   }
-  $("#pulsePnl").textContent = next;
-  $("#pulsePnl").classList.toggle("up", pnl >= 0);
+  $("#pulsePnl").textContent = pulseLabel("pnl", pnl);
+  $("#pulsePnl").classList.toggle("up", pnl > 0);
   $("#pulsePnl").classList.toggle("down", pnl < 0);
-  $("#pulseCash").textContent = `₹${Number(money.net || 0).toFixed(0)}`;
-  $("#pulseFreeze").textContent = String(frozenCount());
-  $("#pulseStreak").textContent = `${money.streak || 0}d`;
+  $("#pulseCash").textContent = pulseLabel("cash", money.net || 0);
+  $("#pulseFreeze").textContent = pulseLabel("freeze", frozenCount());
+  $("#pulseStreak").textContent = pulseLabel("streak", money.streak || 0);
 }
 
 export function initPulse() {
