@@ -21,16 +21,11 @@ import { initLearn } from "./learn.js";
 import { initDaily } from "./daily.js";
 import { initTheme } from "./theme.js";
 import { hydrateIcons } from "./icons.js";
-import { initNavHistory } from "./nav.js";
+import { applyTab, closeMoreSheet, initNavHistory } from "./nav.js";
 import { initInAppBrowser } from "./browser.js";
 
 export function switchTab(tab) {
-  $$(".tab-panel").forEach((panel) => panel.classList.toggle("active", panel.dataset.tab === tab));
-  $$(".nav-btn").forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === tab));
-  $("#btnMoreNav")?.classList.toggle("active", ["saved", "deals", "freeze", "money", "me", "profile", "news", "calendar", "games", "important", "reminders", "notes"].includes(tab));
-  if (["learn", "books", "listen", "articles", "videos", "ai"].includes(tab)) {
-    $$(".nav-btn").forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === "learn"));
-  }
+  applyTab(tab);
   if (tab === "chat") {
     const room = $("#roomStage");
     if (room?.classList.contains("active-mobile")) {
@@ -66,6 +61,8 @@ export function initSuperApp() {
 
   $$(".nav-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
+      if (btn.id === "btnMoreNav") return;
+      closeMoreSheet();
       if (!btn.dataset.tab) return;
       switchTab(btn.dataset.tab);
       window.dispatchEvent(new CustomEvent("shadow:tab", { detail: btn.dataset.tab }));

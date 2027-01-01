@@ -13,12 +13,31 @@ page.on("pageerror", (err) => errors.push(String(err)));
 page.on("console", (msg) => {
   if (msg.type() === "error") errors.push(msg.text());
 });
+const threadMisses = [];
+page.on("response", (res) => {
+  if (res.status() === 404 && /\/api\/threads\//.test(res.url())) threadMisses.push(res.url());
+});
 
 await page.goto(BASE, { waitUntil: "domcontentloaded" });
 await page.waitForTimeout(800);
 await page.waitForTimeout(2400);
 assert(await page.locator("#bootWake").evaluate((node) => node.hidden && getComputedStyle(node).display === "none"), "boot sequence stayed on screen");
 assert(await page.locator("#bootWake").evaluate((node) => getComputedStyle(node).pointerEvents === "none"), "boot sequence still blocks taps");
+
+async function assertNavPinned(label) {
+  const metrics = await page.evaluate(() => {
+    const nav = document.querySelector(".bottom-nav").getBoundingClientRect();
+    const active = [...document.querySelectorAll(".nav-btn.active")].map((btn) => btn.dataset.tab || btn.id);
+    return {
+      bottom: nav.bottom,
+      top: nav.top,
+      height: window.innerHeight,
+      active
+    };
+  });
+  assert(Math.abs(metrics.bottom - metrics.height) <= 1, `${label}: nav bottom ${metrics.bottom} != viewport ${metrics.height}`);
+  assert(metrics.active.length === 1, `${label}: expected one active tab, saw ${metrics.active.join(",")}`);
+}
 
 async function assertOnlyTab(tab) {
   const state = await page.evaluate((name) => {
@@ -47,6 +66,7 @@ for (const tab of tabs) {
   const active = await page.locator(`#tab-${tab}.active`).count();
   assert(active === 1, `tab ${tab} did not open`);
   await assertOnlyTab(tab);
+  await assertNavPinned(tab);
 }
 
 await page.click('.nav-btn[data-tab="today"]');
@@ -70,8 +90,46 @@ for (const tab of moreItems) {
   const active = await page.locator(`#tab-${tab}.active`).count();
   assert(active === 1, `More item ${tab} did not open`);
   await assertOnlyTab(tab);
+  await assertNavPinned(`more:${tab}`);
   assert(await page.locator("#moreSheet").evaluate((node) => node.hidden), "More sheet stayed open over the tab");
 }
+
+await page.click('.nav-btn[data-tab="today"]');
+await page.fill("#commandInput", "add reminder to call Rahul at 6 pm");
+await page.click("#commandForm .primary-btn");
+await page.waitForTimeout(400);
+await assertOnlyTab("reminders");
+await assertNavPinned("after reminder command");
+assert((await page.locator(".nav-btn.active").getAttribute("id")) === "btnMoreNav", "reminder command should leave only More active");
+
+await page.reload({ waitUntil: "domcontentloaded" });
+await page.waitForTimeout(2400);
+await assertNavPinned("after reload");
+
+for (const tab of ["today", "learn", "chat", "trade"]) {
+  await page.click("#btnMoreNav");
+  await page.waitForSelector("#moreSheet:not([hidden])");
+  const stacked = await page.evaluate(() => {
+    const nav = document.querySelector(".bottom-nav").getBoundingClientRect();
+    const sheet = document.querySelector("#moreSheet").getBoundingClientRect();
+    return { sheetBottom: sheet.bottom, navTop: nav.top, navBottom: nav.bottom, height: window.innerHeight };
+  });
+  assert(stacked.sheetBottom <= stacked.navTop + 1, "More page overlaps the bottom nav");
+  assert(Math.abs(stacked.navBottom - stacked.height) <= 1, "nav left the viewport while More was open");
+  await page.click(`.nav-btn[data-tab="${tab}"]`);
+  await page.waitForTimeout(200);
+  assert(await page.locator("#moreSheet").evaluate((node) => node.hidden), `More stayed open after tapping ${tab}`);
+  await assertOnlyTab(tab);
+  await assertNavPinned(`more-close:${tab}`);
+}
+
+await page.click("#btnMoreNav");
+await page.click('[data-more-tab="me"]');
+await page.waitForTimeout(300);
+await page.click("#btnMoreNav");
+await page.click('[data-more-tab="profile"]');
+await page.waitForTimeout(300);
+assert(threadMisses.length === 0, `thread 404s: ${threadMisses.join(" | ")}`);
 
 for (const theme of ["light", "dark", "amoled"]) {
   await page.evaluate((value) => {

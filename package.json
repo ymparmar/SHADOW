@@ -1,7 +1,7 @@
 {
   "name": "shadow-digital-companion",
-  "version": "8.3.0",
-  "description": "SHADOW v8.3.0 — light and dark design system, icons, and images on top of Learn, Trade, and Auto-Trade",
+  "version": "8.3.1",
+  "description": "SHADOW v8.3.1 — phone bottom bar, single active tab, and full-page More menu",
   "private": true,
   "type": "module",
   "scripts": {

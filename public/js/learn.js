@@ -3,13 +3,12 @@ import { articleIndex } from "./articles.js";
 import { playVideoById, videoIndex } from "./videos.js";
 import { openBookById } from "./books.js";
 import { updatedTodayLabel } from "./freshness.js";
+import { applyTab } from "./nav.js";
 
 const API_ORIGIN = location.hostname.endsWith("github.io") ? "https://shadow-v2-kohl.vercel.app" : "";
 
 function openTab(tab) {
-  document.querySelectorAll(".tab-panel").forEach((panel) => panel.classList.toggle("active", panel.dataset.tab === tab));
-  document.querySelectorAll(".nav-btn").forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === "learn" || btn.dataset.tab === tab));
-  document.querySelector("#btnMoreNav")?.classList.toggle("active", false);
+  applyTab(tab);
   window.dispatchEvent(new CustomEvent("shadow:tab", { detail: tab }));
 }
 

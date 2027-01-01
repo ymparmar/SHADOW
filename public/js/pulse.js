@@ -1,12 +1,13 @@
-import { $, $$ } from "./core.js";
+import { $ } from "./core.js";
 import { frozenCount } from "./freeze.js";
 import { getMoneyPulse } from "./money.js";
 import { getTradePulse } from "./trade.js";
 import { pulseLabel } from "./presence.js";
+import { applyTab } from "./nav.js";
 
 function jumpTab(tab) {
-  $$(".tab-panel").forEach((panel) => panel.classList.toggle("active", panel.dataset.tab === tab));
-  $$(".nav-btn").forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === tab));
+  applyTab(tab);
+  window.dispatchEvent(new CustomEvent("shadow:tab", { detail: tab }));
 }
 
 export function renderPulse() {

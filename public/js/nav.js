@@ -1,9 +1,52 @@
 import { $, $$ } from "./core.js";
 
-function switchTab(tab) {
+export const MORE_TABS = ["saved", "deals", "freeze", "money", "me", "profile", "news", "calendar", "games", "important", "reminders", "notes"];
+const LEARN_TABS = ["learn", "books", "listen", "articles", "videos", "ai"];
+
+export function closeMoreSheet() {
+  const more = $("#moreSheet");
+  if (more) more.hidden = true;
+}
+
+export function currentTab() {
+  return document.querySelector(".tab-panel.active")?.dataset.tab || "today";
+}
+
+export function syncNavActive(tab) {
+  const learn = LEARN_TABS.includes(tab);
+  const more = MORE_TABS.includes(tab);
+  $$(".nav-btn").forEach((btn) => {
+    if (btn.id === "btnMoreNav") btn.classList.toggle("active", more);
+    else if (learn) btn.classList.toggle("active", btn.dataset.tab === "learn");
+    else btn.classList.toggle("active", btn.dataset.tab === tab);
+  });
+}
+
+export function applyTab(tab) {
+  closeMoreSheet();
   $$(".tab-panel").forEach((panel) => panel.classList.toggle("active", panel.dataset.tab === tab));
-  $$(".nav-btn").forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === tab));
-  $("#btnMoreNav")?.classList.toggle("active", ["saved", "deals", "freeze", "money", "me", "profile", "news", "calendar", "games", "important", "reminders", "notes"].includes(tab));
+  syncNavActive(tab);
+}
+
+export function openMoreSheet() {
+  const more = $("#moreSheet");
+  if (!more) return;
+  more.hidden = false;
+  $$(".nav-btn").forEach((btn) => btn.classList.toggle("active", btn.id === "btnMoreNav"));
+}
+
+export function toggleMoreSheet() {
+  const more = $("#moreSheet");
+  if (!more) return;
+  if (more.hidden) openMoreSheet();
+  else {
+    closeMoreSheet();
+    syncNavActive(currentTab());
+  }
+}
+
+function switchTab(tab) {
+  applyTab(tab);
 }
 
 const historyStack = ["today"];
@@ -50,6 +93,7 @@ export function closeTopOverlay() {
   const more = $("#moreSheet");
   if (visible(more)) {
     more.hidden = true;
+    syncNavActive(currentTab());
     return true;
   }
   const overlays = [

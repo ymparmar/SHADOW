@@ -220,7 +220,9 @@ async function api(url, options = {}) {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data.error || `Request failed (${res.status})`);
+    const err = new Error(data.error || `Request failed (${res.status})`);
+    err.status = res.status;
+    throw err;
   }
   return data;
 }
@@ -488,20 +490,48 @@ function openModal(modalId) {
 
 /* ---------- Threads ---------- */
 
-async function loadThreads(selectId = null) {
-  const data = await api("/api/threads");
-  state.threads = data.threads || [];
-
-  if (state.threads.length === 0) {
-    const created = await api("/api/threads", { method: "POST", body: JSON.stringify({}) });
-    state.threads = [created.thread];
-  }
-
+function applyThreadState(thread, threads = state.threads) {
+  if (threads) state.threads = threads;
+  state.activeThread = thread;
+  if ($("#activeThreadTitle") && thread?.title) $("#activeThreadTitle").textContent = thread.title;
   renderThreadList();
+  renderMessages();
+}
 
-  const targetId = selectId || state.activeThread?.id || state.threads[0].id;
-  const exists = state.threads.some((t) => t.id === targetId);
-  await openThread(exists ? targetId : state.threads[0].id);
+async function loadThreads(selectId = null) {
+  try {
+    const data = await api("/api/threads");
+    state.threads = data.threads || [];
+
+    if (state.threads.length === 0) {
+      const created = await api("/api/threads", { method: "POST", body: JSON.stringify({}) });
+      state.threads = [created.thread];
+      applyThreadState(created.thread, state.threads);
+      return;
+    }
+
+    renderThreadList();
+
+    const targetId = selectId || state.activeThread?.id || state.threads[0].id;
+    const exists = state.threads.some((t) => t.id === targetId);
+    const id = exists ? targetId : state.threads[0].id;
+    if (data.thread?.id === id && Array.isArray(data.thread.messages)) {
+      applyThreadState(data.thread, state.threads);
+      return;
+    }
+    await openThread(id);
+  } catch {
+    state.offline = true;
+    const data = localApi("/api/threads");
+    state.threads = data.threads || [];
+    if (state.threads.length === 0) {
+      const created = localApi("/api/threads", { method: "POST", body: JSON.stringify({}) });
+      state.threads = [created.thread];
+    }
+    const localId = state.threads[0].id;
+    const local = localApi(`/api/threads/${localId}`);
+    applyThreadState(local.thread, state.threads);
+  }
 }
 
 function renderThreadList() {
@@ -537,12 +567,34 @@ function renderThreadList() {
 }
 
 async function openThread(id) {
-  const data = await api(`/api/threads/${id}`);
-  state.activeThread = data.thread;
-  $("#activeThreadTitle").textContent = state.activeThread.title;
-  renderThreadList();
-  renderMessages();
-  $("#threadsSidebar").classList.remove("open");
+  try {
+    const data = await api(`/api/threads/${id}`);
+    applyThreadState(data.thread);
+  } catch {
+    try {
+      const list = await api("/api/threads");
+      state.threads = list.threads || [];
+      if (list.thread?.messages) {
+        applyThreadState(list.thread, state.threads);
+      } else if (state.threads[0]?.id) {
+        const retry = await api(`/api/threads/${state.threads[0].id}`);
+        applyThreadState(retry.thread, state.threads);
+      } else {
+        throw new Error("Thread not found.");
+      }
+    } catch {
+      state.offline = true;
+      const localList = localApi("/api/threads");
+      let threads = localList.threads || [];
+      if (!threads.length) {
+        const created = localApi("/api/threads", { method: "POST", body: JSON.stringify({}) });
+        threads = [created.thread];
+      }
+      const local = localApi(`/api/threads/${threads[0].id}`);
+      applyThreadState(local.thread, threads);
+    }
+  }
+  $("#threadsSidebar")?.classList.remove("open");
 }
 
 async function createNewThread() {

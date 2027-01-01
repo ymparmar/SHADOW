@@ -74,8 +74,8 @@ apiRouter.get("/app/version", (_req, res) => {
   res.json({
     ok: true,
     version: config.version,
-    versionCode: 85,
-    notes: "SHADOW v8.3.0 adds important alerts, reminders, notes, and in-app commands.",
+    versionCode: 86,
+    notes: "SHADOW v8.3.1 pins the phone bottom bar, keeps one active tab, and opens More as a full page.",
     apkUrl: "https://github.com/ymparmar/SHADOW/releases/latest/download/SHADOW-app-debug.apk",
     releaseApi: "https://api.github.com/repos/ymparmar/SHADOW/releases/latest"
   });
@@ -411,7 +411,8 @@ apiRouter.post("/waitlist", waitlistRateLimiter, async (req, res, next) => {
 
 apiRouter.get("/threads", async (_req, res) => {
   const threads = await store.listThreads();
-  res.json({ threads });
+  const thread = threads[0] ? await store.getThread(threads[0].id) : null;
+  res.json({ threads, thread });
 });
 
 apiRouter.post("/threads", async (req, res, next) => {

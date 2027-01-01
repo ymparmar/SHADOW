@@ -1,5 +1,6 @@
 import { $, escapeHtml, loadJson, saveJson, toast } from "./core.js";
 import { buildDigest, classifyNotice } from "./notice-intel.js";
+import { applyTab } from "./nav.js";
 
 const REMINDER_KEY = "shadow_timed_reminders_v83";
 const NOTE_KEY = "shadow_notes_v83";
@@ -7,12 +8,8 @@ const INBOX_KEY = "shadow_important_local_v83";
 const DIGEST_KEY = "shadow_digest_cfg_v83";
 
 function switchTab(tab) {
-  document.querySelector(`.nav-btn[data-tab="${tab}"]`)?.click();
-  if (!document.querySelector(`.nav-btn[data-tab="${tab}"]`)) {
-    document.querySelectorAll(".tab-panel").forEach((panel) => panel.classList.toggle("active", panel.dataset.tab === tab));
-    document.querySelector("#btnMoreNav")?.classList.add("active");
-    window.dispatchEvent(new CustomEvent("shadow:tab", { detail: tab }));
-  }
+  applyTab(tab);
+  window.dispatchEvent(new CustomEvent("shadow:tab", { detail: tab }));
 }
 
 export function listReminders() {

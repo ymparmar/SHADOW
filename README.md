@@ -1,4 +1,6 @@
-# SHADOW v8.3.0
+# SHADOW v8.3.1
+
+SHADOW v8.3.1 pins the bottom navigation to the phone viewport, keeps a single active tab, opens More as a full page above the bar, and recovers chat threads when a stored conversation is missing.
 
 SHADOW v8.3.0 keeps important phone alerts on the device, saves reminders and notes, and runs Shadow Core commands inside the app. OTP codes are never stored. Empty sources stay empty and say what to set up.
 
