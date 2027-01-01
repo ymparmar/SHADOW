@@ -24,7 +24,10 @@ class UpiNotificationListener : NotificationListenerService() {
         val combined = UpiPaymentParser.combineNotificationText(title, text, big, lines, sub, summary, info)
         if (combined.isBlank()) return
         SmartAlertCapture.handle(applicationContext, pkg, title, combined, sbn.postTime)
-        ImportantInboxStore.capture(applicationContext, pkg, title, combined, sbn.postTime)
+        val important = ImportantInboxStore.capture(applicationContext, pkg, title, combined, sbn.postTime)
+        if (important != null) {
+            PiAlerts.onImportant(applicationContext, important.optString("kind"), important.optString("title"), important.optString("body"))
+        }
         WhatsAppReplyHandler.handle(applicationContext, sbn)
         val source = UpiPaymentParser.sourceFor(pkg) ?: return
         val parsed = UpiPaymentParser.parsePayment(combined) ?: return

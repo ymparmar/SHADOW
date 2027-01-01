@@ -80,7 +80,7 @@ const commandFit = await page.evaluate(() => {
 assert(!commandFit.overlap, "command placeholder runs under the Go button");
 assert(commandFit.placeholder.length <= 18, "command placeholder is too long for the phone field");
 
-const moreItems = ["saved", "games", "learn", "news", "calendar", "important", "reminders", "notes", "deals", "freeze", "money", "me", "profile"];
+const moreItems = ["saved", "games", "learn", "news", "calendar", "important", "reminders", "notes", "deals", "freeze", "money", "pi", "me", "profile"];
 for (const tab of moreItems) {
   const open = await page.locator("#moreSheet:not([hidden])").count();
   if (!open) await page.click("#btnMoreNav");
@@ -126,6 +126,16 @@ for (const tab of ["today", "learn", "chat", "trade"]) {
   await assertOnlyTab(tab);
   await assertNavPinned(`more-close:${tab}`);
 }
+
+await page.click('.nav-btn[data-tab="today"]');
+await page.click("#btnOpenPi");
+await page.waitForTimeout(250);
+await assertOnlyTab("pi");
+assert((await page.locator("#piCards").innerText()).includes("no insight yet"), "P.I. empty state missing");
+await page.click('[data-pi-seg="analysis"]');
+assert((await page.locator("#piAnalysisBody").innerText()).includes("Not enough data yet"), "analysis empty state missing");
+await page.click('[data-pi-seg="growth"]');
+assert((await page.locator("#piGrowth").innerText()).includes("Personal Growth") || (await page.locator("#piGrowthSetup").count()) === 1, "growth setup missing");
 
 await page.click("#btnMoreNav");
 await page.click('[data-more-tab="me"]');

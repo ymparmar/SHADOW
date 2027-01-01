@@ -1,0 +1,319 @@
+import { $, escapeHtml, loadJson, saveJson, toast } from "./core.js";
+import { applyTab } from "./nav.js";
+import { istDayKey } from "./ist.js";
+import { daysUntil } from "./bill-engine.js";
+import { saveReminder } from "./daily.js";
+import { buildInsights } from "./pi-engine.js";
+import { analyzeLife, answerAnalysis } from "./pi-analysis.js";
+import { GOAL_AREAS, autoHabitDone, goalProgress, growthCoach, habitStreak, learnForGoal, milestoneFor } from "./pi-growth.js";
+import { hasLiveAi, completeChat } from "./ai-client.js";
+
+const DISMISS_KEY = "shadow_pi_dismiss_v84";
+const SNOOZE_KEY = "shadow_pi_snooze_v84";
+
+function dismissed() {
+  return loadJson(DISMISS_KEY, {});
+}
+
+function snoozed() {
+  return loadJson(SNOOZE_KEY, {});
+}
+
+function life() {
+  try {
+    const raw = window.AndroidBridge?.getLifeSnapshot?.();
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function spendSignals() {
+  const cash = loadJson("shadow_cash_v6", loadJson("shadow_cash_v5", { entries: [] }));
+  const entries = Array.isArray(cash.entries) ? cash.entries.filter((row) => row.type === "expense") : [];
+  if (!entries.length) return {};
+  const today = istDayKey();
+  const spentToday = entries.filter((row) => row.day === today).reduce((sum, row) => sum + Number(row.amount || 0), 0);
+  const byDay = {};
+  for (const row of entries) {
+    if (!row.day || row.day === today) continue;
+    byDay[row.day] = (byDay[row.day] || 0) + Number(row.amount || 0);
+  }
+  const days = Object.values(byDay);
+  if (!days.length) return {};
+  return { spentToday, usualDailySpend: days.reduce((sum, value) => sum + value, 0) / days.length };
+}
+
+function amountOf(value) {
+  const match = String(value || "").replace(/,/g, "").match(/(\d+(?:\.\d+)?)/);
+  return match ? Number(match[1]) : 0;
+}
+
+function signals() {
+  const snap = life();
+  const bills = loadJson("shadow_smart_bills_v75", []).filter((bill) => !bill.handled);
+  const due = bills.find((bill) => daysUntil(bill.dueDate) === 1 && amountOf(bill.amount) > 0);
+  const reminders = loadJson("shadow_timed_reminders_v83", []);
+  const visits = snap?.visits || [];
+  const place = visits[0]?.label || visits[0]?.place || "";
+  const placeReminder = reminders.find((row) => place && String(row.title || "").toLowerCase().includes(String(place).toLowerCase()));
+  const social = (snap?.usage?.apps || []).find((app) => app.social);
+  return {
+    ...spendSignals(),
+    sleepMin: snap?.sleep?.at(-1)?.durationMin,
+    billDue: due ? { amount: amountOf(due.amount), daysUntil: 1, service: due.service || due.name } : null,
+    topSocial: social && snap?.usage?.weekMin ? {
+      name: social.label,
+      minutes: social.minutes,
+      averageMin: Math.round((snap.usage.weekMin || 0) / 7)
+    } : null,
+    nearPlace: placeReminder ? place : "",
+    placeReminder: placeReminder?.title || "",
+    nextTask: reminders[0]?.title || "",
+    freeMinutes: null,
+    btcMovePct: null,
+    botPosition: ""
+  };
+}
+
+export function renderPi() {
+  const box = $("#piCards");
+  if (!box) return;
+  const now = Date.now();
+  const cards = buildInsights(signals(), dismissed()).filter((card) => (snoozed()[card.id] || 0) < now);
+  box.innerHTML = cards.length ? cards.map((card) => `
+    <article class="pi-card" data-pi-kind="${escapeHtml(card.kind)}">
+      <div class="kicker">P.I.</div>
+      <h3>${escapeHtml(card.title)}</h3>
+      <p class="muted">${escapeHtml(card.why)}</p>
+      <div class="action-row">
+        <button type="button" class="ghost-btn small" data-pi-open="${escapeHtml(card.open)}">Open</button>
+        <button type="button" class="ghost-btn small" data-pi-remind="${escapeHtml(card.title)}">Remind</button>
+        <button type="button" class="ghost-btn small" data-pi-snooze="${escapeHtml(card.id)}">Snooze</button>
+        <button type="button" class="ghost-btn small" data-pi-dismiss="${escapeHtml(card.kind)}">Dismiss</button>
+      </div>
+    </article>
+  `).join("") : `<div class="empty-state"><strong>P.I. has no insight yet.</strong><p>Spend, sleep, bills, usage, and places appear here only after real phone data exists.</p></div>`;
+}
+
+export function openPi() {
+  applyTab("pi");
+  renderPi();
+}
+
+export function openPiSegment(segment) {
+  applyTab("pi");
+  showSegment(segment);
+  renderPi();
+}
+
+export function analysisReply(question) {
+  return answerAnalysis(question, currentAnalysis());
+}
+
+function showSegment(segment) {
+  $("#piNow").hidden = segment !== "now";
+  $("#piAnalysis").hidden = segment !== "analysis";
+  $("#piGrowth").hidden = segment !== "growth";
+  document.querySelectorAll("[data-pi-seg]").forEach((btn) => btn.classList.toggle("active", btn.dataset.piSeg === segment));
+}
+
+function currentAnalysis() {
+  const snap = life();
+  const apps = (snap?.usage?.apps || []).map((app) => ({ name: app.label, minutes: app.minutes }));
+  const places = (snap?.visits || []).map((visit) => ({ name: visit.label || visit.place, minutes: visit.durationMin }));
+  const cash = loadJson("shadow_cash_v6", { entries: [] });
+  const spend = {};
+  for (const row of cash.entries || []) {
+    if (row.type !== "expense") continue;
+    spend[row.category || "expense"] = (spend[row.category || "expense"] || 0) + Number(row.amount || 0);
+  }
+  const days = new Set([
+    ...(snap?.visits || []).map((visit) => visit.day),
+    snap?.usage?.todayMin ? snap.day : null,
+    ...(snap?.sleep || []).map((night) => night.day)
+  ].filter(Boolean));
+  return analyzeLife({
+    daysRecorded: days.size,
+    apps,
+    places,
+    spendCategories: Object.entries(spend).map(([name, amount]) => ({ name, amount })),
+    sleepMin: snap?.sleep?.at(-1)?.durationMin,
+    weekdaySleepMin: snap?.sleep?.at(-1)?.durationMin,
+    socialMin: snap?.usage?.apps?.filter((app) => app.social).reduce((sum, app) => sum + app.minutes, 0),
+    learnMin: loadJson("shadow_learn_minutes_v84", null),
+    screenThisWeek: snap?.usage?.weekMin,
+    rhythm: {
+      sleep: snap?.sleep?.at(-1)?.sleepIst || null,
+      wake: snap?.sleep?.at(-1)?.wakeIst || null,
+      activeMin: snap?.usage?.todayMin ?? null
+    }
+  });
+}
+
+function renderAnalysis() {
+  const box = $("#piAnalysisBody");
+  if (!box) return;
+  const analysis = currentAnalysis();
+  if (!analysis.ready) {
+    box.innerHTML = `<div class="empty-state"><strong>Not enough data yet.</strong><p>${escapeHtml(analysis.message)}</p></div>`;
+    return;
+  }
+  box.innerHTML = `
+    <p>${escapeHtml(analysis.summary)}</p>
+    <p>Most: ${escapeHtml(analysis.most.app?.name || "not enough data yet")}</p>
+    <p>Least: ${escapeHtml(analysis.least.app?.name || "not enough data yet")}</p>
+    <p class="muted">${escapeHtml(analysis.trends.ready ? analysis.trends.text : analysis.trends.message)}</p>
+    ${analysis.balance.map((row) => `<p>${escapeHtml(row.id)}: ${row.score == null ? "not enough data yet" : row.score} · ${escapeHtml(row.why)}</p>`).join("")}
+    ${analysis.improvements.map((row) => `<p>${escapeHtml(row.text)}</p>`).join("")}
+  `;
+  if (hasLiveAi()) {
+    completeChat({
+      messages: [{ role: "user", content: `Hinglish summary only from this JSON, no new numbers: ${JSON.stringify(analysis.summary)}` }]
+    }).then((reply) => {
+      const text = reply?.reply || reply?.text;
+      if (text) box.insertAdjacentHTML("afterbegin", `<p>${escapeHtml(String(text).slice(0, 400))}</p>`);
+    }).catch(() => {});
+  }
+}
+
+function goals() { return loadJson("shadow_pi_goals_v84", []); }
+function habits() { return loadJson("shadow_pi_habits_v84", []); }
+function journal() { return loadJson("shadow_pi_journal_v84", []); }
+
+function growthSignals() {
+  const snap = life();
+  return {
+    learnMin: loadJson("shadow_learn_minutes_v84", null),
+    places: snap?.visits?.length || null,
+    screenMin: snap?.usage?.todayMin,
+    saved: null,
+    habitDays: habits().length ? Math.max(...habits().map((habit) => habitStreak(habit.days || []))) : null,
+    journalDays: journal().length || null
+  };
+}
+
+function renderGrowth() {
+  const list = $("#piGoalList");
+  const rows = goals();
+  if (list) {
+    list.innerHTML = rows.length ? rows.map((goal) => {
+      const progress = goalProgress(goal, growthSignals());
+      return `<article class="pi-card"><h3>${escapeHtml(goal.title)}</h3><p class="muted">${escapeHtml(goal.area)} · ${progress.ready ? `${progress.pct}%` : progress.message}</p></article>`;
+    }).join("") : "";
+  }
+  const habitBox = $("#piHabitList");
+  const habitRows = habits();
+  if (habitBox) {
+    habitBox.innerHTML = habitRows.length ? habitRows.map((habit) => {
+      const streak = habitStreak(habit.days || []);
+      const mark = milestoneFor(streak);
+      return `<article class="pi-card"><h3>${escapeHtml(habit.title)}</h3><p class="muted">Streak ${streak}${mark ? ` · ${mark}` : ""}</p><button type="button" class="ghost-btn small" data-habit-check="${escapeHtml(habit.id)}">Check today</button></article>`;
+    }).join("") : `<div class="empty-state"><strong>No habits yet.</strong><p>Add one, then check it off. Streaks use only days you actually marked.</p></div>`;
+  }
+  const journalBox = $("#piJournalList");
+  if (journalBox) {
+    journalBox.innerHTML = journal().slice(0, 5).map((row) => `<p>${escapeHtml(row.day)} · mood ${row.mood || "-"} · ${escapeHtml(row.text)}</p>`).join("");
+  }
+  const coach = growthCoach(currentAnalysis(), rows, growthSignals());
+  if ($("#piGrowthCoach")) {
+    $("#piGrowthCoach").innerHTML = coach.ready
+      ? `<p>${escapeHtml(coach.next)}</p>${coach.helping.map((line) => `<p class="muted">${escapeHtml(line)}</p>`).join("")}`
+      : `<div class="empty-state"><strong>${escapeHtml(coach.message)}</strong></div>`;
+  }
+  const catalog = loadJson("shadow_learn_snapshot_v79", null);
+  const books = catalog?.books || catalog?.items || [];
+  const picks = rows[0] ? learnForGoal(rows[0], books) : [];
+  if ($("#piLearnPicks")) {
+    $("#piLearnPicks").innerHTML = picks.length
+      ? picks.map((item) => `<p>${escapeHtml(item.title)}</p>`).join("")
+      : `<p class="muted">Learn picks appear only from the catalog already on this device.</p>`;
+  }
+}
+
+export function initPi() {
+  if (!$("#tab-pi")) return;
+  renderPi();
+  renderAnalysis();
+  renderGrowth();
+  $("#btnOpenPi")?.addEventListener("click", openPi);
+  $("#piSegments")?.addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-pi-seg]");
+    if (!btn) return;
+    showSegment(btn.dataset.piSeg);
+    renderAnalysis();
+    renderGrowth();
+  });
+  $("#btnPiGoal")?.addEventListener("click", () => {
+    const title = $("#piGoalTitle")?.value.trim();
+    const target = Number($("#piGoalTarget")?.value);
+    const area = $("#piGoalArea")?.value;
+    if (!title || !GOAL_AREAS.includes(area) || !target) return toast("Goal, area, and target chahiye.");
+    saveJson("shadow_pi_goals_v84", [{ id: `g_${Date.now()}`, title, area, target }, ...goals()].slice(0, 20));
+    renderGrowth();
+  });
+  $("#btnPiHabit")?.addEventListener("click", () => {
+    const title = $("#piHabitTitle")?.value.trim();
+    if (!title) return;
+    saveJson("shadow_pi_habits_v84", [{ id: `h_${Date.now()}`, title, days: [] }, ...habits()].slice(0, 30));
+    renderGrowth();
+  });
+  $("#piHabitList")?.addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-habit-check]");
+    if (!btn) return;
+    const next = habits().map((habit) => {
+      if (habit.id !== btn.dataset.habitCheck) return habit;
+      const days = new Set(habit.days || []);
+      days.add(istDayKey());
+      return { ...habit, days: [...days] };
+    });
+    saveJson("shadow_pi_habits_v84", next);
+    renderGrowth();
+  });
+  let mood = 3;
+  $("#piGrowth")?.addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-pi-mood]");
+    if (btn) mood = Number(btn.dataset.piMood);
+  });
+  $("#btnPiJournal")?.addEventListener("click", () => {
+    const text = $("#piJournal")?.value.trim();
+    if (!text) return;
+    saveJson("shadow_pi_journal_v84", [{ day: istDayKey(), text, mood, at: Date.now() }, ...journal()].slice(0, 60));
+    $("#piJournal").value = "";
+    renderGrowth();
+  });
+  $("#piCards")?.addEventListener("click", (event) => {
+    const open = event.target.closest("[data-pi-open]");
+    const remind = event.target.closest("[data-pi-remind]");
+    const snooze = event.target.closest("[data-pi-snooze]");
+    const dismiss = event.target.closest("[data-pi-dismiss]");
+    if (open) {
+      const target = open.dataset.piOpen;
+      if (target === "alerts") document.querySelector("#btnSmartAlerts")?.click();
+      else applyTab(target);
+    }
+    if (remind) {
+      saveReminder({ title: remind.dataset.piRemind, at: Date.now() + 60 * 60 * 1000 });
+      toast("Reminder saved for one hour from now.");
+    }
+    if (snooze) {
+      const next = snoozed();
+      next[snooze.dataset.piSnooze] = Date.now() + 2 * 60 * 60 * 1000;
+      saveJson(SNOOZE_KEY, next);
+      renderPi();
+    }
+    if (dismiss) {
+      const next = dismissed();
+      next[dismiss.dataset.piDismiss] = (next[dismiss.dataset.piDismiss] || 0) + 1;
+      saveJson(DISMISS_KEY, next);
+      renderPi();
+    }
+  });
+  $("#piAlertToggles")?.addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-pi-alert]");
+    if (!btn) return;
+    const on = !btn.classList.contains("on");
+    btn.classList.toggle("on", on);
+    window.AndroidBridge?.setPiAlertPref?.(btn.dataset.piAlert, on ? "true" : "false");
+  });
+}

@@ -938,6 +938,12 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
+        fun setPiAlertPref(key: String, on: String): String {
+            LifeStore.prefs(this@MainActivity).edit().putBoolean(key, on == "true" || on == "1").apply()
+            return "saved"
+        }
+
+        @JavascriptInterface
         fun setEveningReport(on: String): String {
             LifeStore.prefs(this@MainActivity).edit().putBoolean("evening_report", on == "true" || on == "1").apply()
             return "saved"

@@ -104,6 +104,7 @@
           <div class="bento-grid" id="todayBento"></div>
           <div class="kicker next-kicker">NEXT STEP</div>
           <div id="todayNextSteps"><div class="empty-state"><strong>No next step yet.</strong><p>Reminders, bills, sleep, and screen time ke real signals aane par yahan dikhenge.</p></div></div>
+          <button type="button" class="ghost-btn" id="btnOpenPi">Open P.I.</button>
           <button type="button" class="ghost-btn" id="btnOpenLife">Open Life timeline</button>
         </div>
         <div class="card quiet-card">
@@ -733,6 +734,89 @@
       </section>
 
 
+      <section class="tab-panel" id="tab-pi" data-tab="pi">
+        <div class="page-head pi-hero">
+          <div>
+            <div class="kicker">PERSONAL INTELLIGENCE</div>
+            <h2>P.I.</h2>
+            <p class="muted">What you can do now, from signals that already live on this phone.</p>
+          </div>
+        </div>
+        <div class="learn-switch" id="piSegments">
+          <button type="button" class="chip active" data-pi-seg="now">Now</button>
+          <button type="button" class="chip" data-pi-seg="analysis">Analysis</button>
+          <button type="button" class="chip" data-pi-seg="growth">Growth</button>
+        </div>
+        <div id="piNow">
+        <div id="piCards"></div>
+        <div class="card quiet-card">
+          <div class="kicker">INSTANT ALERTS</div>
+          <h3>Heads-up for important items</h3>
+          <p class="muted">OTP contents never appear. Quiet hours keep the rest in a digest.</p>
+          <div id="piAlertToggles">
+            <div class="row" style="justify-content:space-between;margin-top:10px"><p>Money</p><button class="switch on" data-pi-alert="pi_cat_money" aria-pressed="true"><i></i></button></div>
+            <div class="row" style="justify-content:space-between;margin-top:10px"><p>Bills</p><button class="switch on" data-pi-alert="pi_cat_bill" aria-pressed="true"><i></i></button></div>
+            <div class="row" style="justify-content:space-between;margin-top:10px"><p>Delivery</p><button class="switch on" data-pi-alert="pi_cat_delivery" aria-pressed="true"><i></i></button></div>
+            <div class="row" style="justify-content:space-between;margin-top:10px"><p>P.I. insights</p><button class="switch on" data-pi-alert="pi_cat_insight" aria-pressed="true"><i></i></button></div>
+          </div>
+        </div>
+        </div>
+        <div id="piAnalysis" hidden>
+          <div class="card quiet-card">
+            <div class="kicker">LIFE ANALYSIS</div>
+            <h3>Know me</h3>
+            <div id="piAnalysisBody"><div class="empty-state"><strong>Not enough data yet.</strong><p>P.I. needs 3 days of real phone data before it describes what you do most.</p></div></div>
+          </div>
+        </div>
+        <div id="piGrowth" hidden>
+          <div class="card quiet-card">
+            <div class="kicker">PERSONAL GROWTH</div>
+            <h3>Goals, habits, journal</h3>
+            <div id="piGrowthSetup">
+              <p class="muted">Pehli baar: ek goal chuno. Progress tabhi dikhegi jab real signal mile.</p>
+              <label class="field" for="piGoalArea">Area</label>
+              <select id="piGoalArea">
+                <option value="health">Health</option>
+                <option value="fitness">Fitness</option>
+                <option value="career">Career / skills</option>
+                <option value="money">Money / savings</option>
+                <option value="learning">Learning</option>
+                <option value="relationships">Relationships</option>
+                <option value="mindset">Mindset</option>
+                <option value="habits">Habits</option>
+              </select>
+              <label class="field" for="piGoalTitle">Goal</label>
+              <input id="piGoalTitle" maxlength="80" placeholder="Read 60 min this week">
+              <label class="field" for="piGoalTarget">Target number</label>
+              <input id="piGoalTarget" type="number" min="1" placeholder="60">
+              <button type="button" class="primary-btn" id="btnPiGoal">Save goal</button>
+            </div>
+            <div id="piGoalList"></div>
+          </div>
+          <div class="card quiet-card">
+            <div class="kicker">HABITS</div>
+            <label class="field" for="piHabitTitle">Habit</label>
+            <input id="piHabitTitle" maxlength="60" placeholder="Walk after dinner">
+            <button type="button" class="ghost-btn" id="btnPiHabit">Add habit</button>
+            <div id="piHabitList"><div class="empty-state"><strong>No habits yet.</strong><p>Add one, then check it off. Streaks use only days you actually marked.</p></div></div>
+          </div>
+          <div class="card quiet-card">
+            <div class="kicker">JOURNAL</div>
+            <label class="field" for="piJournal">Today</label>
+            <textarea id="piJournal" rows="3" maxlength="500" placeholder="Aaj kaisa raha?"></textarea>
+            <div class="action-row">
+              <button type="button" class="ghost-btn small" data-pi-mood="1">Low</button>
+              <button type="button" class="ghost-btn small" data-pi-mood="3">Okay</button>
+              <button type="button" class="ghost-btn small" data-pi-mood="5">Good</button>
+              <button type="button" class="primary-btn" id="btnPiJournal">Save journal</button>
+            </div>
+            <div id="piJournalList"></div>
+            <div id="piGrowthCoach"></div>
+            <div id="piLearnPicks"></div>
+          </div>
+        </div>
+      </section>
+
       <section class="tab-panel" id="tab-me" data-tab="me">
         <div class="card quiet-card">
           <div class="kicker">ALERTS & BILLS</div>
@@ -1012,6 +1096,7 @@
       <div class="more-group"><div class="kicker">MONEY AND YOU</div>
         <button type="button" data-more-tab="money" data-icon="chart-line">Pulse</button>
         <button type="button" data-more-tab="freeze" data-icon="contrast">Freeze</button>
+        <button type="button" data-more-tab="pi" data-icon="sparkles">P.I.</button>
         <button type="button" data-more-tab="me" data-icon="bell">Life</button>
         <button type="button" data-more-tab="profile" data-icon="settings">Profile</button>
       </div>

@@ -712,6 +712,8 @@ label.field, .field-label { display: block; font-size: 11px; color: var(--dim); 
 .command-bar .primary-btn { flex: 0 0 auto; min-width: 64px; padding: 0 16px; }
 #tab-today.tab-panel.active { display: flex; flex-direction: column; gap: 12px; }
 #tab-today.tab-panel.active > * { flex: 0 0 auto; }
+.pi-hero h2 { letter-spacing: 0.08em; }
+.pi-card { border: 1px solid var(--line); border-radius: 22px; padding: 16px; margin: 0 0 12px; background: var(--surface); }
 .core-stage {
   position: relative;
   display: grid;
