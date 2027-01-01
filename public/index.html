@@ -9,7 +9,7 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <title>SHADOW v8.3.0</title>
+  <title>SHADOW v8.3.1</title>
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
@@ -19,7 +19,7 @@
         <button class="icon-btn" id="btnToggleThreads" title="Conversations" aria-label="Toggle conversations" data-icon="menu"></button>
         <img class="brand-mark" src="icons/icon-192.png" alt="SHADOW">
         <div>
-          <div class="brand">SHADOW <span class="ver">v8.3.0</span></div>
+          <div class="brand">SHADOW <span class="ver">v8.3.1</span></div>
           <div class="brand-sub" id="brandSub">PERSONAL OS</div>
         </div>
       </div>
@@ -910,16 +910,6 @@
           </div>
         </div>
       </section>
-    </div>
-
-    
-    <nav class="bottom-nav" aria-label="Primary">
-      <button class="nav-btn tab-btn active" data-tab="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z"/></svg>Today</button>
-      <button class="nav-btn tab-btn" data-tab="learn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h7v14H4zM13 5h7v14h-7z"/></svg>Learn</button>
-      <button class="nav-btn tab-btn" data-tab="chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/></svg>Chat</button>
-      <button class="nav-btn tab-btn" data-tab="trade"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5M4 19h16"/><path d="M7 14l4-4 3 3 5-7"/></svg>Trade<span class="nav-badge" id="badgeTrade">0</span></button>
-      <button class="nav-btn tab-btn" id="btnMoreNav" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg>More<span class="nav-badge" id="badgeFreeze">0</span></button>
-    </nav>
         <div class="more-sheet" id="moreSheet" hidden>
       <div class="more-head"><strong>More</strong><button type="button" class="icon-btn" id="btnMoreClose" aria-label="Close more menu" data-icon="x"></button></div>
       <div class="more-group"><div class="kicker">LEARN AND PLAY</div>
@@ -943,6 +933,15 @@
       </div>
     </div>
 
+    </div>
+
+    <nav class="bottom-nav" aria-label="Primary">
+      <button class="nav-btn tab-btn active" data-tab="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z"/></svg>Today</button>
+      <button class="nav-btn tab-btn" data-tab="learn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h7v14H4zM13 5h7v14h-7z"/></svg>Learn</button>
+      <button class="nav-btn tab-btn" data-tab="chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/></svg>Chat</button>
+      <button class="nav-btn tab-btn" data-tab="trade"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5M4 19h16"/><path d="M7 14l4-4 3 3 5-7"/></svg>Trade<span class="nav-badge" id="badgeTrade">0</span></button>
+      <button class="nav-btn tab-btn" id="btnMoreNav" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg>More<span class="nav-badge" id="badgeFreeze">0</span></button>
+    </nav>
     <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
     <aside class="memory-drawer" id="memoryDrawer" aria-hidden="true">
       <div class="row" style="justify-content:space-between">

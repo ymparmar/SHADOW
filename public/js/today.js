@@ -19,15 +19,11 @@ import { istDayKey } from "./ist.js";
 import { parseCommand, replyFor } from "./commands.js";
 import { addExpense } from "./money.js";
 import { currentDigest, openDailyTab, renderRoutine, saveReminder } from "./daily.js";
+import { applyTab, closeMoreSheet, currentTab, syncNavActive, toggleMoreSheet } from "./nav.js";
 
 function switchTab(tab) {
-  document.querySelector(`.nav-btn[data-tab="${tab}"]`)?.click();
-  if (!document.querySelector(`.nav-btn[data-tab="${tab}"]`)) {
-    document.querySelectorAll(".tab-panel").forEach((panel) => panel.classList.toggle("active", panel.dataset.tab === tab));
-    document.querySelectorAll(".nav-btn").forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === tab));
-    document.querySelector("#btnMoreNav")?.classList.add("active");
-    window.dispatchEvent(new CustomEvent("shadow:tab", { detail: tab }));
-  }
+  applyTab(tab);
+  window.dispatchEvent(new CustomEvent("shadow:tab", { detail: tab }));
 }
 
 const TOPIC_KEY = "shadow_news_topics_v77";
@@ -632,15 +628,16 @@ export function initToday() {
     runCommand($("#commandInput")?.value);
   });
   $("#btnMoreNav")?.addEventListener("click", () => {
-    $("#moreSheet")?.toggleAttribute("hidden");
+    toggleMoreSheet();
   });
   $("#btnMoreClose")?.addEventListener("click", () => {
-    $("#moreSheet")?.setAttribute("hidden", "");
+    closeMoreSheet();
+    syncNavActive(currentTab());
   });
   $("#moreSheet")?.addEventListener("click", (event) => {
     const btn = event.target.closest("[data-more-tab]");
     if (!btn) return;
-    $("#moreSheet")?.setAttribute("hidden", "");
+    closeMoreSheet();
     switchTab(btn.dataset.moreTab);
   });
   window.addEventListener("shadow:tab", (event) => {

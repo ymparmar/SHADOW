@@ -1,7 +1,7 @@
 {
-  "version": "8.3.0",
-  "versionCode": 85,
-  "notes": "SHADOW v8.3.0 adds an important notification inbox, a daily digest, reminders, notes, and commands that act inside the app.",
+  "version": "8.3.1",
+  "versionCode": 86,
+  "notes": "SHADOW v8.3.1 pins the phone bottom bar, keeps one active tab, and opens More as a full page.",
   "apkUrl": "https://github.com/ymparmar/SHADOW/releases/latest/download/SHADOW-app-debug.apk",
   "releaseApi": "https://api.github.com/repos/ymparmar/SHADOW/releases/latest",
   "pages": "https://ymparmar.github.io/SHADOW/version.json"
