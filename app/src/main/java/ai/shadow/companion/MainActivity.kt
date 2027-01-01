@@ -44,6 +44,7 @@ class MainActivity : Activity() {
             LocationTimelineService.start(this)
         }
         ShadowWorkScheduler.scheduleAll(this)
+        PiTelegram.start(this)
         LifeMonitor.start(this)
         if (LifeStore.prefs(this).getBoolean("auto_mode", false)) {
             PiDelivery.tick(this)
@@ -491,6 +492,7 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun syncUpiAlerts(jsonConfig: String): String {
             UpiAlertStore.applyWebConfig(this@MainActivity, jsonConfig)
+            PiTelegram.start(this@MainActivity)
             return "synced"
         }
 
@@ -852,6 +854,68 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun getLifeSnapshot(): String = LifeSnapshot.build(this@MainActivity).toString()
+
+        @JavascriptInterface
+        fun setWakeAlarm(hour: String, minute: String, message: String): String {
+            val intent = Intent(android.provider.AlarmClock.ACTION_SET_ALARM)
+                .putExtra(android.provider.AlarmClock.EXTRA_HOUR, hour.toIntOrNull() ?: return "bad-hour")
+                .putExtra(android.provider.AlarmClock.EXTRA_MINUTES, minute.toIntOrNull() ?: 0)
+                .putExtra(android.provider.AlarmClock.EXTRA_MESSAGE, message.ifBlank { "SHADOW wake" })
+            return try {
+                startActivity(intent)
+                "armed"
+            } catch (_: Exception) {
+                "missing-clock"
+            }
+        }
+
+        @JavascriptInterface
+        fun openWellbeing(): String {
+            val launch = packageManager.getLaunchIntentForPackage("com.google.android.apps.wellbeing")
+            return try {
+                if (launch != null) startActivity(launch)
+                else startActivity(Intent(Settings.ACTION_SETTINGS))
+                "opened"
+            } catch (_: Exception) {
+                "missing"
+            }
+        }
+
+        @JavascriptInterface
+        fun sharePng(dataUrl: String, name: String): String {
+            return try {
+                val raw = dataUrl.substringAfter("base64,", "")
+                if (raw.isBlank()) return "empty"
+                val bytes = android.util.Base64.decode(raw, android.util.Base64.DEFAULT)
+                val dir = java.io.File(cacheDir, "share").apply { mkdirs() }
+                val file = java.io.File(dir, name.ifBlank { "shadow-story.png" })
+                file.writeBytes(bytes)
+                val uri = androidx.core.content.FileProvider.getUriForFile(this@MainActivity, "$packageName.fileprovider", file)
+                val send = Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                startActivity(Intent.createChooser(send, "Share story"))
+                "shared"
+            } catch (_: Exception) {
+                "failed"
+            }
+        }
+
+        @JavascriptInterface
+        fun setPlaceFence(id: String, lat: String, lon: String, transition: String, title: String): String {
+            return PlaceFence.set(this@MainActivity, id, lat.toDoubleOrNull() ?: return "bad-place", lon.toDoubleOrNull() ?: return "bad-place", transition, title)
+        }
+
+        @JavascriptInterface
+        fun clearPlaceFence(id: String): String = PlaceFence.clear(this@MainActivity, id)
+
+        @JavascriptInterface
+        fun telegramStatus(): String = PiTelegramStore.status(this@MainActivity).toString()
+
+        @JavascriptInterface
+        fun telegramToggle(key: String, on: String): String {
+            PiTelegramStore.setToggle(this@MainActivity, key, on == "true")
+            PiTelegram.start(this@MainActivity)
+            return PiTelegramStore.status(this@MainActivity).toString()
+        }
 
         @JavascriptInterface
         fun enableAutoMode(): String {

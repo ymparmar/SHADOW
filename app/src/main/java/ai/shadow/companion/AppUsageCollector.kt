@@ -54,6 +54,7 @@ object AppUsageCollector {
             .put("topApp", apps.optJSONObject(0)?.optString("label").orEmpty())
             .put("peakSocialHour", events.peakSocialHour)
             .put("peakSocialApp", events.peakSocialApp)
+            .put("hours", JSONArray(events.hours.toList()))
             .put("fetchedAt", now)
         LifeStore.saveUsage(context, IstCalendar.dayKey(now), payload)
         return payload
@@ -63,7 +64,8 @@ object AppUsageCollector {
         val pickups: Int,
         val lateNightMin: Int,
         val peakSocialHour: Int,
-        val peakSocialApp: String
+        val peakSocialApp: String,
+        val hours: IntArray
     )
 
     private fun foreground(context: Context, start: Long, end: Long): Map<String, Long> {
@@ -80,7 +82,7 @@ object AppUsageCollector {
 
     private fun events(context: Context, start: Long, end: Long): EventStats {
         val manager = context.getSystemService(UsageStatsManager::class.java)
-            ?: return EventStats(0, 0, -1, "")
+            ?: return EventStats(0, 0, -1, "", IntArray(24))
         val usage = manager.queryEvents(start, end)
         val event = UsageEvents.Event()
         var pickups = 0
@@ -88,6 +90,7 @@ object AppUsageCollector {
         var lastPkg = ""
         var lastAt = 0L
         val socialHours = IntArray(24)
+        val hours = IntArray(24)
         while (usage.hasNextEvent()) {
             usage.getNextEvent(event)
             if (event.eventType == UsageEvents.Event.KEYGUARD_HIDDEN || event.eventType == UsageEvents.Event.SCREEN_INTERACTIVE) {
@@ -99,6 +102,7 @@ object AppUsageCollector {
                     val slice = (event.timeStamp - lastAt).coerceAtMost(30L * 60L * 1000L)
                     if (hour >= 23 || hour < 5) late += slice
                     if (lastPkg in social) socialHours[hour] += 1
+                    hours[hour] += (slice / 60000L).toInt()
                 }
                 lastPkg = event.packageName ?: ""
                 lastAt = event.timeStamp
@@ -106,7 +110,7 @@ object AppUsageCollector {
         }
         val peak = socialHours.indices.maxByOrNull { socialHours[it] } ?: -1
         val peakHour = if (peak >= 0 && socialHours[peak] > 0) peak else -1
-        return EventStats(pickups, (late / 60000L).toInt(), peakHour, if (peakHour >= 0) "Social apps" else "")
+        return EventStats(pickups, (late / 60000L).toInt(), peakHour, if (peakHour >= 0) "Social apps" else "", hours)
     }
 
     private fun label(context: Context, pkg: String): String {

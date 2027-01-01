@@ -220,7 +220,7 @@ export function parseCommand(raw, now = new Date()) {
     return { intent: "reminder", title, at, repeat };
   }
 
-  if (/\b(mere bare me batao|main kya sabse zyada karta hoon|kya improve karun|life analysis|about me)\b/.test(lower)) {
+  if (/\b(mere bare me batao|main kya sabse zyada karta hoon|kya improve karun|life analysis|about me|meri neend|neend kaisi|sleep this week|aaj ke steps)\b/.test(lower)) {
     return { intent: "pi-analysis", text };
   }
   if (/\b(what did i miss|kya miss|digest|important inbox|missed)\b/.test(lower)) return { intent: "digest" };

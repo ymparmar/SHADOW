@@ -9,7 +9,7 @@
   <link rel="manifest" href="public/manifest.json">
   <link rel="icon" href="public/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="public/apple-touch-icon.png">
-  <title>SHADOW v8.5.1</title>
+  <title>SHADOW v8.6.0</title>
   <link rel="stylesheet" href="public/css/styles.css">
 </head>
 <body>
@@ -19,7 +19,7 @@
         <button class="icon-btn" id="btnToggleThreads" title="Conversations" aria-label="Toggle conversations" data-icon="menu"></button>
         <img class="brand-mark" src="public/icons/icon-192.png" alt="SHADOW">
         <div>
-          <div class="brand">SHADOW <span class="ver">v8.5.1</span></div>
+          <div class="brand">SHADOW <span class="ver">v8.6.0</span></div>
           <div class="brand-sub" id="brandSub">PERSONAL OS</div>
         </div>
       </div>
@@ -757,9 +757,14 @@
         </div>
         <div class="learn-switch" id="piSegments">
           <button type="button" class="chip active" data-pi-seg="now">Now</button>
+          <button type="button" class="chip" data-pi-seg="life">Life OS</button>
           <button type="button" class="chip" data-pi-seg="analysis">Analysis</button>
           <button type="button" class="chip" data-pi-seg="growth">Growth</button>
         </div>
+        <div id="piLife" hidden>
+          <div id="piLifeOs"></div>
+        </div>
+        <div id="piStoryStage" class="story-stage" hidden></div>
         <div id="piNow">
         <div id="piCards"></div>
         <div class="card quiet-card">
@@ -1020,6 +1025,13 @@
             <button class="ghost-btn" id="btnSendMonthTelegramProfile">Send Monthly Telegram</button>
             <button class="ghost-btn" id="btnSendMonthWhatsAppProfile">Send Monthly WhatsApp</button>
           </div>
+        </div>
+
+        <div class="card quiet-card" id="piTelegramCard">
+          <div class="kicker">P.I. TELEGRAM</div>
+          <h3>Life updates on your bot</h3>
+          <p class="muted" id="piTgStatus">Using your connected Telegram bot.</p>
+          <div id="piTgToggles"></div>
         </div>
 
         <div class="card quiet-card">
