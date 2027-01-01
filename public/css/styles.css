@@ -435,9 +435,18 @@ label.field, .field-label { display: block; font-size: 11px; color: var(--dim); 
 .chat-panel { flex-direction: column; height: 100%; min-height: 0; overflow: hidden; }
 .room-stage.active-mobile { min-height: calc(100dvh - 260px); }
 .chat-header, .persona-bar, .composer, .disclaimer { padding: 10px 14px; }
+.chat-header, .persona-bar, .composer, .disclaimer { flex: 0 0 auto; }
 .chat-title { margin: 0; font-size: 16px; font-family: Syne, sans-serif; }
 .chat-title-wrap, .chat-header, .chat-header-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.persona-bar { display: flex; gap: 6px; overflow-x: auto; }
+.persona-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  min-height: calc(var(--tap) + 20px);
+}
+.persona-pill { flex: 0 0 auto; }
 .messages { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 8px 14px 12px; }
 .msg { margin-bottom: 12px; }
 .msg-meta { display: flex; justify-content: space-between; color: var(--muted); font-size: 10px; margin-bottom: 4px; }

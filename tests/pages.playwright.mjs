@@ -69,6 +69,51 @@ page.on("pageerror", (err) => misses.push(String(err)));
 try {
   await page.goto(BASE, { waitUntil: "domcontentloaded" });
   await page.waitForTimeout(3200);
+  async function assertPersonaPillsVisible(label) {
+    const report = await page.evaluate(() => {
+      const bar = document.querySelector("#personaBar");
+      const panel = document.querySelector("#chatPanel");
+      const nav = document.querySelector(".bottom-nav");
+      const barBox = bar.getBoundingClientRect();
+      const panelBox = panel.getBoundingClientRect();
+      const navBox = nav.getBoundingClientRect();
+      return [...document.querySelectorAll(".persona-pill")].map((btn) => {
+        const box = btn.getBoundingClientRect();
+        const cx = box.left + box.width / 2;
+        const topHit = document.elementFromPoint(cx, box.top + 2);
+        const bottomHit = document.elementFromPoint(cx, box.bottom - 2);
+        return {
+          text: btn.textContent.trim(),
+          height: box.height,
+          width: box.width,
+          inBar: box.top >= barBox.top - 0.5 && box.bottom <= barBox.bottom + 0.5 && box.left >= barBox.left - 0.5 && box.right <= Math.min(barBox.right, window.innerWidth) + 0.5,
+          inPanel: box.top >= panelBox.top - 0.5 && box.bottom <= panelBox.bottom + 0.5,
+          aboveNav: box.bottom <= navBox.top + 0.5,
+          inViewport: box.top >= -0.5 && box.bottom <= window.innerHeight + 0.5 && box.left >= -0.5 && box.right <= window.innerWidth + 0.5,
+          topHittable: topHit === btn || btn.contains(topHit),
+          bottomHittable: bottomHit === btn || btn.contains(bottomHit),
+          clipBar: +(box.bottom - barBox.bottom).toFixed(2)
+        };
+      });
+    });
+    assert(report.length === 4, `${label}: expected 4 Chat mode buttons, saw ${report.length}`);
+    for (const pill of report) {
+      assert(pill.width >= 40 && pill.height >= 40, `${label}: ${pill.text} is too small (${pill.width}x${pill.height})`);
+      assert(pill.inBar, `${label}: ${pill.text} is clipped by the mode bar (${pill.clipBar}px)`);
+      assert(pill.inPanel && pill.aboveNav && pill.inViewport, `${label}: ${pill.text} is not fully on screen`);
+      assert(pill.topHittable && pill.bottomHittable, `${label}: ${pill.text} edges are covered or clipped`);
+    }
+  }
+  for (const [width, height] of [[360, 800], [390, 844], [430, 932]]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(200);
+    await page.click('.nav-btn[data-tab="chat"]');
+    await page.waitForTimeout(250);
+    await assertPersonaPillsVisible(`pages ${width}x${height}`);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.click('.nav-btn[data-tab="today"]');
+  await page.waitForTimeout(200);
   await page.click("#btnOpenPi");
   await page.waitForTimeout(400);
   assert(await page.locator("#btnEnableAuto").count() === 1, "Pages shell is missing Enable full auto mode");

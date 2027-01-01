@@ -1,7 +1,7 @@
 {
   "name": "shadow-digital-companion",
-  "version": "8.6.2",
-  "description": "SHADOW v8.6.2 — Today replies and Chat layout",
+  "version": "8.6.3",
+  "description": "SHADOW v8.6.3 — Chat mode buttons fully visible",
   "private": true,
   "type": "module",
   "scripts": {
