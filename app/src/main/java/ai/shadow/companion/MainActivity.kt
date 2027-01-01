@@ -45,6 +45,9 @@ class MainActivity : Activity() {
         }
         ShadowWorkScheduler.scheduleAll(this)
         LifeMonitor.start(this)
+        if (LifeStore.prefs(this).getBoolean("auto_mode", false)) {
+            PiDelivery.tick(this)
+        }
 
         web = WebView(this)
         web.settings.javaScriptEnabled = true
@@ -180,10 +183,16 @@ class MainActivity : Activity() {
         if (requestCode == REQ_LOCATION && LocationStore.isEnabled(this)) {
             LocationTimelineService.start(this)
         }
+        if (requestCode == REQ_LOCATION) {
+            SleepSignals.register(this)
+        }
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQ_HEALTH) {
+            HealthConnectReader.refresh(this)
+        }
         if (requestCode == REQ_FILE) {
             val uris = WebChromeClient.FileChooserParams.parseResult(resultCode, data)
             fileCallback?.onReceiveValue(uris)
@@ -845,6 +854,44 @@ class MainActivity : Activity() {
         fun getLifeSnapshot(): String = LifeSnapshot.build(this@MainActivity).toString()
 
         @JavascriptInterface
+        fun enableAutoMode(): String {
+            val app = this@MainActivity
+            LifeStore.prefs(app).edit()
+                .putBoolean("auto_mode", true)
+                .putBoolean("brief_morning", true)
+                .putBoolean("brief_evening", true)
+                .putBoolean("brief_weekly", true)
+                .putBoolean("brief_nudge", true)
+                .apply()
+            LifeStore.setSource(app, "location", true)
+            LifeStore.setSource(app, "usage", true)
+            LifeStore.setSource(app, "sleep", true)
+            LifeStore.setSource(app, "mood", true)
+            val fine = ContextCompat.checkSelfPermission(app, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+            if (fine) {
+                LocationStore.setEnabled(app, true)
+                LocationTimelineService.start(app)
+            }
+            LifeMonitor.start(app)
+            if (Build.VERSION.SDK_INT >= 29 &&
+                ContextCompat.checkSelfPermission(app, Manifest.permission.ACTIVITY_RECOGNITION) != PackageManager.PERMISSION_GRANTED
+            ) {
+                ActivityCompat.requestPermissions(app, arrayOf(Manifest.permission.ACTIVITY_RECOGNITION), REQ_LOCATION)
+            }
+            SleepSignals.register(app)
+            HealthConnectReader.refresh(app)
+            ShadowWorkScheduler.scheduleAll(app)
+            PiDelivery.tick(app)
+            return LifeSnapshot.sources(app).put("auto", true).toString()
+        }
+
+        @JavascriptInterface
+        fun setAutoToggle(key: String, on: String): String {
+            LifeStore.prefs(this@MainActivity).edit().putBoolean(key, on == "true" || on == "1").apply()
+            return "saved"
+        }
+
+        @JavascriptInterface
         fun getPermissionChecklist(): String {
             val fine = ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
             val background = if (Build.VERSION.SDK_INT >= 29) {
@@ -863,6 +910,8 @@ class MainActivity : Activity() {
                 .put("battery", battery)
                 .put("activity", activity)
                 .put("contacts", contacts)
+                .put("health", HealthConnectReader.status(this@MainActivity) == "granted")
+                .put("healthAvailable", HealthConnectReader.available(this@MainActivity))
                 .toString()
         }
 
@@ -876,6 +925,17 @@ class MainActivity : Activity() {
                     "contacts" -> requestContactsPermission()
                     "activity" -> if (Build.VERSION.SDK_INT >= 29) {
                         ActivityCompat.requestPermissions(this@MainActivity, arrayOf(Manifest.permission.ACTIVITY_RECOGNITION), REQ_LOCATION)
+                    }
+                    "health" -> {
+                        try {
+                            val intent = androidx.health.connect.client.PermissionController
+                                .createRequestPermissionResultContract()
+                                .createIntent(this@MainActivity, HealthConnectReader.permissions)
+                            startActivityForResult(intent, REQ_HEALTH)
+                        } catch (_: Exception) {
+                            val launch = packageManager.getLaunchIntentForPackage("com.google.android.apps.healthdata")
+                            if (launch != null) startActivity(launch)
+                        }
                     }
                     "location" -> {
                         val fine = ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
@@ -1075,6 +1135,7 @@ class MainActivity : Activity() {
         private const val REQ_PERMS = 42
         private const val REQ_POST_NOTIF = 43
         private const val REQ_LOCATION = 44
+        private const val REQ_HEALTH = 45
         private const val REQ_SPEECH = 45
         private const val REQ_FILE = 46
         private const val REQ_CALENDAR = 47

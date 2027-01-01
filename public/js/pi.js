@@ -118,6 +118,36 @@ function showSegment(segment) {
   document.querySelectorAll("[data-pi-seg]").forEach((btn) => btn.classList.toggle("active", btn.dataset.piSeg === segment));
 }
 
+function renderAuto() {
+  const snap = life();
+  const status = $("#piSourceStatus");
+  const sources = snap?.sources || {};
+  if (status) {
+    const passive = snap?.passive || {};
+    status.innerHTML = ["location", "usage", "sleep", "mood"].map((key) => `<p>${key}: ${sources[key] ? "active" : "waiting for permission"}</p>`).join("")
+      + `<p>steps: ${passive.stepSource || "waiting"} · Health Connect: ${escapeHtml(passive.healthConnect || "unknown")} · Sleep API: ${escapeHtml(passive.sleepApi || "none")}</p>`;
+  }
+  const diary = $("#piDiary");
+  if (diary) {
+    const sleep = snap?.auto?.sleep;
+    const mood = snap?.auto?.mood;
+    const suggestions = snap?.auto?.suggestions || [];
+    diary.innerHTML = `<p>${escapeHtml(snap?.auto?.diary || "Collecting data. Aaj ki kahani appears after real phone use.")}</p>
+      ${sleep ? `<p>Sleep ${Math.floor(sleep.durationMin / 60)}h ${sleep.durationMin % 60}m · confidence ${sleep.confidence || 0}% · ${escapeHtml(sleep.source || "")}</p><p class="muted">${escapeHtml((sleep.why || []).join(" "))}</p>` : ""}
+      ${mood ? `<p>${escapeHtml(mood.label)} · confidence ${mood.confidence || 0}%</p><p class="muted">${escapeHtml((mood.why || []).join(" "))}</p>` : ""}
+      ${suggestions.map((row) => `<p>${escapeHtml(row.text)} <span class="muted">Confidence ${row.confidence}%. ${escapeHtml(row.why)}</span></p>`).join("")}`;
+  }
+  const growth = $("#piAutoGrowth");
+  if (growth) {
+    const goals = snap?.auto?.goals || [];
+    const habits = snap?.auto?.habits || [];
+    const clusters = snap?.auto?.clusters || [];
+    growth.innerHTML = (goals.length || habits.length || clusters.length)
+      ? `${clusters.map((row) => `<p>${escapeHtml(row.label)} · ${escapeHtml(row.name)} · confidence ${row.confidence || 0}% · ${escapeHtml(row.why || "")}</p>`).join("")}${habits.map((line) => `<p>${escapeHtml(line)}</p>`).join("")}${goals.map((line) => `<p>${escapeHtml(line)}</p>`).join("")}`
+      : `<div class="empty-state"><strong>Collecting data.</strong><p>Auto habits and goals appear after repeated real visits and app use.</p></div>`;
+  }
+}
+
 function currentAnalysis() {
   const snap = life();
   const apps = (snap?.usage?.apps || []).map((app) => ({ name: app.label, minutes: app.minutes }));
@@ -155,8 +185,12 @@ function renderAnalysis() {
   const box = $("#piAnalysisBody");
   if (!box) return;
   const analysis = currentAnalysis();
+  const auto = life()?.auto;
   if (!analysis.ready) {
-    box.innerHTML = `<div class="empty-state"><strong>Not enough data yet.</strong><p>${escapeHtml(analysis.message)}</p></div>`;
+    const mood = auto?.mood;
+    box.innerHTML = `<div class="empty-state"><strong>Collecting data.</strong><p>${escapeHtml(analysis.message)}</p></div>
+      ${mood ? `<p>${escapeHtml(mood.label)} · confidence ${mood.confidence || 0}%</p>` : ""}
+      <p>${escapeHtml(auto?.diary || "")}</p>`;
     return;
   }
   box.innerHTML = `
@@ -257,6 +291,27 @@ export function initPi() {
   renderPi();
   renderAnalysis();
   renderGrowth();
+  renderAuto();
+  $("#btnEnableAuto")?.addEventListener("click", () => {
+    if (window.AndroidBridge?.enableAutoMode) {
+      window.AndroidBridge.enableAutoMode();
+      toast("Full auto mode on. WhatsApp reply stays off.");
+    } else toast("Full auto mode needs the SHADOW Android app.");
+    renderAuto();
+  });
+  $("#piAutoToggles")?.addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-auto-toggle]");
+    if (!btn) return;
+    const on = !btn.classList.contains("on");
+    btn.classList.toggle("on", on);
+    window.AndroidBridge?.setAutoToggle?.(btn.dataset.autoToggle, on ? "true" : "false");
+  });
+  $("#btnPiEditGrowth")?.addEventListener("click", () => {
+    ["piGrowthSetup", "piHabitEdit", "piJournalEdit"].forEach((id) => {
+      const node = document.getElementById(id);
+      if (node) node.hidden = !node.hidden;
+    });
+  });
   $("#btnOpenPi")?.addEventListener("click", openPi);
   $("#piSegments")?.addEventListener("click", (event) => {
     const btn = event.target.closest("[data-pi-seg]");

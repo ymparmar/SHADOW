@@ -65,6 +65,10 @@ class LifeRefreshWorker(context: Context, params: WorkerParameters) : CoroutineW
     override suspend fun doWork(): Result {
         val app = applicationContext
         runCatching { AppUsageCollector.snapshot(app) }
+        runCatching { HealthConnectReader.refresh(app) }
+        runCatching { SleepSignals.register(app) }
+        runCatching { PassiveCollector.snapshot(app) }
+        runCatching { PiDelivery.tick(app) }
         if (LifeStore.prefs(app).getBoolean("evening_report", false)) {
             val hour = java.time.ZonedDateTime.now(IstCalendar.ZONE).hour
             val day = IstCalendar.dayKey()

@@ -8,12 +8,16 @@ data class SleepNight(
     val wakeAt: Long,
     val durationMin: Int,
     val estimated: Boolean,
-    val corrected: Boolean
+    val corrected: Boolean,
+    val confidence: Int = 40,
+    val source: String = "screen_gap",
+    val why: List<String> = emptyList()
 )
 
 object SleepEngine {
     private const val MIN_SLEEP_MS = 3L * 60L * 60L * 1000L
     private const val MAX_SLEEP_MS = 14L * 60L * 60L * 1000L
+    private const val BRIEF_WAKE_MS = 5L * 60L * 1000L
 
     fun infer(events: List<LifeEvent>, corrections: Map<String, Pair<Long, Long>> = emptyMap()): List<SleepNight> {
         val ordered = events.sortedBy { it.at }
@@ -28,9 +32,18 @@ object SleepEngine {
             }
             var wake: LifeEvent? = null
             var cursor = index + 1
+            var charging = start.kind == "charge_on"
             while (cursor < ordered.size) {
                 val next = ordered[cursor]
+                if (next.kind == "charge_on") charging = true
                 if (isWake(next.kind)) {
+                    val resumed = ordered.drop(cursor + 1).firstOrNull { later ->
+                        isQuietStart(later.kind) && later.at - next.at <= BRIEF_WAKE_MS
+                    }
+                    if (resumed != null) {
+                        cursor += 1
+                        continue
+                    }
                     wake = next
                     break
                 }
@@ -46,7 +59,24 @@ object SleepEngine {
                     nights += if (corrected != null) {
                         correctionNight(day, corrected)
                     } else {
-                        SleepNight(day, start.at, wake.at, (gap / 60000L).toInt(), estimated = true, corrected = false)
+                        val why = mutableListOf("Longest night screen-off gap from ${IstCalendar.formatIst(start.at)} to ${IstCalendar.formatIst(wake.at)}.")
+                        var confidence = 42
+                        if (charging) {
+                            confidence += 12
+                            why += "Phone was charging during that gap."
+                        }
+                        why += "Screen checks shorter than 5 minutes stayed inside the sleep window."
+                        SleepNight(
+                            day,
+                            start.at,
+                            wake.at,
+                            (gap / 60000L).toInt(),
+                            estimated = true,
+                            corrected = false,
+                            confidence = confidence.coerceAtMost(62),
+                            source = "screen_gap",
+                            why = why
+                        )
                     }
                     index = cursor
                     continue
@@ -78,7 +108,17 @@ object SleepEngine {
 
     private fun correctionNight(day: String, pair: Pair<Long, Long>): SleepNight {
         val duration = ((pair.second - pair.first) / 60000L).toInt().coerceAtLeast(0)
-        return SleepNight(day, pair.first, pair.second, duration, estimated = false, corrected = true)
+        return SleepNight(
+            day,
+            pair.first,
+            pair.second,
+            duration,
+            estimated = false,
+            corrected = true,
+            confidence = 100,
+            source = "user_correction",
+            why = listOf("You corrected this night.")
+        )
     }
 
     private fun isQuietStart(kind: String): Boolean =

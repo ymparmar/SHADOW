@@ -20,11 +20,13 @@ class BootReceiver : BroadcastReceiver() {
             }
             BillReminderScheduler.schedule(app)
             BillReminderScheduler.checkNow(app)
-            if (LocationStore.isEnabled(app)) {
+            if (LocationStore.isEnabled(app) || LifeStore.prefs(app).getBoolean("auto_mode", false)) {
                 LocationTimelineService.start(app)
             }
             ShadowWorkScheduler.scheduleAll(app)
             LifeMonitor.start(app)
+            SleepSignals.register(app)
+            PiDelivery.schedule(app)
             val snapshot = AutoTradeStore.snapshot(app)
             val auto = snapshot.optBoolean("auto", false)
             val open = snapshot.optJSONArray("positions")?.length() ?: 0
