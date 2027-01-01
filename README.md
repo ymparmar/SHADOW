@@ -1,4 +1,6 @@
-# SHADOW v8.6.2
+# SHADOW v8.6.3
+
+SHADOW v8.6.3 keeps the Chat mode buttons fully visible on phone screens.
 
 SHADOW v8.6.2 shows every Today command reply in an inline card and keeps the Chat key banner from covering the conversation.
 
