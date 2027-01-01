@@ -94,14 +94,20 @@ function calendarLine(calendar, hasBridge) {
   return `Next on the calendar is ${quoteTitle(events[0].title)}.`;
 }
 
-export function buildBriefing({ name, pulse, bills, learn, news, calendar, hasBridge, now = new Date() } = {}) {
+function digestLine(digest) {
+  if (!digest || !digest.count) return "No important notifications are waiting.";
+  return digest.summary;
+}
+
+export function buildBriefing({ name, pulse, bills, learn, news, calendar, hasBridge, digest, now = new Date() } = {}) {
   const lines = [
     greetingFor(name, now),
     moneyLine(pulse),
     billLine(bills),
     learnLine(learn),
     newsLine(news),
-    calendarLine(calendar, hasBridge)
+    calendarLine(calendar, hasBridge),
+    digestLine(digest)
   ];
   return {
     greeting: lines[0],

@@ -253,6 +253,12 @@ export function initMe() {
     captureInterest(text, "share");
   };
   window.ShadowOnSpeechResult = (text) => {
+    if (typeof window.ShadowNoteSpeech === "function") {
+      const save = window.ShadowNoteSpeech;
+      window.ShadowNoteSpeech = null;
+      save(text);
+      return;
+    }
     if (window.ShadowRouteSpeech?.(text)) return;
     if ($("#meQuery")) $("#meQuery").value = text;
     captureInterest(text, "voice");

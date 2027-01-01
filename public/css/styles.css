@@ -510,8 +510,8 @@ label.field, .field-label { display: block; font-size: 11px; color: var(--dim); 
 .toast {
   position: fixed; left: 50%; bottom: calc(var(--nav-h) + var(--safe-b) + 12px);
   transform: translateX(-50%);
-  background: #101526; border: 1px solid var(--line-strong);
-  padding: 10px 14px; border-radius: 999px; z-index: 60; font-size: 13px;
+  background: #101526; color: #f4f7fb; border: 1px solid var(--line-strong);
+  padding: 10px 14px; border-radius: 999px; z-index: 60; font-size: 13px; max-width: min(92vw, 420px);
 }
 
 .buy { background: linear-gradient(135deg, #3dffb0, #22f0ff); color: #04120c; border: 0; border-radius: 14px; min-height: 42px; font-weight: 800; }
@@ -704,6 +704,9 @@ body:has(#tab-today.active) .pulse-strip { display: none; }
 .hud-line { width: 100%; color: var(--muted); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
 .shadow-core { width: min(78vw, 300px); height: min(78vw, 300px); border: 0; border-radius: 50%; padding: 0; background: transparent; cursor: pointer; touch-action: none; overflow: visible; }
 .today-sheet { flex: 0 0 auto; padding: 4px 0 8px; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.routine-card { margin: 4px 0 12px; padding: 14px 2px; border-top: 1px solid var(--line); }
+.routine-card strong { display: block; font-family: var(--font-display); font-size: 20px; margin: 4px 0; }
+.routine-card p { margin: 4px 0; }
 .boot-wake { position: fixed; inset: 0; z-index: 90; display: grid; place-content: center; gap: 8px; text-align: center; background: var(--bg); color: var(--text); }
 .boot-wake[hidden] { display: none !important; pointer-events: none; }
 .boot-wake strong { font-family: var(--font-display); font-size: 34px; letter-spacing: 0.16em; }

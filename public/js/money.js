@@ -82,6 +82,22 @@ function streakFor(habitId, days) {
   return streak;
 }
 
+export function addExpense(amount, category) {
+  const value = Number(amount);
+  if (!value) return false;
+  const data = cashState();
+  data.entries.unshift({
+    id: `c_${Date.now()}`,
+    type: "expense",
+    amount: value,
+    category: String(category || "expense").trim() || "expense",
+    day: today()
+  });
+  data.balance -= value;
+  saveJson(CASH_KEY, data);
+  return true;
+}
+
 export function getMoneyPulse() {
   const data = cashState();
   const day = today();
