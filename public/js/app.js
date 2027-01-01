@@ -749,6 +749,21 @@ async function sendMessage(text) {
   const payloadObj = buildChatPayload(threadId, clean);
 
   try {
+    const { runCommand } = await import("./today.js");
+    const command = await runCommand(clean, { fromChat: true });
+    if (command?.handled) {
+      assistantBubble.classList.remove("streaming-cursor");
+      assistantBubble.innerHTML = renderMarkdown(command.reply || "Done.");
+      state.activeThread.messages.push({ role: "assistant", content: command.reply || "Done.", createdAt: new Date().toISOString() });
+      if (state.offline) {
+        appendLocalMessage(threadId, "user", clean);
+        appendLocalMessage(threadId, "assistant", command.reply || "Done.");
+      }
+      setStreamingUi(false);
+      room.setState("idle");
+      return;
+    }
+
     if (!hasLiveAi()) {
       let serverLive = false;
       try {

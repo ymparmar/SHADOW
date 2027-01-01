@@ -95,6 +95,8 @@ export function addExpense(amount, category) {
   });
   data.balance -= value;
   saveJson(CASH_KEY, data);
+  renderMoney();
+  window.dispatchEvent(new CustomEvent("shadow:pulse"));
   return true;
 }
 

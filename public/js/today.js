@@ -18,7 +18,7 @@ import { fetchLivePrices } from "./market.js";
 import { istDayKey } from "./ist.js";
 import { parseCommand, replyFor } from "./commands.js";
 import { addExpense } from "./money.js";
-import { currentDigest, openDailyTab, renderRoutine, saveReminder } from "./daily.js";
+import { currentDigest, openDailyTab, renderRoutine, saveNote, saveReminder } from "./daily.js";
 import { applyTab, closeMoreSheet, currentTab, syncNavActive, toggleMoreSheet } from "./nav.js";
 
 function switchTab(tab) {
@@ -261,9 +261,9 @@ function renderTopicChips() {
   box.innerHTML = TOPICS.map((topic) => `<button type="button" class="chip ${selected.has(topic) ? "active" : ""}" data-news-topic="${topic}">${topic}</button>`).join("");
 }
 
-async function runCommand(raw) {
+export async function runCommand(raw, { fromChat = false } = {}) {
   const q = String(raw || "").trim();
-  if (!q) return;
+  if (!q) return { handled: false, reply: "" };
   const input = $("#commandInput");
   if (input) input.value = "";
   let parsed = parseCommand(q);
@@ -274,66 +274,103 @@ async function runCommand(raw) {
   if (parsed.intent === "reminder") {
     if (!parsed.at) {
       toast(reply);
-      return;
+      return { handled: true, reply };
     }
-    saveReminder({ title: parsed.title, at: parsed.at });
-    openDailyTab("reminders");
+    saveReminder({ title: parsed.title, at: parsed.at, repeat: parsed.repeat });
+    if (!fromChat) openDailyTab("reminders");
     toast(reply);
     speakBriefing(reply);
-    return;
+    return { handled: true, reply };
   }
   if (parsed.intent === "expense") {
     addExpense(parsed.amount, parsed.category);
-    switchTab("money");
+    if (!fromChat) switchTab("money");
     toast(reply);
     speakBriefing(reply);
-    return;
+    return { handled: true, reply };
+  }
+  if (parsed.intent === "note") {
+    saveNote(parsed.body);
+    if (!fromChat) openDailyTab("notes");
+    toast(reply);
+    speakBriefing(reply);
+    return { handled: true, reply };
   }
   if (parsed.intent === "digest") {
-    openDailyTab("important");
-    toast(currentDigest().summary);
-    return;
+    if (!fromChat) openDailyTab("important");
+    const summary = currentDigest().summary;
+    toast(summary);
+    return { handled: true, reply: summary };
   }
   if (parsed.intent === "btc") {
+    let text = "BTC price is unavailable right now.";
     try {
       const prices = await fetchLivePrices();
       const btc = prices?.coins?.find((coin) => coin.symbol === "BTCUSDT" || coin.id === "BTCUSDT");
       const price = Number(btc?.priceUsd || btc?.usd || 0);
-      const text = price > 0 ? `BTC is $${Math.round(price).toLocaleString("en-US")}.` : "BTC price is unavailable right now.";
-      toast(text);
-      speakBriefing(text);
-    } catch {
-      toast("BTC price is unavailable right now.");
-    }
-    switchTab("trade");
-    return;
+      if (price > 0) text = `BTC is $${Math.round(price).toLocaleString("en-US")}.`;
+    } catch { /* live price unavailable */ }
+    toast(text);
+    speakBriefing(text);
+    if (!fromChat) switchTab("trade");
+    return { handled: true, reply: text };
   }
-  if (parsed.intent === "news") return switchTab("news");
+  if (parsed.intent === "news") {
+    switchTab("news");
+    return { handled: true, reply: reply || "Opening today's news." };
+  }
   if (parsed.intent === "bills" || parsed.intent === "recharge") {
     $("#btnSmartAlerts")?.click();
     if (parsed.intent === "recharge") document.querySelector('[data-alert-tab="recharge"]')?.click();
-    return;
+    return { handled: true, reply: reply || "Opening that screen." };
   }
-  if (parsed.intent === "games") return switchTab("games");
-  if (parsed.intent === "books") return switchTab("books");
+  if (parsed.intent === "games") {
+    switchTab("games");
+    return { handled: true, reply: reply || "Opening games." };
+  }
+  if (parsed.intent === "books") {
+    switchTab("books");
+    return { handled: true, reply: reply || "Opening books." };
+  }
   if (parsed.intent === "weather") {
     renderRoutine();
     const { loadWeather } = await import("./daily.js");
     await loadWeather();
-    toast($("#weatherLine")?.textContent || "Weather needs location permission.");
-    return;
+    const weather = $("#weatherLine")?.textContent || "Weather needs location permission.";
+    toast(weather);
+    return { handled: true, reply: weather };
   }
-  if (parsed.intent === "notes") return openDailyTab("notes");
-  if (parsed.intent === "reminders") return openDailyTab("reminders");
-  if (parsed.intent === "saved") return switchTab("saved");
-  if (parsed.intent === "calendar") return switchTab("calendar");
-  if (parsed.intent === "trade") return switchTab("trade");
+  if (parsed.intent === "notes") {
+    openDailyTab("notes");
+    return { handled: true, reply: "Opening notes." };
+  }
+  if (parsed.intent === "reminders") {
+    openDailyTab("reminders");
+    return { handled: true, reply: "Opening reminders." };
+  }
+  if (parsed.intent === "saved") {
+    switchTab("saved");
+    return { handled: true, reply: "Opening saved." };
+  }
+  if (parsed.intent === "calendar") {
+    switchTab("calendar");
+    return { handled: true, reply: "Opening calendar." };
+  }
+  if (parsed.intent === "trade") {
+    switchTab("trade");
+    return { handled: true, reply: "Opening trade." };
+  }
+  if (parsed.intent === "digest") {
+    return { handled: true, reply: currentDigest().summary };
+  }
+  if (fromChat) return { handled: false, reply: "" };
   switchTab("chat");
   const chat = $("#chatInput");
   if (chat) {
     chat.value = q;
     chat.dispatchEvent(new Event("input"));
   }
+  return { handled: false, reply: "" };
 }
 
 async function fallbackIntent(text) {

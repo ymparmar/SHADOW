@@ -42,7 +42,7 @@ const booksRateLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 20 }
 const learnRateLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 30 });
 
 apiRouter.post("/command/intent", async (req, res) => {
-  const text = String(req.body?.text || "").slice(0, 160);
+  const text = String(req.body?.text || "").slice(0, 240);
   const parsed = parseCommand(text);
   if (parsed.intent !== "unknown" || !isAiConnected()) {
     return res.json({ ok: true, ...parsed, source: "rules" });
@@ -74,8 +74,8 @@ apiRouter.get("/app/version", (_req, res) => {
   res.json({
     ok: true,
     version: config.version,
-    versionCode: 88,
-    notes: "SHADOW v8.3.3 replaces stale chat copy with the current keyless commands and free-key setup steps.",
+    versionCode: 89,
+    notes: "SHADOW v8.3.4 reads natural English, Hinglish, and Hindi commands in IST.",
     apkUrl: "https://github.com/ymparmar/SHADOW/releases/latest/download/SHADOW-app-debug.apk",
     releaseApi: "https://api.github.com/repos/ymparmar/SHADOW/releases/latest"
   });

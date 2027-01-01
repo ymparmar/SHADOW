@@ -32,6 +32,63 @@ test("past clock times roll to the next day", () => {
   assert.ok(at > now.getTime());
 });
 
+function istLabel(stamp) {
+  return new Date(stamp).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", hour12: false });
+}
+
+test("natural reminder commands keep IST times and clean titles", () => {
+  const now = new Date("2027-01-01T18:51:00+05:30");
+
+  const relative = parseCommand("remind me in 10 minutes to drink water", now);
+  assert.equal(relative.intent, "reminder");
+  assert.equal(relative.title, "drink water");
+  assert.equal(relative.at, now.getTime() + 10 * 60 * 1000);
+
+  const night = parseCommand("aaj raat 9 baje medicine yaad dilana", now);
+  assert.equal(night.intent, "reminder");
+  assert.match(night.title, /medicine/i);
+  assert.equal(istLabel(night.at), "1/1/2027, 21:00:00");
+
+  const dated = parseCommand("remind me on 3 January at 10 am to pay electricity bill", now);
+  assert.equal(dated.intent, "reminder");
+  assert.match(dated.title, /pay electricity bill/i);
+  assert.equal(istLabel(dated.at), "3/1/2027, 10:00:00");
+
+  const plural = parseCommand("add reminders to call xyz at 9 pm", now);
+  assert.equal(plural.intent, "reminder");
+  assert.equal(plural.title, "call xyz");
+  assert.equal(istLabel(plural.at), "1/1/2027, 21:00:00");
+
+  const hindi = parseCommand("कल शाम 6 बजे राहुल को कॉल याद दिलाना", now);
+  assert.equal(hindi.intent, "reminder");
+  assert.match(hindi.title, /राहुल|rahul|call/i);
+  assert.equal(istLabel(hindi.at), "2/1/2027, 18:00:00");
+
+  const daily = parseCommand("roz subah 8 baje paani yaad dilana", now);
+  assert.equal(daily.repeat, "daily");
+  assert.equal(istLabel(daily.at), "2/1/2027, 08:00:00");
+
+  const missing = parseCommand("remind me to drink water", now);
+  assert.equal(missing.intent, "reminder");
+  assert.equal(missing.at, null);
+  assert.match(replyFor(missing), /Tell me the time/);
+});
+
+test("Hinglish expenses and notes are recognized without a key", () => {
+  const expense = parseCommand("aaj 200 rupaye khana par kharch kiye");
+  assert.equal(expense.intent, "expense");
+  assert.equal(expense.amount, 200);
+  assert.match(expense.category, /food|khana/);
+
+  const note = parseCommand("add note buy milk");
+  assert.equal(note.intent, "note");
+  assert.equal(note.body, "buy milk");
+
+  const later = parseCommand("10 minute baad mummy ko call yaad dilana", new Date("2027-01-01T18:51:00+05:30"));
+  assert.equal(later.intent, "reminder");
+  assert.equal(later.at, new Date("2027-01-01T19:01:00+05:30").getTime());
+});
+
 test("OTP notices are dropped and codes are redacted", () => {
   assert.equal(looksLikeOtp("Your OTP is 448291. Do not share"), true);
   assert.equal(classifyNotice({ title: "HDFC", body: "OTP 448291 for login" }).keep, false);
