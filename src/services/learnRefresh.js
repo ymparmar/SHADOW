@@ -96,6 +96,68 @@ export function pickNewestSnapshot(candidates) {
   return best;
 }
 
+export function snapshotCounts(snapshot) {
+  return {
+    books: snapshot?.books?.books?.length || 0,
+    articles: (snapshot?.articles?.curated?.length || 0) + (snapshot?.articles?.live?.length || 0),
+    videos: snapshot?.videos?.videos?.length || 0
+  };
+}
+
+export function retainPreviousCatalog(fresh, previous) {
+  if (!previous) return fresh;
+  const books = mergePreviousBooks(fresh?.books?.books || [], previous?.books?.books || []);
+  const dropped = new Set(fresh?.articles?.dropped || []);
+  const curated = [...(fresh?.articles?.curated || [])];
+  const live = [...(fresh?.articles?.live || [])];
+  const curatedIds = new Set(curated.map((item) => item.id));
+  const liveUrls = new Set(live.map((item) => item.url));
+  for (const item of previous?.articles?.curated || []) {
+    if (!item?.id || curatedIds.has(item.id) || dropped.has(item.id)) continue;
+    curated.push(item);
+    curatedIds.add(item.id);
+  }
+  for (const item of previous?.articles?.live || []) {
+    if (!item?.url || liveUrls.has(item.url)) continue;
+    live.push(item);
+    liveUrls.add(item.url);
+  }
+  const skipped = new Set(fresh?.videos?.skipped || []);
+  const videos = [...(fresh?.videos?.videos || [])];
+  const videoIds = new Set(videos.map((video) => video.youtubeId));
+  for (const video of previous?.videos?.videos || []) {
+    if (!video?.youtubeId || videoIds.has(video.youtubeId) || skipped.has(video.youtubeId)) continue;
+    videoIds.add(video.youtubeId);
+    videos.push(video);
+  }
+  return {
+    ...fresh,
+    books: { ...(fresh?.books || {}), books, stats: { ...(fresh?.books?.stats || {}), resolved: books.length } },
+    articles: {
+      ...(fresh?.articles || {}),
+      curated,
+      live,
+      stats: { ...(fresh?.articles?.stats || {}), curated: curated.length, live: live.length }
+    },
+    videos: { ...(fresh?.videos || {}), videos, stats: { ...(fresh?.videos?.stats || {}), live: videos.length } }
+  };
+}
+
+export function pickFullerSnapshot(candidates) {
+  const newest = pickNewestSnapshot(candidates);
+  if (!newest) return null;
+  let merged = newest;
+  for (const candidate of candidates) {
+    if (!candidate || candidate === newest) continue;
+    const current = snapshotCounts(merged);
+    const other = snapshotCounts(candidate);
+    if (other.books > current.books || other.articles > current.articles || other.videos > current.videos) {
+      merged = retainPreviousCatalog(merged, candidate);
+    }
+  }
+  return merged;
+}
+
 export function mergePreviousBooks(freshBooks, previousBooks) {
   const books = [...(freshBooks || [])];
   const known = new Set(books.map((book) => `${book.title || ""}`.toLowerCase()).filter(Boolean));
@@ -170,14 +232,14 @@ async function readRemoteSnapshot() {
 }
 
 export async function loadLearnSnapshot() {
-  const local = pickNewestSnapshot([
+  const local = pickFullerSnapshot([
     memorySnapshot,
     await readSnapshotFile(TMP_SNAPSHOT),
     await readSnapshotFile(SNAPSHOT_FILE),
     await readSnapshotFile(PUBLIC_SNAPSHOT)
   ]);
   const remote = await readRemoteSnapshot();
-  const newest = pickNewestSnapshot([local, remote]);
+  const newest = pickFullerSnapshot([local, remote]);
   if (newest) memorySnapshot = newest;
   return newest;
 }
@@ -439,7 +501,7 @@ export async function refreshLearnSnapshot() {
       refreshArticles(previous?.articles),
       refreshVideos(previous?.videos)
     ]);
-    const snapshot = {
+    const snapshot = retainPreviousCatalog({
       ok: Boolean(books.ok || articles.ok || videos.ok),
       generatedAt,
       fetchedAt: generatedAt,
@@ -447,7 +509,7 @@ export async function refreshLearnSnapshot() {
       articles: { ...articles, generatedAt, fetchedAt: generatedAt },
       videos: { ...videos, generatedAt, fetchedAt: generatedAt },
       staleAfterHours: 36
-    };
+    }, previous);
     return saveLearnSnapshot(snapshot);
   })();
   try {

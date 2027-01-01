@@ -8,7 +8,9 @@ import {
   mergePreviousArticles,
   mergePreviousBooks,
   mergePreviousVideos,
-  pickNewestSnapshot
+  pickFullerSnapshot,
+  pickNewestSnapshot,
+  retainPreviousCatalog
 } from "../src/services/learnRefresh.js";
 
 test("cron auth accepts only the Vercel bearer secret", () => {
@@ -58,6 +60,29 @@ test("a temporary source failure keeps previously verified catalog items", () =>
     ["bbbbbbbbbbb"]
   );
   assert.deepEqual(videos.map((video) => video.youtubeId), ["aaaaaaaaaaa", "bbbbbbbbbbb"]);
+});
+
+test("a smaller refresh keeps previous items that were not confirmed gone", () => {
+  const previous = {
+    generatedAt: "2027-01-01T09:40:38.782Z",
+    books: { books: [{ title: "Kept Book", author: "B", coverUrl: "https://example.com/b.jpg" }] },
+    articles: { curated: [{ id: "kept", url: "https://example.com/kept" }], live: [{ url: "https://example.com/live", title: "Live" }], dropped: [] },
+    videos: { videos: [{ youtubeId: "bbbbbbbbbbb", title: "Kept" }], skipped: [] }
+  };
+  const fresh = {
+    generatedAt: "2027-01-01T14:40:39.543Z",
+    books: { books: [] },
+    articles: { curated: [], live: [], dropped: [] },
+    videos: { videos: [], skipped: [] }
+  };
+  const kept = retainPreviousCatalog(fresh, previous);
+  assert.equal(kept.books.books.length, 1);
+  assert.equal(kept.articles.curated.length, 1);
+  assert.equal(kept.articles.live.length, 1);
+  assert.equal(kept.videos.videos.length, 1);
+  const fuller = pickFullerSnapshot([fresh, previous]);
+  assert.equal(fuller.books.books.length, 1);
+  assert.equal(fuller.videos.videos.length, 1);
 });
 
 test("confirmed missing sources are classified separately from temporary failures", () => {

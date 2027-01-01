@@ -1,6 +1,6 @@
-# SHADOW v8.5.0
+# SHADOW v8.5.1
 
-SHADOW v8.5.0 makes Personal Intelligence automatic. Sleep, places, steps, habits, diary, and briefs are inferred on device, and each insight shows its confidence and source.
+SHADOW v8.5.1 restores the GitHub Pages shell so the Android app shows automatic P.I. onboarding, and keeps the Learn catalog from shrinking when a source fails.
 
 SHADOW v8.4.0 keeps a private on-device Life timeline for places, app usage, sleep estimates, and mood estimates, plus an opt-in WhatsApp reply log. Raw phone data stays on the device.
 
