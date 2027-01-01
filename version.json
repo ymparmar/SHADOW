@@ -1,7 +1,7 @@
 {
-  "version": "8.3.2",
-  "versionCode": 87,
-  "notes": "SHADOW v8.3.2 routes GitHub Pages API calls to the backend and hides the stats bar on More.",
+  "version": "8.3.3",
+  "versionCode": 88,
+  "notes": "SHADOW v8.3.3 replaces stale chat copy with the current keyless commands and free-key setup steps.",
   "apkUrl": "https://github.com/ymparmar/SHADOW/releases/latest/download/SHADOW-app-debug.apk",
   "releaseApi": "https://api.github.com/repos/ymparmar/SHADOW/releases/latest",
   "pages": "https://ymparmar.github.io/SHADOW/version.json"

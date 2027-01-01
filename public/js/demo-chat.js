@@ -20,7 +20,7 @@ export function demoReply(message, persona = "calm") {
     return `${lead}\n\n**Money & Focus** tracks today's INR cashflow, builds a UPI payment request, and runs your Pomodoro + habit streaks.`;
   }
   if (/who are you|what can/.test(lower)) {
-    return `I'm **SHADOW v5.0**, your private super-app companion.\n\n- Chat with 4 modes, voice, and markdown\n- Paper crypto desk with live prices\n- Freeze reminders that refuse to disappear\n- Daily INR money + focus tools\n\n${lead}`;
+    return `I'm SHADOW. Core commands work without an AI key: reminders, notes, expenses, opening screens, BTC price, and news.\n\nFull AI chat needs a free key. Open **Profile → AI Engine**, paste a Gemini, Groq, or OpenRouter key, then tap Test Connection.\n\n${lead}`;
   }
 
   return `${lead}\n\nYou said: *${text.slice(0, 280)}*\n\nHere's a clean next step: write the outcome you want in one sentence, then take the smallest action that makes it real in the next 15 minutes.`;

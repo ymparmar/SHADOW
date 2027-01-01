@@ -12,9 +12,33 @@ function previewOf(thread) {
   return last ? String(last.content).slice(0, 80) : "Empty thread";
 }
 
+export const LOCAL_WELCOME = [
+  "SHADOW Core commands work without an AI key: reminders, notes, expenses, opening screens, BTC price, and news.",
+  "",
+  "Full AI chat needs a free key:",
+  "1. Open Profile → AI Engine.",
+  "2. Create a free Gemini key at aistudio.google.com/apikey, a Groq key at console.groq.com/keys, or an OpenRouter key at openrouter.ai/keys.",
+  "3. Paste the key, choose the matching provider, then tap Test Connection."
+].join("\n");
+
+function rewriteStaleWelcome(thread) {
+  const first = thread?.messages?.[0];
+  if (first?.role === "assistant" && /SHADOW v5 is online in local demo mode/i.test(first.content || "")) {
+    first.content = LOCAL_WELCOME;
+    return true;
+  }
+  return false;
+}
+
 function readThreads() {
   const threads = loadJson(THREADS_KEY, []);
-  return Array.isArray(threads) ? threads : [];
+  const rows = Array.isArray(threads) ? threads : [];
+  let changed = false;
+  for (const thread of rows) {
+    if (rewriteStaleWelcome(thread)) changed = true;
+  }
+  if (changed) writeThreads(rows);
+  return rows;
 }
 
 function writeThreads(threads) {
@@ -44,7 +68,7 @@ export function createLocalThread(title = "New conversation") {
       {
         id: uid("msg"),
         role: "assistant",
-        content: "SHADOW v5 is online in local demo mode. Ask anything — trading, freeze reminders, cashflow, or a calm plan for today.",
+        content: LOCAL_WELCOME,
         createdAt: now()
       }
     ]
