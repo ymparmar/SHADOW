@@ -56,7 +56,7 @@ const commandFit = await page.evaluate(() => {
 assert(!commandFit.overlap, "command placeholder runs under the Go button");
 assert(commandFit.placeholder.length <= 18, "command placeholder is too long for the phone field");
 
-const moreItems = ["saved", "games", "learn", "news", "calendar", "deals", "freeze", "money", "me", "profile"];
+const moreItems = ["saved", "games", "learn", "news", "calendar", "important", "reminders", "notes", "deals", "freeze", "money", "me", "profile"];
 for (const tab of moreItems) {
   const open = await page.locator("#moreSheet:not([hidden])").count();
   if (!open) await page.click("#btnMoreNav");

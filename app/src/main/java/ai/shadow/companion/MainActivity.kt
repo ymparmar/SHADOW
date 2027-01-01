@@ -523,6 +523,50 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
+        fun getImportantInbox(): String {
+            return ImportantInboxStore.dump(this@MainActivity)
+        }
+
+        @JavascriptInterface
+        fun getImportantDigest(): String {
+            return ImportantInboxStore.digest(this@MainActivity).toString()
+        }
+
+        @JavascriptInterface
+        fun setDigestSchedule(enabled: String, hour: String): String {
+            DigestScheduler.setSchedule(this@MainActivity, enabled == "true", hour.toIntOrNull() ?: 21)
+            return "saved"
+        }
+
+        @JavascriptInterface
+        fun scheduleTimedReminder(id: String, title: String, body: String, atMillis: String): String {
+            val at = atMillis.toLongOrNull() ?: return "bad-time"
+            ReminderScheduler.scheduleAt(this@MainActivity, id, title, body, at)
+            return "scheduled"
+        }
+
+        @JavascriptInterface
+        fun getTimedReminders(): String {
+            return ReminderScheduler.dumpTimed(this@MainActivity)
+        }
+
+        @JavascriptInterface
+        fun requestContactsPermission(): String {
+            if (ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED) {
+                return "granted"
+            }
+            runOnUiThread {
+                ActivityCompat.requestPermissions(this@MainActivity, arrayOf(Manifest.permission.READ_CONTACTS), REQ_CONTACTS)
+            }
+            return "requested"
+        }
+
+        @JavascriptInterface
+        fun getContactBirthdays(): String {
+            return ContactBirthdays.upcoming(this@MainActivity).toString()
+        }
+
+        @JavascriptInterface
         fun scheduleReminder(id: String, title: String, body: String, intervalMinutes: String): String {
             val minutes = intervalMinutes.toIntOrNull() ?: 15
             ReminderScheduler.schedule(
@@ -925,6 +969,7 @@ class MainActivity : Activity() {
         private const val REQ_SPEECH = 45
         private const val REQ_FILE = 46
         private const val REQ_CALENDAR = 47
+        private const val REQ_CONTACTS = 48
         private const val PREFS = "shadow_device_v7"
         private const val KEY_ASKED_NOTIF = "asked_post_notifications"
         private const val KEY_ASKED_BATTERY = "asked_ignore_battery_optimizations"

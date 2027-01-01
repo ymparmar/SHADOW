@@ -15,7 +15,8 @@ object ReminderScheduler {
         val title: String,
         val body: String,
         val intervalMinutes: Int,
-        val frozen: Boolean
+        val frozen: Boolean,
+        val atMillis: Long = 0
     )
 
     fun schedule(
@@ -41,6 +42,35 @@ object ReminderScheduler {
         }
     }
 
+    fun scheduleAt(context: Context, id: String, title: String, body: String, atMillis: Long) {
+        val reminder = Reminder(
+            id = id,
+            title = title.ifBlank { "SHADOW Reminder" },
+            body = body.ifBlank { title.ifBlank { "Reminder from SHADOW" } },
+            intervalMinutes = 0,
+            frozen = false,
+            atMillis = atMillis
+        )
+        save(context, reminder)
+        val delay = (atMillis - System.currentTimeMillis()).coerceAtLeast(1_000L)
+        arm(context, reminder, firstDelayMs = delay)
+    }
+
+    fun dumpTimed(context: Context): String {
+        val rows = org.json.JSONArray()
+        for (reminder in all(context)) {
+            if (reminder.intervalMinutes != 0) continue
+            rows.put(
+                org.json.JSONObject()
+                    .put("id", reminder.id)
+                    .put("title", reminder.title)
+                    .put("body", reminder.body)
+                    .put("at", reminder.atMillis)
+            )
+        }
+        return rows.toString()
+    }
+
     fun cancel(context: Context, id: String) {
         val alarm = context.getSystemService(AlarmManager::class.java)
         alarm.cancel(pending(context, id))
@@ -51,6 +81,11 @@ object ReminderScheduler {
     fun rescheduleAll(context: Context) {
         NotificationHub.ensureChannels(context)
         for (reminder in all(context)) {
+            if (reminder.intervalMinutes <= 0) {
+                val delay = reminder.atMillis - System.currentTimeMillis()
+                if (delay > 0) arm(context, reminder, firstDelayMs = delay)
+                continue
+            }
             arm(context, reminder, firstDelayMs = reminder.intervalMinutes * 60_000L)
             if (reminder.frozen) {
                 NotificationHub.showSticky(context, reminder.id, reminder.title, reminder.body)
@@ -63,6 +98,10 @@ object ReminderScheduler {
         NotificationHub.showAlert(context, reminder.id, reminder.title, reminder.body)
         if (reminder.frozen) {
             NotificationHub.showSticky(context, reminder.id, reminder.title, reminder.body)
+        }
+        if (reminder.intervalMinutes <= 0) {
+            prefs(context).edit().remove(reminder.id).apply()
+            return
         }
         arm(context, reminder, firstDelayMs = reminder.intervalMinutes * 60_000L)
     }
@@ -107,6 +146,7 @@ object ReminderScheduler {
             .put("body", reminder.body)
             .put("intervalMinutes", reminder.intervalMinutes)
             .put("frozen", reminder.frozen)
+            .put("atMillis", reminder.atMillis)
             .toString()
         prefs(context).edit().putString(reminder.id, json).apply()
     }
@@ -129,8 +169,9 @@ object ReminderScheduler {
                 id = json.getString("id"),
                 title = json.optString("title"),
                 body = json.optString("body"),
-                intervalMinutes = json.optInt("intervalMinutes", 15).coerceIn(1, 24 * 60),
-                frozen = json.optBoolean("frozen", false)
+                intervalMinutes = json.optInt("intervalMinutes", 15).let { if (it <= 0) 0 else it.coerceIn(1, 24 * 60) },
+                frozen = json.optBoolean("frozen", false),
+                atMillis = json.optLong("atMillis", 0L)
             )
         } catch (_: Exception) {
             null
