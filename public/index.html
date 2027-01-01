@@ -9,7 +9,7 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <title>SHADOW v8.2.1</title>
+  <title>SHADOW v8.3.0</title>
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
@@ -19,7 +19,7 @@
         <button class="icon-btn" id="btnToggleThreads" title="Conversations" aria-label="Toggle conversations" data-icon="menu"></button>
         <img class="brand-mark" src="icons/icon-192.png" alt="SHADOW">
         <div>
-          <div class="brand">SHADOW <span class="ver">v8.2.1</span></div>
+          <div class="brand">SHADOW <span class="ver">v8.3.0</span></div>
           <div class="brand-sub" id="brandSub">PERSONAL OS</div>
         </div>
       </div>
@@ -99,6 +99,7 @@
             <input id="commandInput" maxlength="160" placeholder="Ask SHADOW" aria-label="SHADOW command bar">
             <button class="primary-btn" type="submit">Go</button>
           </form>
+          <div class="routine-card" id="routineCard"></div>
           <div class="kicker next-kicker">WHAT YOU NEED NEXT</div>
           <div class="bento-grid" id="todayBento"></div>
         </div>
@@ -570,6 +571,49 @@
         </div>
       </section>
 
+      <section class="tab-panel" id="tab-important" data-tab="important">
+        <div class="page-head">
+          <div>
+            <div class="kicker">ON THIS PHONE</div>
+            <h2>Important</h2>
+          </div>
+        </div>
+        <p class="muted" id="importantMeta">Important alerts stay on this phone.</p>
+        <button type="button" class="ghost-btn" id="btnImportantAccess">Notification access</button>
+        <div class="card quiet-card">
+          <div class="kicker">DAILY DIGEST</div>
+          <label class="field" for="digestHour">Notify at hour, India time</label>
+          <input id="digestHour" type="number" min="0" max="23" value="21">
+          <label class="action-row"><input id="digestToggle" type="checkbox"> Send the daily digest notification</label>
+        </div>
+        <div id="importantList"></div>
+      </section>
+
+      <section class="tab-panel" id="tab-reminders" data-tab="reminders">
+        <div class="page-head">
+          <div>
+            <div class="kicker">SAVED ON THIS DEVICE</div>
+            <h2>Reminders</h2>
+          </div>
+        </div>
+        <div id="reminderList"></div>
+      </section>
+
+      <section class="tab-panel" id="tab-notes" data-tab="notes">
+        <div class="page-head">
+          <div>
+            <div class="kicker">QUICK NOTES</div>
+            <h2>Notes</h2>
+          </div>
+        </div>
+        <form class="command-bar" id="noteForm">
+          <input id="noteInput" maxlength="240" placeholder="Write a note" aria-label="Write a note">
+          <button class="primary-btn" type="submit">Save</button>
+        </form>
+        <button type="button" class="ghost-btn" id="btnVoiceNote">Save a voice note</button>
+        <div id="noteList"></div>
+      </section>
+
       <section class="tab-panel" id="tab-money" data-tab="money">
         <div class="page-head">
           <div>
@@ -886,6 +930,9 @@
       <div class="more-group"><div class="kicker">TODAY</div>
         <button type="button" data-more-tab="news" data-icon="flame">News</button>
         <button type="button" data-more-tab="calendar" data-icon="sun">Calendar</button>
+        <button type="button" data-more-tab="important" data-icon="bell">Important</button>
+        <button type="button" data-more-tab="reminders" data-icon="sun">Reminders</button>
+        <button type="button" data-more-tab="notes" data-icon="book-open">Notes</button>
         <button type="button" data-more-tab="deals" data-icon="wrench">Deals</button>
       </div>
       <div class="more-group"><div class="kicker">MONEY AND YOU</div>

@@ -1,4 +1,6 @@
-# SHADOW v8.2.1
+# SHADOW v8.3.0
+
+SHADOW v8.3.0 keeps important phone alerts on the device, saves reminders and notes, and runs Shadow Core commands inside the app. OTP codes are never stored. Empty sources stay empty and say what to set up.
 
 SHADOW v8.2.1 fixes tab switching so Learn, Chat, Trade, and More each show their own screen. The boot sequence always dismisses, Today no longer stacks glass panels, and the command placeholder stays clear of Go.
 

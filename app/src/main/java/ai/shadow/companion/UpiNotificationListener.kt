@@ -24,6 +24,7 @@ class UpiNotificationListener : NotificationListenerService() {
         val combined = UpiPaymentParser.combineNotificationText(title, text, big, lines, sub, summary, info)
         if (combined.isBlank()) return
         SmartAlertCapture.handle(applicationContext, pkg, title, combined, sbn.postTime)
+        ImportantInboxStore.capture(applicationContext, pkg, title, combined, sbn.postTime)
         val source = UpiPaymentParser.sourceFor(pkg) ?: return
         val parsed = UpiPaymentParser.parsePayment(combined) ?: return
         val row = JSONObject()

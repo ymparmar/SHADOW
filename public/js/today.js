@@ -16,6 +16,9 @@ import {
 } from "./presence.js";
 import { fetchLivePrices } from "./market.js";
 import { istDayKey } from "./ist.js";
+import { parseCommand, replyFor } from "./commands.js";
+import { addExpense } from "./money.js";
+import { currentDigest, openDailyTab, renderRoutine, saveReminder } from "./daily.js";
 
 function switchTab(tab) {
   document.querySelector(`.nav-btn[data-tab="${tab}"]`)?.click();
@@ -77,7 +80,8 @@ function currentBriefing() {
     learn: learnSnapshot(),
     news: newsPayload || loadJson(NEWS_CACHE_KEY, null),
     calendar: calendarPayload || calendarSnapshot(),
-    hasBridge: Boolean(window.AndroidBridge)
+    hasBridge: Boolean(window.AndroidBridge),
+    digest: currentDigest()
   });
 }
 
@@ -184,6 +188,7 @@ export function renderToday() {
     }
   };
   grid.innerHTML = cardOrder().map((id) => cardHtml(id, cards[id])).join("");
+  renderRoutine();
 }
 
 function renderNews() {
@@ -260,29 +265,94 @@ function renderTopicChips() {
   box.innerHTML = TOPICS.map((topic) => `<button type="button" class="chip ${selected.has(topic) ? "active" : ""}" data-news-topic="${topic}">${topic}</button>`).join("");
 }
 
-function runCommand(raw) {
+async function runCommand(raw) {
   const q = String(raw || "").trim();
   if (!q) return;
-  const lower = q.toLowerCase();
-  if (/saved|reel|instagram/.test(lower)) return switchTab("saved");
-  if (/news|khabar|headline/.test(lower)) return switchTab("news");
-  if (/calendar|meeting|event/.test(lower)) return switchTab("calendar");
-  if (/trade|crypto|btc|pnl/.test(lower)) return switchTab("trade");
-  if (/bill|alert|recharge/.test(lower)) {
+  const input = $("#commandInput");
+  if (input) input.value = "";
+  let parsed = parseCommand(q);
+  if (parsed.intent === "unknown") {
+    parsed = await fallbackIntent(q) || parsed;
+  }
+  const reply = replyFor(parsed);
+  if (parsed.intent === "reminder") {
+    if (!parsed.at) {
+      toast(reply);
+      return;
+    }
+    saveReminder({ title: parsed.title, at: parsed.at });
+    openDailyTab("reminders");
+    toast(reply);
+    speakBriefing(reply);
+    return;
+  }
+  if (parsed.intent === "expense") {
+    addExpense(parsed.amount, parsed.category);
+    switchTab("money");
+    toast(reply);
+    speakBriefing(reply);
+    return;
+  }
+  if (parsed.intent === "digest") {
+    openDailyTab("important");
+    toast(currentDigest().summary);
+    return;
+  }
+  if (parsed.intent === "btc") {
+    try {
+      const prices = await fetchLivePrices();
+      const btc = prices?.coins?.find((coin) => coin.symbol === "BTCUSDT" || coin.id === "BTCUSDT");
+      const price = Number(btc?.priceUsd || btc?.usd || 0);
+      const text = price > 0 ? `BTC is $${Math.round(price).toLocaleString("en-US")}.` : "BTC price is unavailable right now.";
+      toast(text);
+      speakBriefing(text);
+    } catch {
+      toast("BTC price is unavailable right now.");
+    }
+    switchTab("trade");
+    return;
+  }
+  if (parsed.intent === "news") return switchTab("news");
+  if (parsed.intent === "bills" || parsed.intent === "recharge") {
     $("#btnSmartAlerts")?.click();
+    if (parsed.intent === "recharge") document.querySelector('[data-alert-tab="recharge"]')?.click();
     return;
   }
-  if (/deal|price|iphone|buy|flight|travel|train|hotel/.test(lower)) {
-    switchTab("deals");
-    const input = $("#dealQuery");
-    if (input) input.value = q;
+  if (parsed.intent === "games") return switchTab("games");
+  if (parsed.intent === "books") return switchTab("books");
+  if (parsed.intent === "weather") {
+    renderRoutine();
+    const { loadWeather } = await import("./daily.js");
+    await loadWeather();
+    toast($("#weatherLine")?.textContent || "Weather needs location permission.");
     return;
   }
+  if (parsed.intent === "notes") return openDailyTab("notes");
+  if (parsed.intent === "reminders") return openDailyTab("reminders");
+  if (parsed.intent === "saved") return switchTab("saved");
+  if (parsed.intent === "calendar") return switchTab("calendar");
+  if (parsed.intent === "trade") return switchTab("trade");
   switchTab("chat");
   const chat = $("#chatInput");
   if (chat) {
     chat.value = q;
     chat.dispatchEvent(new Event("input"));
+  }
+}
+
+async function fallbackIntent(text) {
+  try {
+    const origin = location.hostname.endsWith("github.io") ? "https://shadow-v2-kohl.vercel.app" : "";
+    const res = await fetch(`${origin}/api/command/intent`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ text })
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data?.intent && data.intent !== "unknown" ? data : null;
+  } catch {
+    return null;
   }
 }
 

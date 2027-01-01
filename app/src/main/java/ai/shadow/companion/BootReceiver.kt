@@ -13,6 +13,7 @@ class BootReceiver : BroadcastReceiver() {
             action == Intent.ACTION_MY_PACKAGE_REPLACED
         ) {
             ReminderScheduler.rescheduleAll(context.applicationContext)
+            DigestScheduler.schedule(context.applicationContext)
             val app = context.applicationContext
             if (UpiAlertStore.dailySummaryEnabled(app)) {
                 UpiSummaryScheduler.schedule(app)

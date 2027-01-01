@@ -25,6 +25,7 @@ import { getArticles } from "../services/articles.js";
 import { getVideos } from "../services/videos.js";
 import { getLearnSnapshot, refreshLearnSnapshot } from "../services/learnRefresh.js";
 import { cronAuthorized, cronSecretConfigured } from "../services/cronAuth.js";
+import { parseCommand } from "../../public/js/commands.js";
 
 export const apiRouter = Router();
 const chatRateLimiter = createRateLimiter();
@@ -40,6 +41,25 @@ const newsRateLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 30 })
 const booksRateLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 20 });
 const learnRateLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 30 });
 
+apiRouter.post("/command/intent", async (req, res) => {
+  const text = String(req.body?.text || "").slice(0, 160);
+  const parsed = parseCommand(text);
+  if (parsed.intent !== "unknown" || !isAiConnected()) {
+    return res.json({ ok: true, ...parsed, source: "rules" });
+  }
+  try {
+    const reply = await generateReply({
+      messages: [{ role: "user", content: `Classify this SHADOW command as JSON only with keys intent, title, amount, category. Allowed intents: reminder, expense, digest, btc, news, bills, games, books, recharge, weather, notes, reminders, saved, calendar, trade, unknown. Command: ${text}` }]
+    });
+    const match = String(reply?.reply || reply || "").match(/\{[\s\S]*\}/);
+    const ai = match ? JSON.parse(match[0]) : null;
+    if (ai?.intent) return res.json({ ok: true, ...ai, source: "ai" });
+  } catch {
+    // Rules stay in charge when the model is unavailable.
+  }
+  return res.json({ ok: true, intent: "unknown", text, source: "rules" });
+});
+
 apiRouter.get("/health", (_req, res) => {
   res.json({
     ok: true,
@@ -54,8 +74,8 @@ apiRouter.get("/app/version", (_req, res) => {
   res.json({
     ok: true,
     version: config.version,
-    versionCode: 84,
-    notes: "SHADOW v8.2.1 keeps every tab on its own screen and clears stuck overlays.",
+    versionCode: 85,
+    notes: "SHADOW v8.3.0 adds important alerts, reminders, notes, and in-app commands.",
     apkUrl: "https://github.com/ymparmar/SHADOW/releases/latest/download/SHADOW-app-debug.apk",
     releaseApi: "https://api.github.com/repos/ymparmar/SHADOW/releases/latest"
   });

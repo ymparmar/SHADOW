@@ -3,7 +3,7 @@ import { $, $$ } from "./core.js";
 function switchTab(tab) {
   $$(".tab-panel").forEach((panel) => panel.classList.toggle("active", panel.dataset.tab === tab));
   $$(".nav-btn").forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === tab));
-  $("#btnMoreNav")?.classList.toggle("active", ["saved", "deals", "freeze", "money", "me", "profile", "news", "calendar", "games"].includes(tab));
+  $("#btnMoreNav")?.classList.toggle("active", ["saved", "deals", "freeze", "money", "me", "profile", "news", "calendar", "games", "important", "reminders", "notes"].includes(tab));
 }
 
 const historyStack = ["today"];
