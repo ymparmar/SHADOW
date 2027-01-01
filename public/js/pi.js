@@ -5,7 +5,7 @@ import { daysUntil } from "./bill-engine.js";
 import { saveReminder } from "./daily.js";
 import { buildInsights } from "./pi-engine.js";
 import { analyzeLife, answerAnalysis } from "./pi-analysis.js";
-import { GOAL_AREAS, autoHabitDone, goalProgress, growthCoach, habitStreak, learnForGoal, milestoneFor } from "./pi-growth.js";
+import { GOAL_AREAS, autoHabitDone, goalProgress, growthCoach, habitStreak, learnForGoal, milestoneFor, weeklyGrowthReport } from "./pi-growth.js";
 import { hasLiveAi, completeChat } from "./ai-client.js";
 
 const DISMISS_KEY = "shadow_pi_dismiss_v84";
@@ -161,9 +161,13 @@ function renderAnalysis() {
   }
   box.innerHTML = `
     <p>${escapeHtml(analysis.summary)}</p>
-    <p>Most: ${escapeHtml(analysis.most.app?.name || "not enough data yet")}</p>
-    <p>Least: ${escapeHtml(analysis.least.app?.name || "not enough data yet")}</p>
+    <p>Most app: ${escapeHtml(analysis.most.app?.name || "not enough data yet")}</p>
+    <p>Least app: ${escapeHtml(analysis.least.app?.name || "not enough data yet")}</p>
+    <p>Most place: ${escapeHtml(analysis.most.place?.name || "not enough data yet")}</p>
+    <p>Most spend: ${escapeHtml(analysis.most.spend?.name || "not enough data yet")}</p>
+    <p>Wake ${escapeHtml(analysis.rhythm.wake || "not enough data yet")} · sleep ${escapeHtml(analysis.rhythm.sleep || "not enough data yet")}</p>
     <p class="muted">${escapeHtml(analysis.trends.ready ? analysis.trends.text : analysis.trends.message)}</p>
+    ${analysis.strengths.map((line) => `<p>${escapeHtml(line)}</p>`).join("")}
     ${analysis.balance.map((row) => `<p>${escapeHtml(row.id)}: ${row.score == null ? "not enough data yet" : row.score} · ${escapeHtml(row.why)}</p>`).join("")}
     ${analysis.improvements.map((row) => `<p>${escapeHtml(row.text)}</p>`).join("")}
   `;
@@ -203,7 +207,13 @@ function renderGrowth() {
     }).join("") : "";
   }
   const habitBox = $("#piHabitList");
-  const habitRows = habits();
+  const habitRows = habits().map((habit) => {
+    if (!habit.auto || !autoHabitDone(habit, growthSignals())) return habit;
+    const days = new Set(habit.days || []);
+    days.add(istDayKey());
+    return { ...habit, days: [...days] };
+  });
+  if (habitRows.some((habit, index) => habit !== habits()[index])) saveJson("shadow_pi_habits_v84", habitRows);
   if (habitBox) {
     habitBox.innerHTML = habitRows.length ? habitRows.map((habit) => {
       const streak = habitStreak(habit.days || []);
@@ -224,6 +234,17 @@ function renderGrowth() {
   const catalog = loadJson("shadow_learn_snapshot_v79", null);
   const books = catalog?.books || catalog?.items || [];
   const picks = rows[0] ? learnForGoal(rows[0], books) : [];
+  const report = weeklyGrowthReport({
+    goals: rows,
+    habits: habitRows,
+    journal: journal(),
+    reflections: loadJson("shadow_pi_reflections_v84", [])
+  });
+  if ($("#piWeeklyReport")) {
+    $("#piWeeklyReport").innerHTML = report.ready
+      ? `<p><strong>Weekly growth report.</strong> ${escapeHtml(report.text)}</p>${report.reflection ? `<p class="muted">${escapeHtml(report.reflection)}</p>` : ""}`
+      : `<div class="empty-state"><strong>No weekly report yet.</strong><p>${escapeHtml(report.message)}</p></div>`;
+  }
   if ($("#piLearnPicks")) {
     $("#piLearnPicks").innerHTML = picks.length
       ? picks.map((item) => `<p>${escapeHtml(item.title)}</p>`).join("")
@@ -255,7 +276,8 @@ export function initPi() {
   $("#btnPiHabit")?.addEventListener("click", () => {
     const title = $("#piHabitTitle")?.value.trim();
     if (!title) return;
-    saveJson("shadow_pi_habits_v84", [{ id: `h_${Date.now()}`, title, days: [] }, ...habits()].slice(0, 30));
+    const auto = /read|learn|book/i.test(title) ? "learn" : /walk|move|step/i.test(title) ? "move" : /screen|instagram|phone/i.test(title) ? "screen" : "";
+    saveJson("shadow_pi_habits_v84", [{ id: `h_${Date.now()}`, title, days: [], auto, limitMin: 180 }, ...habits()].slice(0, 30));
     renderGrowth();
   });
   $("#piHabitList")?.addEventListener("click", (event) => {
@@ -274,6 +296,31 @@ export function initPi() {
   $("#piGrowth")?.addEventListener("click", (event) => {
     const btn = event.target.closest("[data-pi-mood]");
     if (btn) mood = Number(btn.dataset.piMood);
+  });
+  $("#btnPiJournalVoice")?.addEventListener("click", () => {
+    if (window.AndroidBridge?.startSpeechRecognition) {
+      window.ShadowNoteSpeech = (text) => {
+        if ($("#piJournal")) $("#piJournal").value = text;
+      };
+      window.AndroidBridge.startSpeechRecognition();
+      return;
+    }
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) return toast("Voice journal needs the phone or a browser that can listen.");
+    const rec = new SpeechRec();
+    rec.lang = "en-IN";
+    rec.onresult = (event) => {
+      const text = event.results?.[0]?.[0]?.transcript || "";
+      if (text && $("#piJournal")) $("#piJournal").value = text;
+    };
+    rec.start();
+  });
+  $("#btnPiReflection")?.addEventListener("click", () => {
+    const text = $("#piReflection")?.value.trim();
+    if (!text) return;
+    const rows = loadJson("shadow_pi_reflections_v84", []);
+    saveJson("shadow_pi_reflections_v84", [{ day: istDayKey(), text }, ...rows].slice(0, 20));
+    renderGrowth();
   });
   $("#btnPiJournal")?.addEventListener("click", () => {
     const text = $("#piJournal")?.value.trim();

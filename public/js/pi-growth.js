@@ -47,6 +47,24 @@ export function growthCoach(analysis, goals = [], signals = {}) {
   return { ready: true, helping, blocking, next };
 }
 
+export function weeklyGrowthReport({ goals = [], habits = [], journal = [], reflections = [] } = {}) {
+  if (!goals.length && !habits.length && !journal.length) {
+    return { ready: false, message: "Weekly growth report needs a goal, habit, or journal entry." };
+  }
+  const checked = habits.reduce((sum, habit) => sum + (habit.days || []).length, 0);
+  const moods = journal.map((row) => Number(row.mood)).filter((value) => Number.isFinite(value));
+  const moodAvg = moods.length ? Math.round((moods.reduce((sum, value) => sum + value, 0) / moods.length) * 10) / 10 : null;
+  return {
+    ready: true,
+    goals: goals.length,
+    habitChecks: checked,
+    journalDays: journal.length,
+    moodAvg,
+    reflection: reflections[0]?.text || "",
+    text: `${goals.length} goals, ${checked} habit checks, ${journal.length} journal days${moodAvg == null ? "" : `, mood average ${moodAvg}`}.`
+  };
+}
+
 export function milestoneFor(streak) {
   if (streak >= 30) return "30-day streak";
   if (streak >= 7) return "7-day streak";
