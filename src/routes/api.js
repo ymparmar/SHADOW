@@ -74,8 +74,8 @@ apiRouter.get("/app/version", (_req, res) => {
   res.json({
     ok: true,
     version: config.version,
-    versionCode: 90,
-    notes: "SHADOW v8.4.0 adds an on-device Life timeline, permission checklist, and opt-in WhatsApp replies.",
+    versionCode: 91,
+    notes: "SHADOW v8.4.1 restores GitHub Pages asset paths so the Android app and Pages shell load CSS, scripts, and icons.",
     apkUrl: "https://github.com/ymparmar/SHADOW/releases/latest/download/SHADOW-app-debug.apk",
     releaseApi: "https://api.github.com/repos/ymparmar/SHADOW/releases/latest"
   });

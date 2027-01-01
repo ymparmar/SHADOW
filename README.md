@@ -1,4 +1,6 @@
-# SHADOW v8.4.0
+# SHADOW v8.4.1
+
+SHADOW v8.4.1 restores the GitHub Pages asset paths used by the Android app, while keeping the v8.4.0 Life and P.I. screens.
 
 SHADOW v8.4.0 keeps a private on-device Life timeline for places, app usage, sleep estimates, and mood estimates, plus an opt-in WhatsApp reply log. Raw phone data stays on the device.
 

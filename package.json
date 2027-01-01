@@ -1,7 +1,7 @@
 {
   "name": "shadow-digital-companion",
-  "version": "8.4.0",
-  "description": "SHADOW v8.4.0 — on-device Life timeline",
+  "version": "8.4.1",
+  "description": "SHADOW v8.4.1 — Pages asset path hotfix",
   "private": true,
   "type": "module",
   "scripts": {
