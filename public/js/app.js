@@ -2,7 +2,7 @@ import { renderMarkdown, escapeHtml } from "./markdown.js";
 import { AmbientSoundscape } from "./audio.js";
 import { VoiceController } from "./voice.js";
 import { VirtualRoom } from "./room.js";
-import { isStaticHost } from "./core.js";
+import { apiUrl, isStaticHost } from "./core.js";
 import { getAiConfig, hasLiveAi, saveAiConfig, streamLiveReply } from "./ai-client.js";
 import {
   appendLocalMessage,
@@ -210,7 +210,7 @@ async function api(url, options = {}) {
   if (state.offline) {
     return localApi(url, options);
   }
-  const res = await fetch(url, {
+  const res = await fetch(apiUrl(url), {
     headers: {
       "Content-Type": "application/json",
       ...getByokHeaders(),
@@ -794,7 +794,7 @@ async function sendMessage(text) {
       return;
     }
 
-    const res = await fetch("/api/chat/stream", {
+    const res = await fetch(apiUrl("/api/chat/stream"), {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -1050,7 +1050,7 @@ function bindUi() {
       a.click();
       return;
     }
-    window.location.href = `/api/threads/${state.activeThread.id}/export?format=md`;
+    window.location.href = apiUrl(`/api/threads/${state.activeThread.id}/export?format=md`);
   });
 
   $("#btnExportJson").addEventListener("click", () => {
@@ -1063,7 +1063,7 @@ function bindUi() {
       a.click();
       return;
     }
-    window.location.href = `/api/threads/${state.activeThread.id}/export?format=json`;
+    window.location.href = apiUrl(`/api/threads/${state.activeThread.id}/export?format=json`);
   });
 
   // Starter prompts
@@ -1331,7 +1331,7 @@ function bindUi() {
       a.click();
       return;
     }
-    window.location.href = "/api/memory/export";
+    window.location.href = apiUrl("/api/memory/export");
   });
 
   $("#btnClearMemory").addEventListener("click", async () => {

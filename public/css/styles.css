@@ -111,6 +111,8 @@ img, svg, canvas { max-width: 100%; }
 }
 body:has(#tab-today.active) .pulse-strip,
 body:has(#tab-trade.active) .pulse-strip { display: grid; }
+body.more-open .pulse-strip,
+body:has(#moreSheet:not([hidden])) .pulse-strip { display: none !important; }
 .pulse-cell {
   border: 1px solid var(--line);
   background: rgba(255,255,255,0.03);

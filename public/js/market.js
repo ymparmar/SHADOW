@@ -1,4 +1,4 @@
-import { COINS, loadJson, saveJson } from "./core.js";
+import { COINS, apiUrl, loadJson, saveJson } from "./core.js";
 
 const CACHE_KEY = "shadow_price_cache_v6";
 const GECKO = {
@@ -18,13 +18,10 @@ async function fetchJson(url) {
 
 async function usdInr() {
   try {
-    const data = await fetchJson("https://api.frankfurter.app/latest?from=USD&to=INR");
-    if (data?.rates?.INR) return Number(data.rates.INR);
-  } catch { /* fallback */ }
-  try {
-    const data = await fetchJson("https://open.er-api.com/v6/latest/USD");
-    if (data?.rates?.INR) return Number(data.rates.INR);
-  } catch { /* fallback */ }
+    const data = await fetchJson(apiUrl("/api/fx/usd-inr"));
+    const rate = Number(data?.rate || data?.usdInr || data?.rates?.INR);
+    if (Number.isFinite(rate) && rate > 0) return rate;
+  } catch { /* backend FX unavailable */ }
   return 83.5;
 }
 
@@ -49,7 +46,7 @@ function pack(source, usdInrRate, rows) {
 }
 
 async function fromBackend() {
-  const data = await fetchJson("/api/crypto/prices");
+  const data = await fetchJson(apiUrl("/api/crypto/prices"));
   if (!data?.coins?.length) throw new Error("empty backend prices");
   return data;
 }
@@ -118,7 +115,7 @@ export async function fetchLivePrices() {
 
 export async function fetchKlines(symbol = "BTCUSDT", interval = "15m", limit = 48) {
   const urls = [
-    `/api/crypto/klines?symbol=${encodeURIComponent(symbol)}&interval=${encodeURIComponent(interval)}&limit=${limit}`,
+    apiUrl(`/api/crypto/klines?symbol=${encodeURIComponent(symbol)}&interval=${encodeURIComponent(interval)}&limit=${limit}`),
     `https://data-api.binance.vision/api/v3/klines?symbol=${encodeURIComponent(symbol)}&interval=${encodeURIComponent(interval)}&limit=${limit}`,
     `https://api.binance.com/api/v3/klines?symbol=${encodeURIComponent(symbol)}&interval=${encodeURIComponent(interval)}&limit=${limit}`
   ];

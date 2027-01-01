@@ -1,6 +1,6 @@
-import { $, escapeHtml, loadJson, saveJson, toast } from "./core.js";
+import { $, escapeHtml, loadJson, saveJson, toast , apiOrigin } from "./core.js";
 
-const API_ORIGIN = location.hostname.endsWith("github.io") ? "https://shadow-v2-kohl.vercel.app" : "";
+const API_ORIGIN = apiOrigin();
 const PREF_KEY = "shadow_listen_v79";
 
 const player = {

@@ -1,4 +1,4 @@
-import { $, escapeHtml, loadJson, saveJson, toast } from "./core.js";
+import { $, escapeHtml, loadJson, saveJson, toast , apiOrigin } from "./core.js";
 import { istDateTimeLabel } from "./ist.js";
 import { liveUpdatedLabel } from "./freshness.js";
 import { sendTelegramAlert } from "./alerts.js";
@@ -6,9 +6,7 @@ import { sendTelegramAlert } from "./alerts.js";
 const WATCH_KEY = "shadow_deal_watch_v72";
 const DEAL_CFG_KEY = "shadow_deal_cfg_v72";
 const SEEN_ALERT_KEY = "shadow_deal_alert_seen_v72";
-const API_ORIGIN = location.hostname.endsWith("github.io")
-  ? "https://shadow-v2-kohl.vercel.app"
-  : "";
+const API_ORIGIN = apiOrigin();
 
 const STORE_COMPARE = [
   { store: "Amazon.in", url: (q) => `https://www.amazon.in/s?k=${encodeURIComponent(q)}` },

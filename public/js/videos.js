@@ -1,7 +1,7 @@
-import { $, escapeHtml, loadJson, saveJson, toast } from "./core.js";
+import { $, escapeHtml, loadJson, saveJson, toast , apiOrigin } from "./core.js";
 import { updatedTodayLabel } from "./freshness.js";
 
-const API_ORIGIN = location.hostname.endsWith("github.io") ? "https://shadow-v2-kohl.vercel.app" : "";
+const API_ORIGIN = apiOrigin();
 const STATE_KEY = "shadow_videos_v79";
 let payload = null;
 

@@ -1,4 +1,4 @@
-import { $, escapeHtml, loadJson, saveJson, toast } from "./core.js";
+import { $, escapeHtml, loadJson, saveJson, toast , apiOrigin } from "./core.js";
 import { sendTelegramAlert } from "./alerts.js";
 import { istDateTimeLabel, istDayKey } from "./ist.js";
 import { searchDealsFromInterest } from "./deals.js";
@@ -6,9 +6,7 @@ import { searchDealsFromInterest } from "./deals.js";
 const TIMELINE_KEY = "shadow_timeline_v72";
 const INTEREST_KEY = "shadow_interest_v72";
 const ME_CFG_KEY = "shadow_me_cfg_v72";
-const API_ORIGIN = location.hostname.endsWith("github.io")
-  ? "https://shadow-v2-kohl.vercel.app"
-  : "";
+const API_ORIGIN = apiOrigin();
 
 let watchId = null;
 

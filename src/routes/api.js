@@ -3,7 +3,7 @@ import { COMPANION_MODES, config, MEMORY_CATEGORIES, resolveCompanionMode } from
 import { store } from "../store.js";
 import { generateReply, isAiConnected, sanitizeByokKey, sanitizeModelName, streamReply } from "../services/ai.js";
 import { createRateLimiter, isValidId } from "../middleware/security.js";
-import { getCryptoKlines, getCryptoPrices } from "../services/crypto.js";
+import { fetchUsdInr, getCryptoKlines, getCryptoPrices } from "../services/crypto.js";
 import { getMarketSentiment } from "../services/sentiment.js";
 import { getSpotBalances, placeLiveOrder } from "../services/exchange.js";
 import {
@@ -74,8 +74,8 @@ apiRouter.get("/app/version", (_req, res) => {
   res.json({
     ok: true,
     version: config.version,
-    versionCode: 86,
-    notes: "SHADOW v8.3.1 pins the phone bottom bar, keeps one active tab, and opens More as a full page.",
+    versionCode: 87,
+    notes: "SHADOW v8.3.2 routes GitHub Pages API calls to the backend and hides the stats bar on More.",
     apkUrl: "https://github.com/ymparmar/SHADOW/releases/latest/download/SHADOW-app-debug.apk",
     releaseApi: "https://api.github.com/repos/ymparmar/SHADOW/releases/latest"
   });
@@ -301,6 +301,15 @@ apiRouter.get("/crypto/sentiment", priceRateLimiter, async (_req, res, next) => 
     res.json(payload);
   } catch (err) {
     next(err);
+  }
+});
+
+apiRouter.get("/fx/usd-inr", priceRateLimiter, async (_req, res, next) => {
+  try {
+    const rate = await fetchUsdInr();
+    res.json({ ok: true, from: "USD", to: "INR", rate, usdInr: rate, updatedAt: new Date().toISOString() });
+  } catch (err) {
+    next(Object.assign(new Error("USD to INR rate is temporarily unavailable."), { status: 502, cause: err }));
   }
 });
 

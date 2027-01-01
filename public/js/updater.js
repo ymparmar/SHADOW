@@ -1,8 +1,7 @@
-const LOCAL_VERSION = "8.3.1";
-const LOCAL_CODE = 86;
-const API_ORIGIN = typeof location !== "undefined" && location.hostname.endsWith("github.io")
-  ? "https://shadow-v2-kohl.vercel.app"
-  : "";
+import { apiUrl, assetUrl } from "./core.js";
+
+const LOCAL_VERSION = "8.3.2";
+const LOCAL_CODE = 87;
 
 function parseVersion(value) {
   return String(value || "0")
@@ -75,8 +74,8 @@ export async function checkForAppUpdate() {
 
   const found = [];
   const sources = [
-    `${API_ORIGIN}/api/app/version`,
-    "/version.json",
+    apiUrl("/api/app/version"),
+    assetUrl("version.json"),
     "https://ymparmar.github.io/SHADOW/version.json"
   ];
   for (const url of sources) {

@@ -1,4 +1,6 @@
-# SHADOW v8.3.1
+# SHADOW v8.3.2
+
+SHADOW v8.3.2 sends GitHub Pages and Android WebView API calls to the Vercel backend, loads version.json from the /SHADOW/ path, proxies the USD to INR rate, and hides the Today/Trade stats bar on More.
 
 SHADOW v8.3.1 pins the bottom navigation to the phone viewport, keeps a single active tab, opens More as a full page above the bar, and recovers chat threads when a stored conversation is missing.
 

@@ -1,11 +1,11 @@
-import { $, escapeHtml, loadJson, saveJson } from "./core.js";
+import { $, escapeHtml, loadJson, saveJson , apiOrigin } from "./core.js";
 import { articleIndex } from "./articles.js";
 import { playVideoById, videoIndex } from "./videos.js";
 import { openBookById } from "./books.js";
 import { updatedTodayLabel } from "./freshness.js";
 import { applyTab } from "./nav.js";
 
-const API_ORIGIN = location.hostname.endsWith("github.io") ? "https://shadow-v2-kohl.vercel.app" : "";
+const API_ORIGIN = apiOrigin();
 
 function openTab(tab) {
   applyTab(tab);

@@ -1,4 +1,4 @@
-import { $, escapeHtml, haptic, loadJson, playChime, saveJson, toast } from "./core.js";
+import { $, escapeHtml, haptic, loadJson, playChime, saveJson, toast , apiOrigin } from "./core.js";
 import { liveUpdatedLabel, updatedTodayLabel } from "./freshness.js";
 import { featuredSaved } from "./saved-library.js";
 import { currentlyReading } from "./books.js";
@@ -27,7 +27,7 @@ function switchTab(tab) {
 }
 
 const TOPIC_KEY = "shadow_news_topics_v77";
-const API_ORIGIN = location.hostname.endsWith("github.io") ? "https://shadow-v2-kohl.vercel.app" : "";
+const API_ORIGIN = apiOrigin();
 const TOPICS = ["india", "tech", "business", "sports", "cricket", "science", "health", "entertainment"];
 
 let newsPayload = null;
@@ -338,7 +338,7 @@ async function runCommand(raw) {
 
 async function fallbackIntent(text) {
   try {
-    const origin = location.hostname.endsWith("github.io") ? "https://shadow-v2-kohl.vercel.app" : "";
+    const origin = apiOrigin();
     const res = await fetch(`${origin}/api/command/intent`, {
       method: "POST",
       headers: { "content-type": "application/json" },

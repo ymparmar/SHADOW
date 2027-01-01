@@ -6,6 +6,7 @@ const LEARN_TABS = ["learn", "books", "listen", "articles", "videos", "ai"];
 export function closeMoreSheet() {
   const more = $("#moreSheet");
   if (more) more.hidden = true;
+  document.body.classList.remove("more-open");
 }
 
 export function currentTab() {
@@ -32,6 +33,7 @@ export function openMoreSheet() {
   const more = $("#moreSheet");
   if (!more) return;
   more.hidden = false;
+  document.body.classList.add("more-open");
   $$(".nav-btn").forEach((btn) => btn.classList.toggle("active", btn.id === "btnMoreNav"));
 }
 
@@ -92,7 +94,7 @@ export function closeTopOverlay() {
   }
   const more = $("#moreSheet");
   if (visible(more)) {
-    more.hidden = true;
+    closeMoreSheet();
     syncNavActive(currentTab());
     return true;
   }
