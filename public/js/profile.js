@@ -117,7 +117,7 @@ export function initProfile() {
     await renderUpdateBanner();
     const installBtn = $("#btnInstallUpdateProfile");
     if (!info?.updateAvailable) {
-      if (status) status.textContent = `SHADOW ${info?.localVersion || "8.3.3"} is current.`;
+      if (status) status.textContent = `SHADOW ${info?.localVersion || "8.3.4"} is current.`;
       if (installBtn) installBtn.hidden = true;
       toast("SHADOW is up to date.");
       return;

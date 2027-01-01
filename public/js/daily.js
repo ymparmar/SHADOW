@@ -22,8 +22,8 @@ export function listReminders() {
   return Array.isArray(local) ? local : [];
 }
 
-export function saveReminder({ title, at }) {
-  const row = { id: `r_${Date.now()}`, title, body: title, at };
+export function saveReminder({ title, at, repeat = "" }) {
+  const row = { id: `r_${Date.now()}`, title, body: title, at, repeat: repeat || "" };
   const rows = loadJson(REMINDER_KEY, []);
   rows.unshift(row);
   saveJson(REMINDER_KEY, rows.slice(0, 40));
@@ -107,7 +107,7 @@ export function renderReminders() {
   const rows = listReminders();
   box.innerHTML = rows.map((row) => `
     <article class="news-card">
-      <small>${row.at ? new Date(row.at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) : "Saved"}</small>
+      <small>${row.at ? new Date(row.at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) : "Saved"}${row.repeat === "daily" ? " · Daily" : ""}</small>
       <strong>${escapeHtml(row.title || "Reminder")}</strong>
     </article>
   `).join("") || `<div class="empty-state"><strong>No reminders yet.</strong><p>Ask SHADOW, for example “call Rahul at 6 pm”.</p></div>`;

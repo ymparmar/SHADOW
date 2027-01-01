@@ -1,4 +1,6 @@
-# SHADOW v8.3.3
+# SHADOW v8.3.4
+
+SHADOW v8.3.4 reads natural English, Hinglish, and Hindi commands in India time, and saves reminders, expenses, and notes from Today and Chat without an AI key.
 
 SHADOW v8.3.3 replaces stale chat copy with the current state: Shadow Core commands work without an AI key, and full AI chat needs a free key in Profile → AI Engine.
 
