@@ -25,6 +25,7 @@ object ImportantInboxStore {
             .put("packageName", packageName)
             .put("at", at)
         store(context, row)
+        PiTelegram.deliver(context, "inbox", classified.title, classified.body, important = true)
         return row
     }
 

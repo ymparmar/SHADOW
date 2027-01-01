@@ -33,7 +33,7 @@ export function autoHabitDone(habit, signals = {}) {
 
 export function growthCoach(analysis, goals = [], signals = {}) {
   if (!goals.length) {
-    return { ready: false, message: "Add a goal to start Personal Growth." };
+    return { ready: false, message: "Collecting data. Goals appear automatically from your trends." };
   }
   const helping = [];
   const blocking = [];

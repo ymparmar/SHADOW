@@ -126,6 +126,7 @@ class ActivityTransitionReceiver : BroadcastReceiver() {
             }
             if (event.activityType != DetectedActivity.STILL) {
                 prefs.putString("last_activity", event.activityType.toString())
+                PiTelegram.deliver(context, "live", "Activity", "Activity changed.")
             }
         }
         prefs.apply()

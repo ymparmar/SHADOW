@@ -4,6 +4,34 @@ import { PROVIDERS, getAiConfig, saveAiConfig, testAiConnection } from "./ai-cli
 import { openSheet } from "./sheets.js";
 import { syncNativeAutoTrade } from "./trade.js";
 import { checkForAppUpdate, renderUpdateBanner, startNativeUpdate } from "./updater.js";
+import { TELEGRAM_TOGGLES } from "./pi-telegram.js";
+
+const PI_TG_KEY = "shadow_pi_telegram_v86";
+
+function piTelegramToggles() {
+  return { morning: true, live: true, nudge: true, evening: true, weekly: true, wrapped: true, inbox: true, actions: true, ...loadJson(PI_TG_KEY, {}) };
+}
+
+function renderPiTelegram() {
+  const alerts = getAlertConfig();
+  const status = $("#piTgStatus");
+  const box = $("#piTgToggles");
+  let native = null;
+  try { native = JSON.parse(window.AndroidBridge?.telegramStatus?.() || "null"); } catch { native = null; }
+  const connected = Boolean(native?.connected || (alerts.telegramToken && alerts.telegramChatId));
+  if (status) {
+    status.textContent = connected
+      ? "Using your connected Telegram bot."
+      : "Save the existing Telegram token and chat ID above. P.I. will use that same bot.";
+  }
+  const toggles = native?.toggles || piTelegramToggles();
+  if (box) {
+    box.innerHTML = TELEGRAM_TOGGLES.map((key) => {
+      const on = toggles[key] !== false;
+      return `<div class="row" style="justify-content:space-between;margin-top:10px"><p>${key}</p><button class="switch ${on ? "on" : ""}" data-pi-tg="${key}" aria-pressed="${on}"><i></i></button></div>`;
+    }).join("");
+  }
+}
 
 const EX_KEY = "shadow_exchange_v6";
 
@@ -15,6 +43,25 @@ function fillModels(provider, selected) {
 }
 
 export function initProfile() {
+  const savedAlerts = getAlertConfig();
+  if (savedAlerts.telegramToken && savedAlerts.telegramChatId) {
+    try {
+      window.AndroidBridge?.syncUpiAlerts?.(JSON.stringify({
+        telegramToken: savedAlerts.telegramToken,
+        telegramChatId: savedAlerts.telegramChatId
+      }));
+    } catch { /* browser preview */ }
+  }
+  renderPiTelegram();
+  $("#piTgToggles")?.addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-pi-tg]");
+    if (!btn) return;
+    const on = !btn.classList.contains("on");
+    const next = { ...piTelegramToggles(), [btn.dataset.piTg]: on };
+    saveJson(PI_TG_KEY, next);
+    try { window.AndroidBridge?.telegramToggle?.(btn.dataset.piTg, on ? "true" : "false"); } catch { /* browser preview */ }
+    renderPiTelegram();
+  });
   const cfg = getAiConfig();
   $("#aiProvider").value = cfg.provider;
   $("#aiKey").value = cfg.key;
@@ -87,6 +134,7 @@ export function initProfile() {
       }));
     } catch { /* browser preview */ }
     toast("Alert config saved on this device.");
+    renderPiTelegram();
   });
 
   $("#btnTestTelegram").addEventListener("click", async () => {
@@ -118,7 +166,7 @@ export function initProfile() {
     await renderUpdateBanner();
     const installBtn = $("#btnInstallUpdateProfile");
     if (!info?.updateAvailable) {
-      if (status) status.textContent = `SHADOW ${info?.localVersion || "8.5.1"} is current.`;
+      if (status) status.textContent = `SHADOW ${info?.localVersion || "8.6.0"} is current.`;
       if (installBtn) installBtn.hidden = true;
       toast("SHADOW is up to date.");
       return;

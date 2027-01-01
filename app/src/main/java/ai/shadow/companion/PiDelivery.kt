@@ -30,6 +30,7 @@ object PiDelivery {
             prefs.edit().putString("sent_weekly", day).apply()
         }
         if (prefs.getBoolean("brief_nudge", true)) maybeNudge(context, hour, day)
+        maybeLongSession(context)
         ShadowWidgetProvider.refresh(context)
         schedule(context)
     }
@@ -89,6 +90,20 @@ object PiDelivery {
         prefs.edit().putString("sent_nudge", day).apply()
     }
 
+    private fun maybeLongSession(context: Context) {
+        val usage = AppUsageCollector.snapshot(context)
+        if (!usage.optBoolean("hasPermission")) return
+        val top = usage.optJSONArray("apps")?.optJSONObject(0) ?: return
+        val minutes = top.optInt("minutes")
+        if (minutes < 45) return
+        val day = IstCalendar.dayKey()
+        val prefs = LifeStore.prefs(context)
+        val key = "tg_session_${top.optString("label")}"
+        if (prefs.getString(key, "") == day) return
+        prefs.edit().putString(key, day).apply()
+        PiTelegram.deliver(context, "live", "Long session", "${top.optString("label")} is at $minutes min today.")
+    }
+
     private fun scheduleAt(context: Context, alarm: AlarmManager, hour: Int, minute: Int, kind: String, code: Int) {
         var next = ZonedDateTime.now(IstCalendar.ZONE).withHour(hour).withMinute(minute).withSecond(0).withNano(0)
         if (!next.isAfter(ZonedDateTime.now(IstCalendar.ZONE))) next = next.plusDays(1)
@@ -130,6 +145,20 @@ object PiDelivery {
             .build()
         NotificationHub.notify(context, NotificationHub.notificationId("pi-$id"), notification)
         PresenceStore.save(context, org.json.JSONObject().put("line", body.take(120)).toString())
+        val kind = when (id) {
+            "morning" -> "morning"
+            "evening" -> "evening"
+            "weekly" -> "weekly"
+            else -> "nudge"
+        }
+        val extra = if (id == "evening") " ${nextPlan(context)}" else ""
+        PiTelegram.deliver(context, kind, title, body + extra)
+    }
+
+    private fun nextPlan(context: Context): String {
+        val sleep = LifeSnapshot.build(context).optJSONObject("auto")?.optJSONObject("sleep")
+        val wake = sleep?.optString("wakeIst").orEmpty()
+        return if (wake.isBlank()) "Next-day plan is still collecting." else "Next plan: wake near $wake."
     }
 }
 

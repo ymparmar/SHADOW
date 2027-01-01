@@ -27,6 +27,7 @@ class BootReceiver : BroadcastReceiver() {
             LifeMonitor.start(app)
             SleepSignals.register(app)
             PiDelivery.schedule(app)
+            PiTelegram.start(app)
             val snapshot = AutoTradeStore.snapshot(app)
             val auto = snapshot.optBoolean("auto", false)
             val open = snapshot.optJSONArray("positions")?.length() ?: 0

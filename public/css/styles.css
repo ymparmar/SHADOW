@@ -714,6 +714,28 @@ label.field, .field-label { display: block; font-size: 11px; color: var(--dim); 
 #tab-today.tab-panel.active > * { flex: 0 0 auto; }
 .pi-hero h2 { letter-spacing: 0.08em; }
 .pi-card { border: 1px solid var(--line); border-radius: 22px; padding: 16px; margin: 0 0 12px; background: var(--surface); }
+.life-orb { width: 92px; height: 92px; margin: 8px auto 16px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff6, transparent 42%), radial-gradient(circle, #7c5cff, #1b1438 70%); box-shadow: 0 0 calc(18px + var(--life, 12) * 0.4px) #7c5cff88; animation: lifePulse 3.6s ease-in-out infinite; }
+.life-orb.is-collecting { filter: grayscale(0.4); opacity: 0.7; }
+@keyframes lifePulse { 50% { transform: scale(1.04); } }
+.life-rings { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+.life-ring { text-align: center; }
+.life-ring svg { width: 72px; height: 72px; transform: rotate(-90deg); }
+.life-ring circle { fill: none; stroke: #ffffff22; stroke-width: 8; }
+.life-ring-value { stroke: #8b7cff; stroke-linecap: round; stroke-dasharray: 264; transition: stroke-dashoffset 0.8s ease; }
+.life-ring strong, .life-ring span { display: block; }
+.life-ring span { color: var(--muted); font-size: 12px; }
+.life-split { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.life-clock, .life-map, .life-spark { width: 100%; background: #0b0d18; border-radius: 18px; }
+.life-clock line, .life-spark polyline, .life-map polyline { stroke: #8b7cff; stroke-width: 2; fill: none; }
+.life-map circle { fill: #f4f1ea; }
+.life-map text { fill: #f4f1ea; font-size: 6px; }
+.life-skeleton { border: 1px dashed var(--line); border-radius: 18px; padding: 14px; margin: 8px 0; }
+.story-stage { position: fixed; inset: 0; z-index: 40; background: #070814; color: #f4f1ea; padding: 28px 22px; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+.story-stage[hidden] { display: none; }
+.story-progress { display: flex; gap: 6px; }
+.story-progress i { flex: 1; height: 3px; background: #ffffff33; border-radius: 99px; }
+.story-progress i.on { background: #fff; }
+.story-stage h2 { font-size: 48px; margin: 0; }
 .core-stage {
   position: relative;
   display: grid;

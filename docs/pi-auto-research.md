@@ -295,3 +295,99 @@ Suggestion examples that follow from the sources above:
 - It will not diagnose depression, anxiety, or a sleep disorder.
 - It will not require the user to type a diary, a mood, or a habit in order to see the day. Manual entry remains available and overrides the estimate.
 - It will not claim Health Connect or Sleep API results on a device where those APIs are missing. The fallback and its lower confidence are shown instead.
+
+## 6. From a measured day to an action, a story, and a dashboard
+
+v8.6.0 treats a P.I. insight as raw material. The phone already measured the day. The next step is a concrete action, a story the person can swipe, and a dashboard that only draws numbers that exist. The products and papers below are the design references. SHADOW does not copy their scores, and it does not invent a readiness number when the underlying signal is missing.
+
+### Apple Journal, Screen Time, and Focus
+
+Apple Journal builds writing suggestions on the device from workouts, media, communications, photos, significant locations, and logged state of mind. The person chooses which categories feed suggestions, and notifications can follow routines rather than a fixed clock. Source: [Apple Newsroom, Journal](https://www.apple.com/newsroom/2023/12/apple-launches-journal-app-a-new-app-for-reflecting-on-everyday-moments/) and [Journaling Suggestions & Privacy](https://www.apple.com/legal/privacy/data/en/journaling-suggestions/).
+
+Screen Time reports app and website time and lets the person set allowances and schedules. Source: [Set up Screen Time](https://support.apple.com/en-gb/guide/iphone/iphbfa595995/ios). Focus silences chosen notifications and can turn on by time, location, or app. Source: [Set up a Focus](https://support.apple.com/en-in/guide/iphone/iphd6288a67f/ios).
+
+SHADOW takeaway: a story card should be assembled from moments the phone already recorded, and a focus action should point at the system control the person already has, not at a fake lock inside SHADOW.
+
+### Spotify Wrapped
+
+Wrapped is a data story with explicit counting rules. A song counts after more than 30 seconds. Totals use actual listening time. Rankings use the metric that fits the story: plays for songs, weighted streams for artists, minutes for podcasts. A personalized Wrapped requires a minimum amount of real listening. Private sessions can count toward minutes without shaping taste stories. Sources: [How Wrapped is calculated](https://support.spotify.com/us/article/spotify-wrapped-calculation/), [2025 methodology](https://newsroom.spotify.com/2025-12-05/wrapped-methodology-explained/), [2026 Wrapped explained](https://newsroom.spotify.com/2026-12-02/wrapped-explained-listening-receipts/).
+
+SHADOW takeaway: Life Story and monthly Wrapped cards use only recorded minutes, places, sleep, and spend. If the month does not yet have those records, the card says it is still collecting. No placeholder totals.
+
+### WHOOP Recovery and Oura Readiness
+
+WHOOP Recovery is a morning 0–100 score from the previous day and sleep: resting heart rate, HRV, respiratory rate, sleep, skin temperature, and blood oxygen. Green is 67–100, yellow 34–66, red 0–33. The score does not change during the day unless sleep is edited. Sources: [WHOOP 101](https://developer.whoop.com/docs/whoop-101/), [How WHOOP Recovery works](https://www.whoop.com/us/en/thelocker/how-does-whoop-recovery-work-101/).
+
+Oura Readiness is also 0–100, from recovery, sleep, and body-balance contributors, compared with the person's own baseline. Some contributors need about two weeks. Bands are 85–100 optimal, 70–84 good, 60–69 fair, and below 60 pay attention. Sources: [Readiness Score](https://support.ouraring.com/hc/en-us/articles/360025589793-Readiness-Score), [Readiness Contributors](https://ouraringhelp.zendesk.com/hc/en-us/articles/360057791533-Readiness-Contributors).
+
+SHADOW takeaway: the Life OS rings are sleep, focus, movement, and balance, each computed only from signals SHADOW actually has (sleep duration, non-social foreground time, steps or places, and the spread between those). A missing signal leaves that ring in a collecting state. SHADOW does not present these rings as WHOOP or Oura scores, and it does not claim HRV.
+
+### Rise Science sleep debt
+
+Rise compares sleep actually obtained with a personal sleep need over a rolling 14 nights. A shortfall adds debt. Extra sleep pays it down. Recent nights weigh more: last night is about 15 percent, and the other 85 percent is spread across the prior 13 nights. Rise recommends keeping debt under five hours. Sources: [How sleep debt is calculated](https://help.risescience.com/hc/en-us/articles/40621334445335-How-is-my-sleep-debt-calculated), [Why debt can rise after a good night](https://help.risescience.com/hc/en-us/articles/40610367729687-Why-did-my-sleep-debt-go-up-even-though-I-slept-well).
+
+SHADOW takeaway: sleep-debt actions wait until at least three recorded nights exist. The need is the median of those recorded nights, not a guessed 8 hours. Debt is the sum of shortfalls against that median. Wind-down, bedtime, and wake-alarm actions use the person's own median bedtime and wake time.
+
+### Google Digital Wellbeing
+
+Digital Wellbeing shows screen time, opens, and notifications. App timers close an app when the daily limit is used and reset at midnight. Focus mode pauses chosen apps and can follow a schedule. Sources: [Android Help](https://support.google.com/android/answer/9346420?hl=en), [Focus mode](https://blog.google/products-and-platforms/platforms/android/android-focus-mode/), [Digital Wellbeing on Play](https://play.google.com/store/apps/details?id=com.google.android.apps.wellbeing).
+
+SHADOW takeaway: when social or reels time is high, SHADOW can save a focus plan and a nudge reminder itself, and it can open Digital Wellbeing so the person sets the system app limit. SHADOW does not silently change another app's timer.
+
+### Implementation intentions
+
+An implementation intention is an if-then plan: when situation X happens, I will do Y. Gollwitzer and Sheeran (2006) pooled 94 tests and reported a medium-to-large effect on goal attainment (d = .65). A later review of 642 tests found a smaller overall effect (d = .36, about .35 after a publication-bias adjustment) and larger effects when the plan used a contingent if-then format. Sources: [Gollwitzer & Sheeran 2006](https://doi.org/10.1016/s0065-2601(06)38002-1), [Sheeran et al. 2024](https://www.tandfonline.com/doi/full/10.1080/10463283.2024.2334563).
+
+SHADOW takeaway: each action names the cue and the act. "If social time is already high, remind me at the usual peak hour." Place actions are arrive and leave rules on a recorded cluster, not a vague "be more present."
+
+### BJ Fogg, Tiny Habits
+
+The Fogg Behavior Model says a behavior happens when motivation, ability, and a prompt meet. Tiny Habits anchors a very small behavior to a routine the person already does: "After I …, I will …." Sources: [Fogg Behavior Model](https://behaviordesign.stanford.edu/resources/fogg-behavior-model), [Tiny Habits recipes](https://www.tinyhabits.com/welcome/).
+
+SHADOW takeaway: a detected habit becomes a short reminder at the usual time, not a large new program. The one-tap apply is the prompt. Auto-pilot is off until the person turns that action type on.
+
+### Just-in-time adaptive interventions
+
+A JITAI delivers the right support at the right time by adapting to the person's current state and context. Nahum-Shani and colleagues name six parts: distal outcome, proximal outcomes, decision points, intervention options, tailoring variables, and decision rules. Support should arrive when the person is vulnerable or has an opportunity, and is receptive. Sources: [Nahum-Shani et al., Annals of Behavioral Medicine](https://pmc.ncbi.nlm.nih.gov/articles/PMC5364076/), [JITAI organizing paper](https://cmapspublic2.ihmc.us/rid=1P0PJNP7V-12LPKBQ-273F/Nahum-Shanietal.-2014-Justintimeadaptiveinterventions(jitais)Ano.pdf).
+
+SHADOW takeaway: decision points are the measured events already on the phone: sleep debt after nights accumulate, social minutes crossing a recorded threshold, steps below the person's own median, a calendar day with several events, arrival at a clustered place, and spend above the person's usual day. The default option is a suggestion. Auto-apply is a separate switch per action type. Every executed action is logged and can be undone.
+
+### Android actions SHADOW can actually fire
+
+A wake alarm uses `AlarmClock.ACTION_SET_ALARM` with hour, minutes, and a message. The calling app needs `com.android.alarm.permission.SET_ALARM`. Source: [AlarmClock](https://developer.android.com/reference/android/provider/AlarmClock) and [common intents](https://developer.android.com/guide/components/intents-common).
+
+A place map can draw recorded coordinates without a key. If OpenStreetMap tiles are shown, the tile policy requires the exact tile URL, visible attribution, and no bulk prefetch. Source: [OSM tile usage policy](https://operations.osmfoundation.org/policies/tiles/) and [attribution guidelines](https://osmfoundation.org/wiki/Licence/Attribution_Guidelines). SHADOW draws the place timeline from on-device coordinates first, so the map still works offline.
+
+### What v8.6.0 will not do
+
+- It will not auto-apply an action until that action type is switched on.
+- It will not show a score, a story total, or a Wrapped number that was not computed from stored records.
+- It will not treat a Life OS ring as a medical readiness score.
+- It will not download map tiles in the background for offline packs.
+
+## 7. Telegram delivery from the phone
+
+SHADOW already has Telegram configured. Profile stores the bot token and chat id in `shadow_alert_config_v5`, Save Alerts copies them into Android `UpiAlertStore`, and trade alerts read the same pair from `AutoTradeStore`. Existing sends use `sendMessage` only. Nothing in SHADOW currently calls `getUpdates` or sets a webhook. v8.6.0 reuses that saved token and chat id. It does not add a second bot setup.
+
+BotFather is still how a Telegram bot is created, and the token remains the bot password. Sources: [BotFather](https://t.me/BotFather), [bot tutorial](https://core.telegram.org/bots/tutorial), [bots introduction](https://core.telegram.org/bots). SHADOW does not ask the person to repeat that setup.
+
+### Sending and receiving without a SHADOW server
+
+All Bot API calls are HTTPS requests to `https://api.telegram.org/bot<token>/METHOD`. `sendMessage` needs `chat_id` and `text`. `parse_mode=HTML` allows a small set of tags, so the app must escape `<`, `>`, and `&` in life text. `sendPhoto` uploads a PNG as multipart form data. `reply_markup` can attach an inline keyboard whose buttons carry `callback_data`. Source: [Telegram Bot API](https://core.telegram.org/bots/api).
+
+Updates arrive either by webhook or by `getUpdates`. The two cannot run together. `getUpdates` returns `Update` objects, including `message` and `callback_query`. The app confirms them by calling again with `offset` set to the last `update_id + 1`. A `callback_query` must be answered with `answerCallbackQuery`. Sources: [getUpdates](https://core.telegram.org/bots/api#getupdates), [Bots FAQ](https://core.telegram.org/bots/faq/).
+
+SHADOW polls from the phone with WorkManager, and only when the existing token and chat id are already saved. The first poll records the current offset and ignores older messages, so a backlog is not replayed. If `getWebhookInfo` shows a webhook URL, SHADOW does not call `deleteWebhook` and does not poll, because that would steal updates from whatever already owns the bot. Outbound P.I. messages still use `sendMessage` and `sendPhoto`. No SHADOW server stores the life text.
+
+### Rate limits and retries
+
+In one chat, bots should avoid more than about one message per second. A flood response is HTTP 429 with `parameters.retry_after` in seconds. The sender must wait that long before repeating the request. Sources: [Bots FAQ broadcasting limits](https://core.telegram.org/bots/faq/#broadcasting-to-users), [ResponseParameters](https://core.telegram.org/bots/api#responseparameters).
+
+SHADOW also rate-limits live "now" updates to one per 30 minutes, and it holds those updates during quiet hours unless the item is marked important. Failed sends stay in an on-device queue with backoff. Offline sends wait in the same queue.
+
+### What the research requires of the product
+
+- P.I. uses the Telegram bot already saved in Profile. The status line says "Using your connected Telegram bot."
+- Every Telegram message is built from recorded P.I. data. If the data is missing, the bot says it is still collecting. The existing Test Telegram button stays the only test send.
+- Buttons Apply, Snooze, and Undo are processed by polling, not by a webhook server.
+- Commands `/now`, `/today`, `/next`, and `/week`, plus short Hinglish questions, reply from the same on-device snapshot.

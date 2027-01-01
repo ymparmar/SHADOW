@@ -7,6 +7,7 @@ import { buildInsights } from "./pi-engine.js";
 import { analyzeLife, answerAnalysis } from "./pi-analysis.js";
 import { GOAL_AREAS, autoHabitDone, goalProgress, growthCoach, habitStreak, learnForGoal, milestoneFor, weeklyGrowthReport } from "./pi-growth.js";
 import { hasLiveAi, completeChat } from "./ai-client.js";
+import { bindLifeOs, lifeReply, renderLifeOs } from "./pi-lifeos.js";
 
 const DISMISS_KEY = "shadow_pi_dismiss_v84";
 const SNOOZE_KEY = "shadow_pi_snooze_v84";
@@ -108,13 +109,15 @@ export function openPiSegment(segment) {
 }
 
 export function analysisReply(question) {
-  return answerAnalysis(question, currentAnalysis());
+  return lifeReply(question) || answerAnalysis(question, currentAnalysis());
 }
 
 function showSegment(segment) {
   $("#piNow").hidden = segment !== "now";
+  if ($("#piLife")) $("#piLife").hidden = segment !== "life";
   $("#piAnalysis").hidden = segment !== "analysis";
   $("#piGrowth").hidden = segment !== "growth";
+  if (segment === "life") renderLifeOs();
   document.querySelectorAll("[data-pi-seg]").forEach((btn) => btn.classList.toggle("active", btn.dataset.piSeg === segment));
 }
 
@@ -292,6 +295,8 @@ export function initPi() {
   renderAnalysis();
   renderGrowth();
   renderAuto();
+  renderLifeOs();
+  bindLifeOs();
   $("#btnEnableAuto")?.addEventListener("click", () => {
     if (window.AndroidBridge?.enableAutoMode) {
       window.AndroidBridge.enableAutoMode();

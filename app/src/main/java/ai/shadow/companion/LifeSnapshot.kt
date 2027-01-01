@@ -143,6 +143,8 @@ object LifeSnapshot {
                 JSONObject()
                     .put("label", cluster.label)
                     .put("name", cluster.name)
+                    .put("lat", cluster.lat)
+                    .put("lon", cluster.lon)
                     .put("visits", cluster.visits)
                     .put("dwellMin", cluster.dwellMin)
                     .put("confidence", cluster.confidence)
@@ -164,6 +166,7 @@ object LifeSnapshot {
             .put("suggestions", suggestionJson)
             .put("clusters", clusterJson)
             .put("collecting", mood.confidence == 0 && visits.length() == 0 && !usage.optBoolean("hasPermission"))
+            .put("stepMedian", LifeStore.prefs(context).getInt("step_median", 0).takeIf { it > 0 } ?: JSONObject.NULL)
     }
 
     private fun nightJson(night: SleepNight): JSONObject = JSONObject()

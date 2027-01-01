@@ -52,6 +52,7 @@ object LocationStore {
             last.put("departedIst", IstCalendar.formatIst(now))
             last.put("durationMin", maxOf(1, ((now - last.optLong("arrivedAt")) / 60000L).toInt()))
             LifeStore.saveVisit(context, last)
+            PiTelegram.deliver(context, "live", "Left place", last.optString("label").ifBlank { last.optString("place") })
         }
         val row = JSONObject()
             .put("id", "plc_$now")
@@ -67,6 +68,7 @@ object LocationStore {
             .put("durationMin", 1)
             .put("label", placeLabel(context, lat, lon, now))
         LifeStore.saveVisit(context, row)
+        PiTelegram.deliver(context, "live", "Arrived", row.optString("label").ifBlank { row.optString("place") })
         val next = JSONArray().put(row)
         val keep = minOf(rows.length(), 199)
         for (i in 0 until keep) next.put(rows.get(i))
