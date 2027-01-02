@@ -156,7 +156,7 @@ export function parseGrabOnDealsHtml(html) {
   const re = /<p data-type="dealName"[^>]*title="([^"]+)"[^>]*>[\s\S]*?<span data-type="byMerc">By\s*([^<]+)<\/span>[\s\S]*?<p class="price">₹\s*([0-9,]+)\s*(?:<strike>₹\s*([0-9,]+)<\/strike>)?/gi;
   let match;
   while ((match = re.exec(text))) {
-    const title = decodeXml(match[1]).trim();
+    const title = cleanDealTitle(decodeXml(match[1]).trim());
     const store = decodeXml(match[2]).trim();
     const price = Number(match[3].replace(/,/g, ""));
     const mrp = match[4] ? Number(match[4].replace(/,/g, "")) : null;
@@ -179,6 +179,14 @@ export function parseGrabOnDealsHtml(html) {
 function inner(block, tag) {
   const match = String(block).match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`, "i"));
   return match ? match[1].replace(/<!\[CDATA\[|\]\]>/g, "").trim() : "";
+}
+
+export function cleanDealTitle(title) {
+  return String(title || "")
+    .replace(/\s*\|\s*Sort\s*-\s*[^|]+/gi, "")
+    .replace(/\s*\|\s*(Discount High to Low|Price Low to High|Popularity|Newest First)\s*$/gi, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
 }
 
 function decodeXml(value) {
@@ -282,7 +290,7 @@ async function loadDealMagnetFeed() {
     const parsed = parseDealMagnetDescription(item.description);
     return {
       id: item.link,
-      title: item.title,
+      title: cleanDealTitle(item.title),
       store: storeFromText(`${item.title} ${item.description} ${item.link}`),
       priceInr: parsed.priceInr ?? parseInr(item.title),
       mrpInr: parsed.mrpInr,
@@ -366,6 +374,7 @@ export async function searchDeals(rawQuery, { lat, lon } = {}) {
     items: unique.slice(0, 40),
     coupons: (couponPayload.items || []).slice(0, 20),
     couponLinks: couponPayload.storeLinks || [],
+    olderCoupons: couponPayload.olderItems || [],
     fallbacks: fallbackLinks(query),
     nearbyMapsUrl: nearbyMapsUrl(query, lat, lon),
     note: unique.length
@@ -376,7 +385,7 @@ export async function searchDeals(rawQuery, { lat, lon } = {}) {
   return payload;
 }
 
-const FOOD_DENY = /\b(coffee table|tea table|center table|centre table|side table|mattress|furniture|sofa|chair|cup set|mug|saucer|electronics|laptop|iphone|mobile|headphone|earbud|diya|pooja|powerbank|power bank|foundation|compact powder|skin care|skincare|cosmetic|makeup|condom|beard|moustache|lunch box|tiffin|water bottle)\b/;
+const FOOD_DENY = /\b(coffee table|tea table|center table|centre table|side table|mattress|furniture|sofa|chair|cup set|mug|saucer|electronics|laptop|iphone|mobile|headphone|earbud|diya|pooja|powerbank|power bank|foundation|compact powder|skin care|skincare|cosmetic|makeup|condom|beard|moustache|lunch box|tiffin|water bottle|tobacco|cigarette|alcohol|beer|wine|fashion|apparel)\b/;
 const FOOD_ALLOW = /\b(atta|grocery|biryani|pizza|burger|milk|rice|dal|paneer|chocolate|granola|bread|peanut butter|instant coffee|coffee powder|tea powder|snack|juice|protein powder|swiggy|zomato|blinkit|zepto|bigbasket|instamart|eatsure|dominos|domino'?s)\b/;
 
 export function isFoodDeal(item) {
@@ -417,7 +426,10 @@ export async function trendingDeals(rawCategory = "all", mode = "shopping") {
   }
   if (grabon.status === "fulfilled") {
     sources.push("grabon-deals");
-    items.push(...grabon.value.map((item) => ({ ...item, category: categoryOf(item.title) })));
+    items.push(...grabon.value.map((item) => {
+      const title = cleanDealTitle(item.title);
+      return { ...item, title, category: categoryOf(title) };
+    }));
   } else {
     errors.push(`GrabOn: ${grabon.reason?.message || "unavailable"}`);
   }

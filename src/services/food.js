@@ -1,6 +1,6 @@
 import { extractProductQuery } from "./intent.js";
 import { fetchCoupons } from "./coupons.js";
-import { parseRssItems, parseDealMagnetDescription, sanitizeQuery, isFoodDeal } from "./deals.js";
+import { parseRssItems, parseDealMagnetDescription, sanitizeQuery, isFoodDeal, cleanDealTitle } from "./deals.js";
 
 const UA =
   "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
@@ -32,7 +32,7 @@ async function loadDealMagnetFood(query) {
       const parsed = parseDealMagnetDescription(item.description);
       return {
         id: item.link,
-        title: item.title,
+        title: cleanDealTitle(item.title),
         store: /swiggy|zomato|blinkit|zepto|bigbasket|instamart|domino|eatsure/i.test(`${item.title} ${item.description}`)
           ? (item.title.match(/swiggy|zomato|blinkit|zepto|bigbasket|instamart|domino'?s?|eatsure/i) || ["Deal feed"])[0]
           : "Deal feed",
@@ -101,6 +101,7 @@ export async function searchFood(rawQuery) {
     errors,
     items: items.slice(0, 30),
     coupons: (couponPayload.items || []).slice(0, 30),
+    olderCoupons: couponPayload.olderItems || [],
     fallbacks: FOOD_SEARCH_LINKS.map((row) => ({
       store: row.store,
       url: row.url(query),

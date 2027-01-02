@@ -30,6 +30,11 @@ test("appearance tokens keep WCAG AA text contrast", () => {
   assert.ok(contrast("#142033", "#f4f6fb") >= 4.5);
   assert.ok(contrast("#f7f7f7", "#000000") >= 4.5);
   assert.ok(contrast("#3d4c66", "#f4f6fb") >= 4.5);
+  assert.ok(contrast("#ffffff", "#0b6f86") >= 4.5);
+  assert.ok(contrast("#061018", "#5ee7f5") >= 4.5);
+  const styles = fs.readFileSync(path.join(ROOT, "public/css/styles.css"), "utf8");
+  assert.match(styles, /\.deal-card \.primary-btn \{ color: var\(--on-accent\); background: var\(--accent\); \}/);
+  assert.doesNotMatch(styles, /\.deal-card \.primary-btn, \.deal-card \.ghost-btn[\s\S]{0,180}color: inherit/);
 });
 
 test("UI chrome uses Lucide icons instead of emoji", () => {

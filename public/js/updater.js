@@ -1,7 +1,7 @@
 import { apiUrl, assetUrl } from "./core.js";
 
-const LOCAL_VERSION = "8.6.6";
-const LOCAL_CODE = 100;
+const LOCAL_VERSION = "8.6.7";
+const LOCAL_CODE = 101;
 
 function parseVersion(value) {
   return String(value || "0")
