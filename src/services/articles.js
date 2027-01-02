@@ -1,4 +1,5 @@
 import { decodeXml, stripHtml } from "./aiFeed.js";
+import { parseNewsDate } from "./newsDigest.js";
 import { ARTICLE_CATALOG, ARTICLE_CATEGORIES, articleStats } from "../data/articlesCatalog.js";
 
 const UA = "SHADOW-Learn/7.9 (personal reading app)";
@@ -29,7 +30,9 @@ export function parseArticleRss(xml, source, category) {
     const title = stripHtml(inner(block, "title"));
     const link = decodeXml(inner(block, "link") || inner(block, "guid") || (block.match(/<link[^>]+href="([^"]+)"/i)?.[1] || "")).trim();
     if (!title || !/^https?:\/\//i.test(link)) continue;
-    const published = Date.parse(inner(block, "pubDate") || inner(block, "published") || inner(block, "updated") || "");
+    const publishedAt = parseNewsDate(
+      inner(block, "pubDate") || inner(block, "published") || inner(block, "updated") || inner(block, "dc:date") || ""
+    );
     const image = (block.match(/<media:thumbnail[^>]+url="([^"]+)"/i) || block.match(/<media:content[^>]+url="([^"]+)"/i) || block.match(/<enclosure[^>]+url="([^"]+)"[^>]+type="image\//i) || [])[1] || "";
     items.push({
       image: /^https:\/\//i.test(image) ? image : "",
@@ -43,7 +46,7 @@ export function parseArticleRss(xml, source, category) {
       why: `Live headline from ${source}. Open the original page to read it. SHADOW does not copy the article text.`,
       access: "link",
       live: true,
-      publishedAt: Number.isFinite(published) ? new Date(published).toISOString() : null
+      publishedAt
     });
   }
   return items;
@@ -73,20 +76,48 @@ export async function getArticles({ refresh = false } = {}) {
     const xml = await fetchText(feed.url);
     return parseArticleRss(xml, feed.source, feed.category).slice(0, 6);
   }));
-  const live = settled.flatMap((row) => (row.status === "fulfilled" ? row.value : []));
+  const parsed = settled.flatMap((row) => (row.status === "fulfilled" ? row.value : []));
+  const split = splitLiveArticles(parsed);
   const payload = {
     ok: true,
     fetchedAt: new Date().toISOString(),
     categories: ARTICLE_CATEGORIES,
     curated: ARTICLE_CATALOG,
-    live,
-    stats: { ...articleStats(), live: live.length },
-    note: live.length
+    live: split.live,
+    archive: split.archive,
+    stats: { ...articleStats(), live: split.live.length, archive: split.archive.length },
+    note: split.live.length
       ? "Curated essays open on the original site. Live headlines come from public RSS feeds. SHADOW does not paste copyrighted article text."
-      : "Live article feeds did not return items. Curated original links are still listed. No placeholder articles are shown."
+      : "No fresh live articles right now. Curated original links are still listed. No placeholder articles are shown."
   };
   liveCache = { at: Date.now(), payload };
   return { ...payload, cached: false };
+}
+
+export const ARTICLE_FRESH_MS = 30 * 24 * 60 * 60 * 1000;
+
+export function splitLiveArticles(items, now = Date.now()) {
+  const live = [];
+  const archive = [];
+  for (const item of items || []) {
+    const published = Date.parse(item?.publishedAt || "");
+    if (Number.isFinite(published) && now - published <= ARTICLE_FRESH_MS && published - now < 2 * 60 * 60 * 1000) live.push(item);
+    else archive.push(item);
+  }
+  const byDate = (a, b) => Date.parse(b.publishedAt || 0) - Date.parse(a.publishedAt || 0);
+  live.sort(byDate);
+  archive.sort(byDate);
+  return { live, archive };
+}
+
+export function presentArticleCatalog(articles, now = Date.now()) {
+  const split = splitLiveArticles([...(articles?.live || []), ...(articles?.archive || [])], now);
+  return {
+    ...(articles || {}),
+    live: split.live,
+    archive: split.archive,
+    stats: { ...(articles?.stats || {}), live: split.live.length, archive: split.archive.length }
+  };
 }
 
 export function resetArticleCache() {

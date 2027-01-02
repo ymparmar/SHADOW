@@ -6,11 +6,25 @@ import { hydrateMedia, mediaImg } from "./media.js";
 const API_ORIGIN = apiOrigin();
 let payload = null;
 
+function articleDateLabel(iso) {
+  const ms = Date.parse(iso || "");
+  if (!Number.isFinite(ms)) return "";
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Kolkata",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true
+  }).format(new Date(ms)).replace(/\b(am|pm)\b/i, (part) => part.toUpperCase()) + " IST";
+}
+
 function cards(rows) {
   return rows.map((item) => `
     <article class="learn-card">
       ${item.image ? mediaImg(item.image, "") : ""}
-      <small>${escapeHtml(item.source)} · ${escapeHtml(item.author || item.source)}${item.minutes ? ` · ${item.minutes} min` : ""}</small>
+      <small>${escapeHtml(item.source)} · ${escapeHtml(item.author || item.source)}${item.minutes ? ` · ${item.minutes} min` : ""}${item.publishedAt ? ` · ${escapeHtml(articleDateLabel(item.publishedAt))}` : ""}</small>
       <strong>${escapeHtml(item.title)}</strong>
       <p>${escapeHtml(item.why)}</p>
       <div class="row">
@@ -40,13 +54,19 @@ function render() {
     const hay = `${item.title} ${item.source} ${item.category}`.toLowerCase();
     if (q && !hay.includes(q)) return false;
     return filter === "all" || item.category === filter;
-  });
+  }).sort((a, b) => Date.parse(b.publishedAt || 0) - Date.parse(a.publishedAt || 0));
+  const archive = (payload.archive || []).filter((item) => {
+    const hay = `${item.title} ${item.source} ${item.category}`.toLowerCase();
+    if (q && !hay.includes(q)) return false;
+    return filter === "all" || item.category === filter;
+  }).sort((a, b) => Date.parse(b.publishedAt || 0) - Date.parse(a.publishedAt || 0));
   meta.textContent = `${updatedTodayLabel(payload.generatedAt || payload.fetchedAt)} · ${curated.length} curated · ${live.length} live`;
   box.innerHTML = `
     <h3>Must-read essays</h3>
     ${cards(curated) || `<div class="empty-state"><strong>No curated essays matched.</strong></div>`}
     <h3>Live feeds</h3>
-    ${cards(live) || `<div class="empty-state"><strong>Live feeds are empty right now.</strong><p>SHADOW does not invent headlines.</p></div>`}
+    ${cards(live) || `<div class="empty-state"><strong>No fresh live articles right now.</strong><p>SHADOW does not invent headlines.</p></div>`}
+    ${archive.length ? `<h3>Archive</h3>${cards(archive)}` : ""}
   `;
   hydrateMedia(box);
 }
@@ -55,11 +75,11 @@ async function load({ refresh = false } = {}) {
   const meta = $("#articlesMeta");
   if (meta) meta.textContent = refresh ? "Refreshing live feeds…" : "Fetching live article feeds…";
   try {
-    const cached = JSON.parse(localStorage.getItem("shadow_articles_v79") || "null");
+    const cached = JSON.parse(localStorage.getItem("shadow_articles_v866") || "null");
     if (!refresh && cached) payload = cached;
     const res = await fetch(`${API_ORIGIN}/api/articles${refresh ? "?refresh=1" : ""}`);
     payload = await res.json();
-    localStorage.setItem("shadow_articles_v79", JSON.stringify(payload));
+    localStorage.setItem("shadow_articles_v866", JSON.stringify(payload));
     if (!res.ok) throw new Error(payload.error || "Articles unavailable");
   } catch (err) {
     payload = { curated: [], live: [], fetchedAt: new Date().toISOString(), note: err.message };

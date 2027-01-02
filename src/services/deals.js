@@ -24,7 +24,7 @@ const CATEGORY_KEYWORDS = {
   mobiles: ["iphone", "mobile", "phone", "galaxy", "pixel", "oneplus", "redmi", "realme", "vivo", "oppo", "5g"],
   fashion: ["shirt", "shoe", "sneaker", "dress", "jean", "kurta", "saree", "nike", "adidas", "watch", "bag", "tshirt", "t-shirt"],
   home: ["kitchen", "bed", "sofa", "furniture", "lamp", "curtain", "mattress", "cooker", "mixer", "vacuum"],
-  grocery: ["atta", "rice", "oil", "soap", "shampoo", "dal", "sugar", "tea", "coffee", "masala", "grocery"]
+  grocery: ["atta", "rice", "oil", "soap", "shampoo", "dal", "sugar", "masala", "grocery"]
 };
 
 function cached(key) {
@@ -376,11 +376,15 @@ export async function searchDeals(rawQuery, { lat, lon } = {}) {
   return payload;
 }
 
+const FOOD_DENY = /\b(coffee table|tea table|center table|centre table|side table|mattress|furniture|sofa|chair|cup set|mug|saucer|electronics|laptop|iphone|mobile|headphone|earbud|diya|pooja|powerbank|power bank|foundation|compact powder|skin care|skincare|cosmetic|makeup|condom|beard|moustache|lunch box|tiffin|water bottle)\b/;
+const FOOD_ALLOW = /\b(atta|grocery|biryani|pizza|burger|milk|rice|dal|paneer|chocolate|granola|bread|peanut butter|instant coffee|coffee powder|tea powder|snack|juice|protein powder|swiggy|zomato|blinkit|zepto|bigbasket|instamart|eatsure|dominos|domino'?s)\b/;
+
 export function isFoodDeal(item) {
   const hay = `${item?.title || ""} ${item?.store || ""}`.toLowerCase();
+  if (FOOD_DENY.test(hay)) return false;
   if (/\b(swiggy|zomato|blinkit|zepto|bigbasket|instamart|eatsure|dominos|domino'?s)\b/.test(hay)) return true;
   if (/\b(domino game|soap dish|exercise|gym|powerbank|maker|dispenser|organizer|dog|puppy|pet)\b/.test(hay)) return false;
-  return /\b(atta|grocery|biryani|pizza|burger|milk|rice|dal|paneer|chocolate|coffee|tea|granola|ghee|bread)\b/.test(hay);
+  return FOOD_ALLOW.test(hay);
 }
 
 export function filterDealsForMode(items, mode = "shopping", category = "all") {

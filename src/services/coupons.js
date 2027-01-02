@@ -42,20 +42,26 @@ export function parseGrabOnCouponsHtml(html, fallbackStore = "Store") {
   const parts = text.split('<div class="gc-box');
   const coupons = [];
   for (const part of parts.slice(1)) {
-    const chunk = part.slice(0, 2500);
+    const chunk = part.slice(0, 6000);
     const merchant = decode((chunk.match(/data-merchant="([^"]+)"/) || [])[1] || fallbackStore);
     const code = decode((chunk.match(/data-code="([^"]*)"/) || [])[1] || "");
     const date = (chunk.match(/data-date="([^"]+)"/) || [])[1] || "";
     const title = decode(((chunk.match(/<p class="title"[^>]*>(.*?)<\/p>/i) || [])[1] || "").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
     const cid = (chunk.match(/data-cid="([^"]+)"/) || [])[1] || title;
-    if (!title || /^sort by tags$/i.test(title)) continue;
+    const expiryLabel = decode(((chunk.match(/Valid Till:\s*([^<]+)/i) || [])[1] || "")).replace(/\s+/g, " ").trim();
+    if (!isUsableCouponTitle(title)) continue;
+    const updatedAt = parseCouponStamp(date);
+    const expiresAt = parseCouponExpiry(expiryLabel);
     coupons.push({
       id: `grabon-${cid}`,
       store: merchant,
       title,
       code: code && !/activated/i.test(code) ? code : "",
       codeLabel: code || "",
-      updatedAt: date,
+      updatedAt,
+      expiresAt,
+      expiryLabel: expiryLabel || "",
+      dateLabel: couponDateLabel({ updatedAt, expiresAt, expiryLabel }),
       url: STORE_COUPON_PAGES.find((row) => row.store.toLowerCase().includes(merchant.toLowerCase().split(".")[0]))?.url
         || `https://www.grabon.in/${merchant.toLowerCase().replace(/[^a-z0-9]+/g, "")}-coupons/`,
       source: "grabon-coupons",
@@ -108,6 +114,81 @@ async function fetchText(url) {
   }
 }
 
+export const COUPON_FRESH_MS = 45 * 24 * 60 * 60 * 1000;
+
+export function isUsableCouponTitle(title) {
+  const text = String(title || "").trim();
+  if (!text || /^sort by tags$/i.test(text)) return false;
+  if (/cpn\.CouponName|'\s*\+\s*cpn\.|CouponName\s*\+/i.test(text)) return false;
+  if (/^['"`]\s*\+/.test(text)) return false;
+  return true;
+}
+
+export function parseCouponStamp(value) {
+  const raw = String(value || "").trim();
+  if (!raw) return null;
+  const local = raw.match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}(?::\d{2})?)$/);
+  const ms = Date.parse(local ? `${local[1]}T${local[2].length === 5 ? `${local[2]}:00` : local[2]}+05:30` : raw);
+  return Number.isFinite(ms) ? new Date(ms).toISOString() : null;
+}
+
+export function parseCouponExpiry(value) {
+  const raw = String(value || "").replace(/\([^)]*\)/g, "").trim();
+  if (!raw) return null;
+  const ms = Date.parse(`${raw} 23:59:59 +0530`);
+  return Number.isFinite(ms) ? new Date(ms).toISOString() : null;
+}
+
+function istDayLabel(iso) {
+  const ms = Date.parse(iso || "");
+  if (!Number.isFinite(ms)) return "";
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Kolkata",
+    day: "numeric",
+    month: "short",
+    year: "numeric"
+  }).format(new Date(ms));
+}
+
+export function couponDateLabel(item) {
+  if (item?.expiresAt) return `Valid till ${istDayLabel(item.expiresAt)} IST`;
+  if (item?.updatedAt) return `Updated ${istDayLabel(item.updatedAt)} IST`;
+  return "";
+}
+
+export function isCurrentCoupon(item, now = Date.now()) {
+  if (!isUsableCouponTitle(item?.title)) return false;
+  const expiry = Date.parse(item?.expiresAt || "");
+  if (Number.isFinite(expiry)) return expiry >= now;
+  const updated = Date.parse(item?.updatedAt || "");
+  if (!Number.isFinite(updated)) return false;
+  return now - updated <= COUPON_FRESH_MS;
+}
+
+export function mixCouponsByStore(items, limit = 30) {
+  const groups = new Map();
+  for (const item of items) {
+    const key = item.store || "Store";
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(item);
+  }
+  for (const rows of groups.values()) {
+    rows.sort((a, b) => Date.parse(b.updatedAt || 0) - Date.parse(a.updatedAt || 0));
+  }
+  const mixed = [];
+  let added = true;
+  while (mixed.length < limit && added) {
+    added = false;
+    for (const rows of groups.values()) {
+      if (!rows.length) continue;
+      mixed.push(rows.shift());
+      added = true;
+      if (mixed.length >= limit) break;
+    }
+  }
+  return mixed.sort((a, b) => Date.parse(b.updatedAt || 0) - Date.parse(a.updatedAt || 0));
+}
+
 function matchesQuery(title, query) {
   const tokens = String(query || "").toLowerCase().split(/\s+/).filter((token) => token.length > 2);
   if (!tokens.length) return true;
@@ -140,21 +221,22 @@ export async function fetchCoupons(query = "", mode = "shopping") {
     }
   }
 
-  const filtered = items.filter((item) => matchesQuery(`${item.title} ${item.store}`, query));
+  const current = items.filter((item) => isCurrentCoupon(item) && matchesQuery(`${item.title} ${item.store}`, query));
+  const mixed = query ? current.sort((a, b) => Date.parse(b.updatedAt || 0) - Date.parse(a.updatedAt || 0)).slice(0, 30) : mixCouponsByStore(current, 30);
   const payload = {
-    ok: filtered.length > 0,
+    ok: mixed.length > 0,
     query,
     sources,
     errors,
-    items: filtered.slice(0, 30),
+    items: mixed,
     storeLinks: pagesToFetch.map((page) => ({
       store: page.store,
       url: page.url,
       label: `Open live ${page.store} coupons`
     })),
-    note: filtered.length
-      ? "Live coupons and bank offers parsed from public GrabOn pages. Codes appear only when the source published them."
-      : "No matching live coupons came back. Use the labeled store coupon pages — SHADOW does not invent codes."
+    note: mixed.length
+      ? "Current coupons and bank offers from public GrabOn pages. Codes appear only when the source published them."
+      : "No current coupons right now. Use the labeled store coupon pages — SHADOW does not invent codes."
   };
   cache.set(key, { at: Date.now(), value: payload });
   return payload;

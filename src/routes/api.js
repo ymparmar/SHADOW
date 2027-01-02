@@ -21,7 +21,7 @@ import { getRechargePlans } from "../services/rechargePlans.js";
 import { getNewsDigest } from "../services/newsDigest.js";
 import { getBookCatalog, getBookText } from "../services/books.js";
 import { getLibriVoxAudio } from "../services/librivox.js";
-import { getArticles } from "../services/articles.js";
+import { getArticles, presentArticleCatalog } from "../services/articles.js";
 import { getVideos } from "../services/videos.js";
 import { getLearnSnapshot, refreshLearnSnapshot } from "../services/learnRefresh.js";
 import { cronAuthorized, cronSecretConfigured } from "../services/cronAuth.js";
@@ -74,8 +74,8 @@ apiRouter.get("/app/version", (_req, res) => {
   res.json({
     ok: true,
     version: config.version,
-    versionCode: 99,
-    notes: "SHADOW v8.6.5 puts each news headline under its source and time, and shows the USD/INR source time in IST.",
+    versionCode: 100,
+    notes: "SHADOW v8.6.6 shows only current coupons and food deals, and sorts live articles newest first with IST dates.",
     apkUrl: "https://github.com/ymparmar/SHADOW/releases/latest/download/SHADOW-app-debug.apk",
     releaseApi: "https://api.github.com/repos/ymparmar/SHADOW/releases/latest"
   });
@@ -164,8 +164,9 @@ apiRouter.get("/articles", learnRateLimiter, async (req, res, next) => {
     const refresh = String(req.query.refresh || "") === "1";
     const snapshot = refresh ? await refreshLearnSnapshot() : await getLearnSnapshot({ refresh: false });
     if (snapshot?.articles) {
+      const articles = presentArticleCatalog(snapshot.articles);
       return res.json({
-        ...snapshot.articles,
+        ...articles,
         generatedAt: snapshot.generatedAt,
         fetchedAt: snapshot.generatedAt,
         stale: Boolean(snapshot.stale),
