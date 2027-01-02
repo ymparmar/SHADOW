@@ -74,8 +74,8 @@ apiRouter.get("/app/version", (_req, res) => {
   res.json({
     ok: true,
     version: config.version,
-    versionCode: 102,
-    notes: "SHADOW v8.6.8 says when a search has no matching offers, keeps unfiltered coupon lists mixed, and stores a deduplicated learn snapshot.",
+    versionCode: 103,
+    notes: "SHADOW v8.6.9 keeps each shopping category to matching products and shows the real source date, or says when the source date was not published.",
     apkUrl: "https://github.com/ymparmar/SHADOW/releases/latest/download/SHADOW-app-debug.apk",
     releaseApi: "https://api.github.com/repos/ymparmar/SHADOW/releases/latest"
   });

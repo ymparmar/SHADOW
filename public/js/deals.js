@@ -59,7 +59,7 @@ function dealCard(item, { watchable = true } = {}) {
   const price = Number(item.priceInr) > 0 ? money(item.priceInr) : "";
   const mrp = Number(item.mrpInr) > 0 ? money(item.mrpInr) : "";
   const discount = Number(item.discountPct) > 0 ? `${item.discountPct}% off` : "";
-  const stamp = item.updatedLabel || item.fetchedAtIst || "";
+  const stamp = item.sourceDateLabel || (item.updatedLabel ? `Source date ${item.updatedLabel}` : "source date not published");
   return `
     <article class="deal-card">
       <div class="deal-top">
@@ -235,7 +235,7 @@ async function runSearch(query) {
     const data = await fetchJson(`/api/deals/search?q=${encodeURIComponent(q)}${loc}`);
     if (seq !== searchSeq) return;
     $("#dealSearchMeta").textContent = `${liveUpdatedLabel(data.fetchedAt)} · ${data.note || "Live results"} · extracted “${data.query}”`;
-    $("#dealResults").innerHTML = (data.items || []).map((item) => dealCard({ ...item, fetchedAtIst: data.fetchedAtIst })).join("")
+    $("#dealResults").innerHTML = (data.items || []).map((item) => dealCard(item)).join("")
       || '<p class="muted">No live priced matches came back for this query.</p>';
     renderCoupons(data.coupons || [], data.couponLinks || [], data.olderCoupons || [], {
       matched: data.couponMatched,
@@ -258,7 +258,7 @@ async function runTrending() {
     const cat = mode === "food" ? "grocery" : category;
     const data = await fetchJson(`/api/deals/trending?category=${encodeURIComponent(cat)}&mode=${encodeURIComponent(mode)}`);
     $("#dealTrendMeta").textContent = `${liveUpdatedLabel(data.fetchedAt)} · ${data.note || "Live feed"}`;
-    $("#dealTrending").innerHTML = (data.items || []).map((item) => dealCard({ ...item, fetchedAtIst: data.fetchedAtIst })).join("")
+    $("#dealTrending").innerHTML = (data.items || []).map((item) => dealCard(item)).join("")
       || '<p class="muted">No live deals in this category right now.</p>';
     await maybeWatchlistTelegram(data.items || []);
   } catch (err) {

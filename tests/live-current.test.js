@@ -1,5 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 import {
   isCurrentCoupon,
   isUsableCouponTitle,
@@ -8,7 +13,7 @@ import {
   parseCouponStamp,
   parseGrabOnCouponsHtml
 } from "../src/services/coupons.js";
-import { cleanDealTitle, filterDealsForMode, isFoodDeal } from "../src/services/deals.js";
+import { classifyDealCategory, cleanDealTitle, filterDealsForMode, isFoodDeal, sourceDateLabel } from "../src/services/deals.js";
 import { dedupeArticles, parseArticleRss, presentArticleCatalog, splitLiveArticles } from "../src/services/articles.js";
 import { dedupeCoupons, isFoodCoupon, isOlderCoupon } from "../src/services/coupons.js";
 import { cleanLearnSnapshot, retainPreviousCatalog } from "../src/services/learnRefresh.js";
@@ -65,6 +70,41 @@ test("unfiltered coupon lists mix stores and stay newest first", () => {
   })).concat([{ store: "Zepto", title: "Zepto meal", updatedAt: "2026-12-18T00:00:00.000Z" }]), 30);
   assert.equal(capped.filter((item) => item.store === "BigBasket").length, 4);
   assert.equal(capped.some((item) => item.store === "Zepto"), true);
+});
+
+test("shopping categories keep only products that belong to them", () => {
+  const items = [
+    { title: "Amazon Basics 2 Burner Glass Top Gas Stove - 5G Brass Burners", store: "Amazon.in" },
+    { title: "Jewels Galaxy Gold Plated White Pearl Necklace Set", store: "Amazon.in" },
+    { title: "Tizum 7-in-1 USB C HUB with 4K HDMI", store: "Amazon.in" },
+    { title: "Samsung Galaxy S24 5G", store: "Amazon.in" },
+    { title: "SUGAR POP Gift Set Perfume-60 ml Each", store: "Myntra" },
+    { title: "Tower Electric Kettle 1.7L", store: "Amazon.in" },
+    { title: "Dr Luxur Musclerice Gaming Office Chair", store: "Amazon.in" },
+    { title: "Bata Men Sandal", store: "Flipkart" },
+    { title: "Open Secret Dates 1kg Healthy Snacks", store: "Amazon.in" },
+    { title: "Garbage Bags Medium 90 Bags", store: "Amazon.in" },
+    { title: "WROGN Men's Lace-up Sneakers", store: "Amazon.in" }
+  ];
+  assert.equal(classifyDealCategory(items[0]), "all");
+  assert.equal(classifyDealCategory(items[1]), "all");
+  assert.equal(classifyDealCategory(items[2]), "electronics");
+  assert.equal(classifyDealCategory(items[3]), "mobiles");
+  assert.deepEqual(filterDealsForMode(items, "shopping", "mobiles").map((item) => item.title), ["Samsung Galaxy S24 5G"]);
+  const grocery = filterDealsForMode(items, "shopping", "grocery").map((item) => item.title);
+  assert.equal(grocery.some((title) => /perfume|kettle|chair|sandal/i.test(title)), false);
+  assert.equal(grocery.some((title) => /Dates/i.test(title)), true);
+  assert.equal(classifyDealCategory(items[9]), "all");
+  assert.equal(classifyDealCategory(items[10]), "fashion");
+});
+
+test("deal cards use the source date and never the fetch time", () => {
+  assert.equal(sourceDateLabel({ updatedLabel: "31st December, 2026" }), "Source date 31 Dec 2026 IST");
+  assert.equal(sourceDateLabel({}), "source date not published");
+  const ui = fs.readFileSync(path.join(ROOT, "public/js/deals.js"), "utf8");
+  assert.match(ui, /source date not published/);
+  assert.doesNotMatch(ui, /updatedLabel \|\| item\.fetchedAtIst/);
+  assert.doesNotMatch(ui, /fetchedAtIst: data\.fetchedAtIst/);
 });
 
 test("food mode rejects furniture and keeps grocery", () => {
