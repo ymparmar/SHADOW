@@ -262,10 +262,21 @@ function priceOf(symbol) {
   return coin ? Number(coin.priceUsd) : Number(state.lastPrices[symbol] || 0);
 }
 
+function fxLabel(payload) {
+  const rate = Number(payload?.usdInr);
+  if (!Number.isFinite(rate) || rate <= 0) return "USD/INR rate unavailable";
+  const source = payload.usdInrSource || payload.source || "FX";
+  const stamp = payload.usdInrUpdatedAt ? new Date(payload.usdInrUpdatedAt).toISOString().slice(0, 10) : "";
+  const stale = payload.usdInrStale ? " · last real rate" : "";
+  return `USD/INR ${rate.toFixed(2)} · ${source}${stamp ? ` · ${stamp}` : ""}${stale}`;
+}
+
 function fmt(n, currency = state.currency) {
   const value = Number(n) || 0;
   if (currency === "inr") {
-    return "₹" + (value * (market?.usdInr || 83.5)).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+    const rate = Number(market?.usdInr);
+    if (!Number.isFinite(rate) || rate <= 0) return "rate unavailable";
+    return "₹" + (value * rate).toLocaleString("en-IN", { maximumFractionDigits: 2 });
   }
   return "$" + value.toLocaleString("en-US", { maximumFractionDigits: value >= 100 ? 2 : 4 });
 }
@@ -921,7 +932,7 @@ function renderTrade() {
   hydrateMedia(coinList);
 
   $("#marketMeta").textContent = market
-    ? `${liveUpdatedLabel(market.updatedAt)} · ${market.source} · USD/INR ${Number(market.usdInr).toFixed(2)}`
+    ? `${liveUpdatedLabel(market.updatedAt)} · ${market.source} · ${fxLabel(market)}`
     : "Fetching live prices…";
 
   const ready = exchangeReady();

@@ -53,5 +53,6 @@ test("news RSS parser keeps only titled items with real links", () => {
   const items = parseNewsRss(xml, "Example", "india");
   assert.equal(items.length, 1);
   assert.equal(items[0].title, "Live headline");
+  assert.equal(items[0].publishedAt, "2026-12-28T10:00:00.000Z");
   assert.deepEqual(normalizeTopics("tech,unknown,cricket"), ["tech", "cricket"]);
 });

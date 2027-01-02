@@ -1,7 +1,7 @@
 {
   "name": "shadow-digital-companion",
-  "version": "8.6.3",
-  "description": "SHADOW v8.6.3 — Chat mode buttons fully visible",
+  "version": "8.6.4",
+  "description": "SHADOW v8.6.4 — fresh news and live USD/INR",
   "private": true,
   "type": "module",
   "scripts": {

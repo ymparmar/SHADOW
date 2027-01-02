@@ -1,4 +1,6 @@
-# SHADOW v8.6.3
+# SHADOW v8.6.4
+
+SHADOW v8.6.4 keeps news and USD/INR rates live: fresh headlines only, and the newest real FX quote with its source date.
 
 SHADOW v8.6.3 keeps the Chat mode buttons fully visible on phone screens.
 

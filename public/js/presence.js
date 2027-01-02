@@ -1,6 +1,6 @@
 export const OWNER_KEY = "shadow_owner_name_v82";
 export const DEFAULT_OWNER = "Yashrajsinh";
-export const NEWS_CACHE_KEY = "shadow_news_digest_v82";
+export const NEWS_CACHE_KEY = "shadow_news_digest_v864";
 export const SOUND_KEY = "shadow_ui_sound_v82";
 export const STANDBY_KEY = "shadow_standby_v82";
 export const BOOT_KEY = "shadow_boot_day_v82";
@@ -82,7 +82,7 @@ function learnLine(snapshot) {
 
 function newsLine(news) {
   const title = news?.items?.[0]?.title;
-  if (!title) return "Live news has not arrived yet.";
+  if (!title) return "No fresh headlines right now.";
   return `The top headline is ${quoteTitle(title)}.`;
 }
 

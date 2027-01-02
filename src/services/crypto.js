@@ -11,11 +11,11 @@ const COINGECKO_IDS = {
 const CACHE_MS = 8_000;
 let cache = { at: 0, payload: null };
 
-async function fetchJson(url, timeoutMs = 8000) {
+async function fetchJson(url, timeoutMs = 8000, fetchImpl = fetch) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const res = await fetch(url, {
+    const res = await fetchImpl(url, {
       signal: controller.signal,
       headers: { Accept: "application/json" }
     });
@@ -26,29 +26,96 @@ async function fetchJson(url, timeoutMs = 8000) {
   }
 }
 
-export async function fetchUsdInr() {
-  const sources = [
-    async () => {
-      const data = await fetchJson("https://api.frankfurter.app/latest?from=USD&to=INR");
-      const rate = Number(data?.rates?.INR);
-      if (!Number.isFinite(rate) || rate <= 0) throw new Error("frankfurter missing INR");
-      return rate;
-    },
-    async () => {
-      const data = await fetchJson("https://open.er-api.com/v6/latest/USD");
-      const rate = Number(data?.rates?.INR);
-      if (!Number.isFinite(rate) || rate <= 0) throw new Error("er-api missing INR");
-      return rate;
-    }
+const FX_CACHE_MS = 10 * 60_000;
+let fxCache = { at: 0, quote: null };
+
+export function parseFxTimestamp(value) {
+  if (value == null || value === "") return null;
+  if (typeof value === "number" && Number.isFinite(value)) {
+    const ms = value > 1e12 ? value : value * 1000;
+    return new Date(ms).toISOString();
+  }
+  const raw = String(value).trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return `${raw}T00:00:00.000Z`;
+  const ms = Date.parse(raw);
+  return Number.isFinite(ms) ? new Date(ms).toISOString() : null;
+}
+
+export function pickFreshestFxQuote(quotes) {
+  const valid = (quotes || []).filter((row) => Number.isFinite(row?.rate) && row.rate > 0 && row.sourceUpdatedAt);
+  valid.sort((a, b) => Date.parse(b.sourceUpdatedAt) - Date.parse(a.sourceUpdatedAt));
+  return valid[0] || null;
+}
+
+async function readFrankfurter(fetchImpl) {
+  const urls = [
+    "https://api.frankfurter.dev/v1/latest?from=USD&to=INR",
+    "https://api.frankfurter.app/latest?from=USD&to=INR"
   ];
-  for (const source of sources) {
+  let lastError = null;
+  for (const url of urls) {
     try {
-      return await source();
-    } catch {
-      // try next FX source
+      const data = await fetchJson(url, 8000, fetchImpl);
+      const rate = Number(data?.rates?.INR);
+      const sourceUpdatedAt = parseFxTimestamp(data?.date);
+      if (!Number.isFinite(rate) || rate <= 0 || !sourceUpdatedAt) throw new Error("frankfurter missing INR");
+      return { rate, source: "Frankfurter", sourceUpdatedAt, url };
+    } catch (err) {
+      lastError = err;
     }
   }
-  return 83.5;
+  throw lastError || new Error("frankfurter unavailable");
+}
+
+async function readErApi(fetchImpl) {
+  const data = await fetchJson("https://open.er-api.com/v6/latest/USD", 8000, fetchImpl);
+  const rate = Number(data?.rates?.INR);
+  const sourceUpdatedAt = parseFxTimestamp(data?.time_last_update_unix || data?.time_last_update_utc);
+  if (!Number.isFinite(rate) || rate <= 0 || !sourceUpdatedAt) throw new Error("er-api missing INR");
+  return { rate, source: "open.er-api.com", sourceUpdatedAt, url: "https://open.er-api.com/v6/latest/USD" };
+}
+
+export async function fetchUsdInrQuote({ fetchImpl = fetch, now = Date.now(), refresh = false } = {}) {
+  if (!refresh && fxCache.quote && now - fxCache.at < FX_CACHE_MS) {
+    return { ...fxCache.quote, cached: true, stale: false };
+  }
+  const settled = await Promise.allSettled([readFrankfurter(fetchImpl), readErApi(fetchImpl)]);
+  const quotes = settled.filter((row) => row.status === "fulfilled").map((row) => row.value);
+  const freshest = pickFreshestFxQuote(quotes);
+  if (freshest) {
+    const quote = {
+      ok: true,
+      rate: freshest.rate,
+      source: freshest.source,
+      sourceUpdatedAt: freshest.sourceUpdatedAt,
+      fetchedAt: new Date(now).toISOString(),
+      stale: false,
+      cached: false
+    };
+    fxCache = { at: now, quote };
+    return quote;
+  }
+  if (fxCache.quote?.rate) {
+    return {
+      ...fxCache.quote,
+      ok: true,
+      cached: true,
+      stale: true,
+      note: `Last real USD/INR rate from ${fxCache.quote.source} on ${fxCache.quote.sourceUpdatedAt}.`
+    };
+  }
+  const error = new Error("rate unavailable");
+  error.code = "FX_UNAVAILABLE";
+  throw error;
+}
+
+export async function fetchUsdInr(options) {
+  const quote = await fetchUsdInrQuote(options);
+  return quote.rate;
+}
+
+export function resetFxCache() {
+  fxCache = { at: 0, quote: null };
 }
 
 function normalizeBinanceTickers(rows) {
@@ -118,22 +185,30 @@ export async function getCryptoPrices({ force = false } = {}) {
     return cache.payload;
   }
 
-  const usdInr = await fetchUsdInr();
+  let fx = null;
+  try {
+    fx = await fetchUsdInrQuote();
+  } catch {
+    fx = null;
+  }
+  const usdInr = Number(fx?.rate);
+  const hasFx = Number.isFinite(usdInr) && usdInr > 0;
   let market;
   try {
     market = await fetchBinance();
   } catch {
-    market = await fetchCoinGecko(usdInr);
+    market = await fetchCoinGecko(hasFx ? usdInr : 0);
   }
 
   const coins = SYMBOLS.map((symbol) => {
     const row = market.prices[symbol] || { symbol, price: 0, changePct: 0, high: 0, low: 0 };
     const price = Number(row.price) || 0;
+    const geckoInr = Number(row.inr);
     return {
       symbol,
       base: symbol.replace("USDT", ""),
       priceUsd: price,
-      priceInr: Number(row.inr) || price * usdInr,
+      priceInr: Number.isFinite(geckoInr) && geckoInr > 0 ? geckoInr : hasFx ? price * usdInr : null,
       changePct: Number(row.changePct) || 0,
       highUsd: Number(row.high) || price,
       lowUsd: Number(row.low) || price
@@ -143,7 +218,10 @@ export async function getCryptoPrices({ force = false } = {}) {
   const payload = {
     ok: true,
     source: market.source,
-    usdInr,
+    usdInr: hasFx ? usdInr : null,
+    usdInrSource: fx?.source || null,
+    usdInrUpdatedAt: fx?.sourceUpdatedAt || null,
+    usdInrStale: Boolean(fx?.stale),
     updatedAt: new Date().toISOString(),
     refreshMs: 12000,
     coins
