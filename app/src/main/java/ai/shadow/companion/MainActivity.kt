@@ -546,6 +546,17 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
+        fun getJobTracker(): String {
+            return JobTrackerStore.dump(this@MainActivity)
+        }
+
+        @JavascriptInterface
+        fun saveJobTracker(raw: String): String {
+            JobTrackerStore.save(this@MainActivity, raw)
+            return "saved"
+        }
+
+        @JavascriptInterface
         fun getImportantDigest(): String {
             return ImportantInboxStore.digest(this@MainActivity).toString()
         }

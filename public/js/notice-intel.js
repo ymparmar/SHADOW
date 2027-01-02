@@ -1,3 +1,5 @@
+import { classifyJobNotice } from "./job-intel.js";
+
 const OTP = /\b(otp|one[\s-]?time password|verification code|login code|do not share|don't share)\b/i;
 const PROMO = /\b(sale|% ?off|cashback|offer|win a|lucky draw|unsubscribe|promo|discount|limited time|upgrade now)\b/i;
 const MONEY = /\b(debited|credited|upi|paid|received|spent|withdrawn|a\/c|account|imps|neft|rs\.?|inr|₹)\b/i;
@@ -24,6 +26,8 @@ export function classifyNotice({ title = "", body = "", packageName = "", sender
   const text = `${title} ${body}`.trim();
   if (!text) return { keep: false, kind: "empty", reason: "empty" };
   if (looksLikeOtp(text)) return { keep: false, kind: "otp", reason: "otp" };
+  const job = classifyJobNotice({ title, body });
+  if (job) return { ...job, title: redactSecrets(job.title), body: redactSecrets(job.body) };
   if (PROMO.test(text)) return { keep: false, kind: "promo", reason: "promo" };
   const safeTitle = redactSecrets(title).slice(0, 120);
   const safeBody = redactSecrets(body).slice(0, 280);

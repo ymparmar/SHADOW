@@ -19,6 +19,7 @@ import { istDayKey } from "./ist.js";
 import { parseCommand, replyFor } from "./commands.js";
 import { addExpense } from "./money.js";
 import { currentDigest, openDailyTab, renderRoutine, saveNote, saveReminder } from "./daily.js";
+import { addApplication, jobsSummary, openJobs } from "./jobs.js";
 import { applyTab, closeMoreSheet, currentTab, syncNavActive, toggleMoreSheet } from "./nav.js";
 
 function switchTab(tab) {
@@ -340,6 +341,13 @@ export async function runCommand(raw, { fromChat = false } = {}) {
     speakBriefing(reply);
     return { handled: true, reply };
   }
+  if (parsed.intent === "jobs" || parsed.intent === "jobs-list" || parsed.intent === "jobs-add") {
+    if (parsed.intent === "jobs-add") addApplication({ company: parsed.company, role: parsed.role });
+    if (!fromChat) openJobs();
+    const replyText = parsed.intent === "jobs-list" ? jobsSummary() : (replyFor(parsed) || jobsSummary());
+    toast(replyText);
+    return { handled: true, reply: replyText };
+  }
   if (parsed.intent === "digest") {
     if (!fromChat) openDailyTab("important");
     const summary = currentDigest().summary;
@@ -412,6 +420,10 @@ export async function runCommand(raw, { fromChat = false } = {}) {
     const { openPiSegment, analysisReply } = await import("./pi.js");
     openPiSegment("analysis");
     return { handled: true, reply: analysisReply(q) };
+  }
+  if (parsed.intent === "jobs" || parsed.intent === "jobs-list" || parsed.intent === "jobs-add") {
+    if (parsed.intent === "jobs-add") addApplication({ company: parsed.company, role: parsed.role });
+    return { handled: true, reply: parsed.intent === "jobs-list" ? jobsSummary() : (replyFor(parsed) || jobsSummary()) };
   }
   if (parsed.intent === "digest") {
     return { handled: true, reply: currentDigest().summary };

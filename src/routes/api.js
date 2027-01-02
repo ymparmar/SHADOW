@@ -74,8 +74,8 @@ apiRouter.get("/app/version", (_req, res) => {
   res.json({
     ok: true,
     version: config.version,
-    versionCode: 106,
-    notes: "SHADOW v8.6.12 ranks exact product matches first, shows the cheapest real price, and lets grocery searches return live Flipkart prices.",
+    versionCode: 107,
+    notes: "SHADOW v8.7.0 adds a private job application tracker fed by real job notifications and manual entries stored on the device.",
     apkUrl: "https://github.com/ymparmar/SHADOW/releases/latest/download/SHADOW-app-debug.apk",
     releaseApi: "https://api.github.com/repos/ymparmar/SHADOW/releases/latest"
   });

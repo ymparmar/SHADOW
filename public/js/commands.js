@@ -227,6 +227,10 @@ export function parseCommand(raw, now = new Date()) {
     return { intent: "pi-analysis", text };
   }
   if (/\b(what did i miss|kya miss|digest|important inbox|missed)\b/.test(lower)) return { intent: "digest" };
+  if (/\b(list|show)\b.*\b(applications?|jobs?)\b|\bmy applications\b/.test(lower)) return { intent: "jobs-list" };
+  if (/\b(open|show)\b.*\b(job tracker|jobs)\b|\bjob tracker\b/.test(lower)) return { intent: "jobs" };
+  const jobAdd = text.match(/^(?:please\s+)?add (?:an? )?application(?:\s+for)?\s+(.+?)(?:\s+at\s+|\s+in\s+)(.+)$/i);
+  if (jobAdd) return { intent: "jobs-add", role: jobAdd[1].trim(), company: jobAdd[2].trim() };
   if (/\b(btc|bitcoin)\b/.test(lower) && /\b(price|rate|kitna|bhav)\b/.test(lower) || /^(btc|bitcoin)(\s+price)?$/.test(lower)) {
     return { intent: "btc" };
   }
@@ -259,6 +263,9 @@ export function replyFor(result) {
   if (result.intent === "pi-life") return "Checking your recorded P.I. data.";
   if (result.intent === "pi-analysis") return "Opening P.I. life analysis.";
   if (result.intent === "digest") return "Opening what you missed.";
+  if (result.intent === "jobs") return "Opening the job tracker.";
+  if (result.intent === "jobs-list") return "Listing saved applications.";
+  if (result.intent === "jobs-add") return `Saved ${result.role} at ${result.company}.`;
   if (result.intent === "btc") return "Checking the live BTC price.";
   if (result.intent === "news") return "Opening today's news.";
   if (result.intent === "bills") return "Opening your bills.";

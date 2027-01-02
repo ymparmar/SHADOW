@@ -686,6 +686,18 @@ html[data-appearance="light"] .smart-panel .smart-card .ai-source-name {
 html[data-appearance="light"] .smart-panel .smart-card p {
   color: #c5d0e6;
 }
+.job-timeline { margin: 8px 0 0; padding-left: 18px; }
+.job-timeline li { margin: 0 0 8px; }
+html[data-appearance="light"] #tab-jobs .smart-card,
+html[data-appearance="light"] #tab-jobs .smart-card h3,
+html[data-appearance="light"] #tab-jobs .smart-card .ai-source-name,
+html[data-appearance="light"] #tab-jobs .smart-card .ai-cat {
+  color: #f4f7ff;
+}
+html[data-appearance="light"] #tab-jobs .smart-card p,
+html[data-appearance="light"] #tab-jobs .job-timeline {
+  color: #c5d0e6;
+}
 .smart-panel .chip:not(.active) {
   color: #e7eefc;
   border-color: rgba(231, 238, 252, 0.35);
