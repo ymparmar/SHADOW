@@ -53,7 +53,7 @@ function renderJobs() {
   const box = $("#jobList");
   const meta = $("#jobMeta");
   if (!box || !meta) return;
-  const rows = listApplications();
+  const rows = withInterviewTimes(listApplications());
   const listener = window.AndroidBridge?.hasNotificationListener?.() === "true";
   if (!window.AndroidBridge) {
     meta.textContent = "Job data stays on this device. Automatic tracking starts in the Android app after notification access is on, and only for newly captured notifications.";
