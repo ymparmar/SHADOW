@@ -3,7 +3,7 @@ import { fetchKlines, fetchLivePrices } from "./market.js";
 import { getAlertConfig, pingAlert } from "./alerts.js";
 import { closeSheets, openSheet } from "./sheets.js";
 import { istDayKey } from "./ist.js";
-import { liveUpdatedLabel } from "./freshness.js";
+import { istDateTimeLabel, liveUpdatedLabel, relativeAgoLabel } from "./freshness.js";
 import { COIN_LOGOS, hydrateMedia, mediaImg } from "./media.js";
 import { pairAfterCoinTap } from "./trade-pair.js";
 import {
@@ -266,9 +266,10 @@ function fxLabel(payload) {
   const rate = Number(payload?.usdInr);
   if (!Number.isFinite(rate) || rate <= 0) return "USD/INR rate unavailable";
   const source = payload.usdInrSource || payload.source || "FX";
-  const stamp = payload.usdInrUpdatedAt ? new Date(payload.usdInrUpdatedAt).toISOString().slice(0, 10) : "";
+  const stamp = istDateTimeLabel(payload.usdInrUpdatedAt);
+  const ago = relativeAgoLabel(payload.usdInrUpdatedAt);
   const stale = payload.usdInrStale ? " · last real rate" : "";
-  return `USD/INR ${rate.toFixed(2)} · ${source}${stamp ? ` · ${stamp}` : ""}${stale}`;
+  return `USD/INR ${rate.toFixed(2)} · ${source}${stamp ? ` · ${stamp}` : ""}${ago ? ` · ${ago}` : ""}${stale}`;
 }
 
 function fmt(n, currency = state.currency) {
