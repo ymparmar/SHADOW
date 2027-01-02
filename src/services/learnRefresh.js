@@ -5,7 +5,7 @@ import { BOOK_CATALOG, BOOK_CATEGORIES } from "../data/bookCatalog.js";
 import { ARTICLE_CATALOG, ARTICLE_CATEGORIES } from "../data/articlesCatalog.js";
 import { VIDEO_CATALOG, VIDEO_CATEGORIES } from "../data/videosCatalog.js";
 import { getBookCatalog, resetBookCache } from "./books.js";
-import { ARTICLE_FEEDS, parseArticleRss } from "./articles.js";
+import { ARTICLE_FEEDS, parseArticleRss, presentArticleCatalog } from "./articles.js";
 
 const UA = "SHADOW-Learn/8.1 (daily catalog refresh)";
 const SNAPSHOT_FILE = path.join(ROOT_DIR, "data", "learn-snapshot.json");
@@ -117,7 +117,7 @@ export function retainPreviousCatalog(fresh, previous) {
     curated.push(item);
     curatedIds.add(item.id);
   }
-  for (const item of previous?.articles?.live || []) {
+  for (const item of [...(previous?.articles?.live || []), ...(previous?.articles?.archive || [])]) {
     if (!item?.url || liveUrls.has(item.url)) continue;
     live.push(item);
     liveUrls.add(item.url);
@@ -133,12 +133,23 @@ export function retainPreviousCatalog(fresh, previous) {
   return {
     ...fresh,
     books: { ...(fresh?.books || {}), books, stats: { ...(fresh?.books?.stats || {}), resolved: books.length } },
-    articles: {
-      ...(fresh?.articles || {}),
-      curated,
-      live,
-      stats: { ...(fresh?.articles?.stats || {}), curated: curated.length, live: live.length }
-    },
+    articles: (() => {
+      const presented = presentArticleCatalog({
+        ...(fresh?.articles || {}),
+        curated,
+        live: [...live, ...(fresh?.articles?.archive || [])]
+      });
+      return {
+        ...presented,
+        curated,
+        stats: {
+          ...(fresh?.articles?.stats || {}),
+          curated: curated.length,
+          live: presented.live.length,
+          archive: presented.archive.length
+        }
+      };
+    })(),
     videos: { ...(fresh?.videos || {}), videos, stats: { ...(fresh?.videos?.stats || {}), live: videos.length } }
   };
 }
@@ -187,7 +198,8 @@ export function mergePreviousArticles(fresh, previous) {
     live.push(item);
     liveUrls.add(item.url);
   }
-  return { curated, live };
+  const presented = presentArticleCatalog({ live });
+  return { curated, live: presented.live, archive: presented.archive };
 }
 
 export function mergePreviousVideos(freshVideos, previousVideos, keptIds) {
@@ -393,7 +405,7 @@ async function refreshArticles(previous) {
         failedSources.push(feed.source);
         continue;
       }
-      live.push(...parseArticleRss(hit.text, feed.source, feed.category).slice(0, 8));
+      live.push(...parseArticleRss(hit.text, feed.source, feed.category));
     } catch {
       failedSources.push(feed.source);
     }
@@ -407,6 +419,7 @@ async function refreshArticles(previous) {
     categories: ARTICLE_CATEGORIES,
     curated: merged.curated,
     live: merged.live,
+    archive: merged.archive || [],
     dropped,
     stats: { curated: merged.curated.length, live: merged.live.length, dropped: dropped.length },
     note: "Daily refresh drops confirmed-dead article URLs and pulls new live RSS headlines. A temporary source failure keeps the previous still-valid items."

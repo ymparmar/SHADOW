@@ -27,10 +27,15 @@ test("live article feeds return real headlines or an honest empty live list", { 
   const payload = await getArticles({ refresh: true });
   assert.equal(payload.ok, true);
   assert.ok(payload.curated.length >= 12);
-  for (const item of payload.live.slice(0, 5)) {
+  const times = payload.live.map((item) => Date.parse(item.publishedAt));
+  for (const item of payload.live) {
     assert.match(item.url, /^https?:\/\//);
     assert.ok(item.title);
+    assert.ok(item.publishedAt, `${item.source} live article missing publishedAt`);
     assert.match(item.why, /Open the original page/);
+  }
+  for (let i = 1; i < times.length; i += 1) {
+    assert.ok(times[i - 1] >= times[i], "live articles must be newest first");
   }
 });
 

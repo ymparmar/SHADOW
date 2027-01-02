@@ -1,6 +1,6 @@
 import { extractProductQuery } from "./intent.js";
 import { fetchCoupons } from "./coupons.js";
-import { parseRssItems, parseDealMagnetDescription, sanitizeQuery } from "./deals.js";
+import { parseRssItems, parseDealMagnetDescription, sanitizeQuery, isFoodDeal } from "./deals.js";
 
 const UA =
   "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
@@ -16,16 +16,8 @@ export const FOOD_SEARCH_LINKS = [
   { store: "Domino's", url: (q) => `https://www.dominos.co.in/` }
 ];
 
-const FOOD_WORDS = [
-  "biryani", "pizza", "burger", "milk", "bread", "coffee", "tea", "rice", "atta", "dal",
-  "grocery", "snack", "chocolate", "juice", "paneer", "chicken", "meal", "combo", "zepto",
-  "blinkit", "swiggy", "zomato", "instamart", "bigbasket", "dominos", "domino", "eatsure",
-  "restaurant", "food", "grocery"
-];
-
-function looksLikeFoodDeal(title) {
-  const hay = String(title || "").toLowerCase();
-  return FOOD_WORDS.some((word) => hay.includes(word));
+function looksLikeFoodDeal(title, store = "") {
+  return isFoodDeal({ title, store });
 }
 
 async function loadDealMagnetFood(query) {
@@ -56,7 +48,7 @@ async function loadDealMagnetFood(query) {
     .filter((item) => {
       const hay = item.title.toLowerCase();
       const queryHit = tokens.length ? tokens.some((token) => hay.includes(token)) : true;
-      return queryHit && looksLikeFoodDeal(item.title);
+      return queryHit && looksLikeFoodDeal(item.title, item.store);
     });
 }
 
@@ -116,6 +108,8 @@ export async function searchFood(rawQuery) {
       livePrice: false
     })),
     couponLinks: couponPayload.storeLinks || [],
-    note: "Live food and grocery coupons/deals from public feeds. App search links are labeled separately and never invent prices."
+    note: (couponPayload.items || []).length || items.length
+      ? "Current food and grocery coupons/deals from public feeds. App search links are labeled separately and never invent prices."
+      : "No current food coupons right now. Use the labeled app search links — SHADOW does not invent codes."
   };
 }

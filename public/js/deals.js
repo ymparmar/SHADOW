@@ -1,5 +1,4 @@
 import { $, escapeHtml, loadJson, saveJson, toast , apiOrigin } from "./core.js";
-import { istDateTimeLabel } from "./ist.js";
 import { liveUpdatedLabel } from "./freshness.js";
 import { sendTelegramAlert } from "./alerts.js";
 
@@ -92,6 +91,7 @@ function couponCard(item) {
       </div>
       <h3>${escapeHtml(item.title || "Live offer")}</h3>
       <div class="muted">${item.code ? `Code ${escapeHtml(item.code)}` : escapeHtml(item.codeLabel || "Open the store page for the live code")}</div>
+      <div class="muted">${escapeHtml(item.dateLabel || "Date not published by the source")}</div>
       <div class="action-row">
         <a class="primary-btn small" href="${escapeHtml(item.url || "#")}" target="_blank" rel="noopener">Open offer</a>
       </div>
@@ -111,7 +111,7 @@ function renderCoupons(coupons = [], links = []) {
   const box = $("#dealCoupons");
   if (!box) return;
   box.innerHTML = (coupons || []).map(couponCard).join("")
-    || '<p class="muted">No live coupon titles matched this query. Use the store coupon pages below.</p>';
+    || '<p class="muted">No current coupons right now. Use the store coupon pages below. SHADOW does not invent codes.</p>';
   const linkBox = $("#dealCouponLinks");
   if (linkBox) {
     linkBox.innerHTML = (links || []).map((row) => `
@@ -141,6 +141,7 @@ function getPosition() {
   return new Promise((resolve) => {
     if (lastCoords) return resolve(lastCoords);
     if (!navigator.geolocation) return resolve(null);
+    if (document.featurePolicy && !document.featurePolicy.allowsFeature("geolocation")) return resolve(null);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         lastCoords = { lat: pos.coords.latitude, lon: pos.coords.longitude };
@@ -180,7 +181,7 @@ async function maybeWatchlistTelegram(items) {
     const id = item.id || item.url || item.title;
     if (seen.has(id)) continue;
     const price = item.priceInr ? `₹${item.priceInr}` : "price not published";
-    const result = await sendTelegramAlert(`SHADOW watchlist deal\n${item.store || ""} · ${item.title}\n${price}\n${item.url || ""}`);
+    const result = await sendTelegramAlert(`SHADOW watchlist deal\n${item.store || ""} · ${item.title}\n${price}\n${item.dateLabel || ""}\n${item.url || ""}`);
     if (result.ok) {
       seen.add(id);
       toast("Watchlist deal sent to Telegram.");

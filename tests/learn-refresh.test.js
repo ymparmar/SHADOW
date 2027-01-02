@@ -48,7 +48,7 @@ test("a temporary source failure keeps previously verified catalog items", () =>
     { curated: [], live: [], unknownIds: ["pg-essay"], failedSources: ["Example RSS"] },
     {
       curated: [{ id: "pg-essay", url: "https://example.com/essay" }],
-      live: [{ source: "Example RSS", url: "https://example.com/live", title: "Live" }]
+      live: [{ source: "Example RSS", url: "https://example.com/live", title: "Live", publishedAt: new Date().toISOString() }]
     }
   );
   assert.equal(articles.curated.length, 1);
@@ -66,7 +66,7 @@ test("a smaller refresh keeps previous items that were not confirmed gone", () =
   const previous = {
     generatedAt: "2027-01-01T09:40:38.782Z",
     books: { books: [{ title: "Kept Book", author: "B", coverUrl: "https://example.com/b.jpg" }] },
-    articles: { curated: [{ id: "kept", url: "https://example.com/kept" }], live: [{ url: "https://example.com/live", title: "Live" }], dropped: [] },
+    articles: { curated: [{ id: "kept", url: "https://example.com/kept" }], live: [{ url: "https://example.com/live", title: "Live", publishedAt: new Date().toISOString() }], dropped: [] },
     videos: { videos: [{ youtubeId: "bbbbbbbbbbb", title: "Kept" }], skipped: [] }
   };
   const fresh = {

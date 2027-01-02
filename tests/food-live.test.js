@@ -15,6 +15,8 @@ test("food search returns live coupons or labeled app links without fake prices"
   for (const coupon of data.coupons || []) {
     assert.ok(coupon.title);
     assert.ok(coupon.store);
+    assert.doesNotMatch(coupon.title, /CouponName/);
+    assert.ok(coupon.dateLabel, `${coupon.title} missing source date`);
   }
   assert.ok((data.coupons || []).length > 0 || data.fallbacks.length > 0);
 });

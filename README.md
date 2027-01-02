@@ -1,4 +1,6 @@
-# SHADOW v8.6.5
+# SHADOW v8.6.6
+
+SHADOW v8.6.6 shows only current coupons and food deals, and sorts live articles newest first with IST dates.
 
 SHADOW v8.6.5 puts each news headline under its source and time, and shows the USD/INR source time in IST.
 
