@@ -1,7 +1,7 @@
 {
   "name": "shadow-digital-companion",
-  "version": "8.6.7",
-  "description": "SHADOW v8.6.7 — strict food coupons, recent offers, unique articles",
+  "version": "8.6.8",
+  "description": "SHADOW v8.6.8 — honest search misses, fair coupon mix, clean learn snapshot",
   "private": true,
   "type": "module",
   "scripts": {

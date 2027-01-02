@@ -19,6 +19,11 @@ test("food search returns live coupons or labeled app links without fake prices"
     assert.ok(coupon.dateLabel, `${coupon.title} missing source date`);
   }
   assert.ok((data.coupons || []).length > 0 || data.fallbacks.length > 0);
+  if (!(data.coupons || []).some((coupon) => /biryani/i.test(coupon.title))) {
+    assert.equal(data.couponMatched, false);
+    assert.match(data.note, /No current offers matching "biryani"/);
+    assert.ok(Array.isArray(data.otherCoupons));
+  }
 });
 
 test("intent deal search extracts iPhone 16 and returns live priced or labeled results", { timeout: 40000 }, async () => {

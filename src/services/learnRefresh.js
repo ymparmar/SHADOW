@@ -252,11 +252,29 @@ export async function loadLearnSnapshot() {
   ]);
   const remote = await readRemoteSnapshot();
   const newest = pickFullerSnapshot([local, remote]);
-  if (newest) memorySnapshot = newest;
-  return newest;
+  if (newest) memorySnapshot = cleanLearnSnapshot(newest);
+  return memorySnapshot;
+}
+
+export function cleanLearnSnapshot(snapshot) {
+  if (!snapshot?.articles) return snapshot;
+  const articles = presentArticleCatalog(snapshot.articles);
+  return {
+    ...snapshot,
+    articles: {
+      ...articles,
+      stats: {
+        ...(articles.stats || {}),
+        curated: (articles.curated || []).length,
+        live: (articles.live || []).length,
+        archive: (articles.archive || []).length
+      }
+    }
+  };
 }
 
 async function saveLearnSnapshot(snapshot) {
+  snapshot = cleanLearnSnapshot(snapshot);
   memorySnapshot = snapshot;
   const body = JSON.stringify(snapshot, null, 2);
   try {

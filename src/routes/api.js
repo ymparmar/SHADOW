@@ -23,7 +23,7 @@ import { getBookCatalog, getBookText } from "../services/books.js";
 import { getLibriVoxAudio } from "../services/librivox.js";
 import { getArticles, presentArticleCatalog } from "../services/articles.js";
 import { getVideos } from "../services/videos.js";
-import { getLearnSnapshot, refreshLearnSnapshot } from "../services/learnRefresh.js";
+import { cleanLearnSnapshot, getLearnSnapshot, refreshLearnSnapshot } from "../services/learnRefresh.js";
 import { cronAuthorized, cronSecretConfigured } from "../services/cronAuth.js";
 import { parseCommand } from "../../public/js/commands.js";
 
@@ -74,8 +74,8 @@ apiRouter.get("/app/version", (_req, res) => {
   res.json({
     ok: true,
     version: config.version,
-    versionCode: 101,
-    notes: "SHADOW v8.6.7 keeps food coupons to grocery, prefers recently updated offers, and removes duplicate articles.",
+    versionCode: 102,
+    notes: "SHADOW v8.6.8 says when a search has no matching offers, keeps unfiltered coupon lists mixed, and stores a deduplicated learn snapshot.",
     apkUrl: "https://github.com/ymparmar/SHADOW/releases/latest/download/SHADOW-app-debug.apk",
     releaseApi: "https://api.github.com/repos/ymparmar/SHADOW/releases/latest"
   });
@@ -100,7 +100,7 @@ apiRouter.get("/learn/snapshot", learnRateLimiter, async (req, res, next) => {
     const refresh = String(req.query.refresh || "") === "1";
     let payload = refresh ? await refreshLearnSnapshot() : await getLearnSnapshot({ refresh: false });
     if (!payload) payload = await refreshLearnSnapshot();
-    res.json(payload);
+    res.json(cleanLearnSnapshot(payload));
   } catch (err) {
     next(Object.assign(new Error("Learn snapshot is temporarily unavailable."), { status: 502, cause: err }));
   }

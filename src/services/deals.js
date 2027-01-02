@@ -345,7 +345,7 @@ export async function searchDeals(rawQuery, { lat, lon } = {}) {
   } else {
     errors.push(`Dealsmagnet: ${deals.reason?.message || "unavailable"}`);
   }
-  let couponPayload = { items: [], storeLinks: [], note: "" };
+  let couponPayload = { items: [], otherItems: [], storeLinks: [], note: "" };
   if (coupons.status === "fulfilled") {
     sources.push("grabon-coupons");
     couponPayload = coupons.value;
@@ -372,7 +372,10 @@ export async function searchDeals(rawQuery, { lat, lon } = {}) {
     sources,
     errors,
     items: unique.slice(0, 40),
+    matched: (couponPayload.items || []).length > 0 || unique.length > 0,
+    couponMatched: (couponPayload.items || []).length > 0,
     coupons: (couponPayload.items || []).slice(0, 20),
+    otherCoupons: (couponPayload.items || []).length ? [] : (couponPayload.otherItems || []).slice(0, 20),
     couponLinks: couponPayload.storeLinks || [],
     olderCoupons: couponPayload.olderItems || [],
     fallbacks: fallbackLinks(query),
