@@ -1,6 +1,7 @@
 import { extractProductQuery } from "./intent.js";
 import { fetchCoupons } from "./coupons.js";
-import { parseRssItems, parseDealMagnetDescription, sanitizeQuery, isFoodDeal, cleanDealTitle } from "./deals.js";
+import { parseRssItems, parseDealMagnetDescription, sanitizeQuery, isFoodDeal, cleanDealTitle, searchFlipkart } from "./deals.js";
+import { rankProductResults } from "../../public/js/product-match.js";
 
 const UA =
   "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
@@ -65,9 +66,10 @@ export async function searchFood(rawQuery) {
   const errors = [];
   const items = [];
 
-  const [coupons, deals] = await Promise.allSettled([
+  const [coupons, deals, flipkart] = await Promise.allSettled([
     fetchCoupons(query, "food"),
-    loadDealMagnetFood(query)
+    loadDealMagnetFood(query),
+    searchFlipkart(query)
   ]);
 
   let couponPayload = { items: [], otherItems: [], storeLinks: [], note: "" };
@@ -84,16 +86,29 @@ export async function searchFood(rawQuery) {
   } else {
     errors.push(`Dealsmagnet: ${deals.reason?.message || "unavailable"}`);
   }
+  if (flipkart.status === "fulfilled") {
+    sources.push("flipkart-search");
+    items.push(...flipkart.value.filter((item) => isFoodDeal(item) || /\b(rice|atta|dal|oil|sugar|milk)\b/i.test(item.title)));
+  } else {
+    errors.push(`Flipkart: ${flipkart.reason?.message || "unavailable"}`);
+  }
+  const ranked = rankProductResults(items, query);
 
   return {
-    ok: items.length > 0 || (couponPayload.items || []).length > 0,
+    ok: ranked.items.length > 0 || (couponPayload.items || []).length > 0,
     mode: "food",
     query,
     originalQuery: String(rawQuery || ""),
     sources,
     errors,
-    items: items.slice(0, 30),
-    matched: (couponPayload.items || []).length > 0 || items.length > 0,
+    items: ranked.items.slice(0, 30),
+    exactItems: ranked.exact.slice(0, 20),
+    alternatives: ranked.alternatives.slice(0, 20),
+    exactFound: ranked.exactFound,
+    cheapest: ranked.cheapest,
+    bestDiscount: ranked.bestDiscount,
+    storesWithPrices: [...new Set(ranked.items.map((item) => item.store).filter(Boolean))],
+    matched: (couponPayload.items || []).length > 0 || ranked.items.length > 0,
     couponMatched: (couponPayload.items || []).length > 0,
     coupons: (couponPayload.items || []).slice(0, 30),
     otherCoupons: (couponPayload.items || []).length ? [] : (couponPayload.otherItems || []).slice(0, 30),
@@ -105,8 +120,11 @@ export async function searchFood(rawQuery) {
       livePrice: false
     })),
     couponLinks: couponPayload.storeLinks || [],
-    note: (couponPayload.items || []).length || items.length
-      ? "Current food and grocery coupons/deals from public feeds. App search links are labeled separately and never invent prices."
-      : `No current offers matching "${query}".`
+    note: [
+      ranked.note,
+      ranked.items.length || (couponPayload.items || []).length
+        ? "Current food and grocery prices and coupons from public pages. App search links are labeled separately and never invent prices."
+        : `No current offers matching "${query}".`
+    ].filter(Boolean).join(" ")
   };
 }

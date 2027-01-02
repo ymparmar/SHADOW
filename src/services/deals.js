@@ -1,6 +1,7 @@
 import { extractProductQuery } from "./intent.js";
 import { fetchCoupons } from "./coupons.js";
 import { nearbyMapsUrl } from "./geo.js";
+import { rankProductResults } from "../../public/js/product-match.js";
 
 const UA =
   "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
@@ -401,9 +402,13 @@ async function loadDealMagnetFeed() {
   return items;
 }
 
-async function searchFlipkart(query) {
+export async function searchFlipkart(query) {
   const html = await fetchText(`https://www.flipkart.com/search?q=${encodeURIComponent(query)}`);
   return parseFlipkartSearchHtml(html);
+}
+
+function looksLikeGroceryQuery(query) {
+  return /\b(rice|atta|dal|oil|sugar|grocery|milk|bread)\b/i.test(query);
 }
 
 export async function searchDeals(rawQuery, { lat, lon } = {}) {
@@ -453,20 +458,29 @@ export async function searchDeals(rawQuery, { lat, lon } = {}) {
     const key = `${item.store}|${item.title}|${item.priceInr || ""}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    if (isFoodDeal(item)) continue;
+    if (isFoodDeal(item) && !looksLikeGroceryQuery(query)) continue;
     unique.push(item);
   }
+  const ranked = rankProductResults(unique, query);
+  const stores = [...new Set(ranked.items.map((item) => item.store).filter(Boolean))];
 
   const payload = {
-    ok: unique.length > 0,
+    ok: ranked.items.length > 0,
     query,
     originalQuery: String(rawQuery || ""),
     fetchedAt: new Date().toISOString(),
     fetchedAtIst: istStamp(),
     sources,
     errors,
-    items: unique.slice(0, 40),
-    matched: (couponPayload.items || []).length > 0 || unique.length > 0,
+    items: ranked.items.slice(0, 40),
+    exactItems: ranked.exact.slice(0, 20),
+    alternatives: ranked.alternatives.slice(0, 20),
+    exactFound: ranked.exactFound,
+    specific: ranked.specific,
+    cheapest: ranked.cheapest,
+    bestDiscount: ranked.bestDiscount,
+    storesWithPrices: stores,
+    matched: (couponPayload.items || []).length > 0 || ranked.items.length > 0,
     couponMatched: (couponPayload.items || []).length > 0,
     coupons: (couponPayload.items || []).slice(0, 20),
     otherCoupons: (couponPayload.items || []).length ? [] : (couponPayload.otherItems || []).slice(0, 20),
@@ -474,9 +488,12 @@ export async function searchDeals(rawQuery, { lat, lon } = {}) {
     olderCoupons: couponPayload.olderItems || [],
     fallbacks: fallbackLinks(query),
     nearbyMapsUrl: nearbyMapsUrl(query, lat, lon),
-    note: unique.length
-      ? "Live prices parsed from public store/deal pages. SHADOW never invents a price."
-      : "Live price scrape was blocked or empty. Use the labeled store search links — no prices are shown unless a source returned them."
+    note: [
+      ranked.note,
+      ranked.items.length
+        ? `Live prices parsed from public store/deal pages. SHADOW never invents a price.${stores.length === 1 ? ` Only ${stores[0]} returned live prices.` : ""}`
+        : "Live price scrape was blocked or empty. Use the labeled store search links — no prices are shown unless a source returned them."
+    ].filter(Boolean).join(" ")
   };
   setCache(cacheKey, payload);
   return payload;

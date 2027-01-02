@@ -2,6 +2,8 @@ const UA =
   "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
 const FETCH_MS = 12_000;
 const CACHE_MS = 120_000;
+import { couponMatchesQuery } from "../../public/js/product-match.js";
+
 const cache = new Map();
 
 const STORE_COUPON_PAGES = [
@@ -237,10 +239,7 @@ export function mixCouponsByStore(items, limit = 30, perStore = COUPON_STORE_CAP
 }
 
 function matchesQuery(title, query) {
-  const tokens = String(query || "").toLowerCase().split(/\s+/).filter((token) => token.length > 2);
-  if (!tokens.length) return true;
-  const hay = title.toLowerCase();
-  return tokens.some((token) => hay.includes(token));
+  return couponMatchesQuery(title, "", query);
 }
 
 export async function fetchCoupons(query = "", mode = "shopping") {
@@ -268,7 +267,7 @@ export async function fetchCoupons(query = "", mode = "shopping") {
     }
   }
 
-  const scoped = dedupeCoupons(items).filter((item) => matchesQuery(`${item.title} ${item.store}`, query) && (mode !== "food" || isFoodCoupon(item)));
+  const scoped = dedupeCoupons(items).filter((item) => couponMatchesQuery(item.title, item.store, query) && (mode !== "food" || isFoodCoupon(item)));
   const current = scoped.filter((item) => isCurrentCoupon(item));
   const older = scoped.filter((item) => isOlderCoupon(item)).sort((a, b) => Date.parse(b.updatedAt || 0) - Date.parse(a.updatedAt || 0));
   const mixed = query ? current.sort((a, b) => Date.parse(b.updatedAt || 0) - Date.parse(a.updatedAt || 0)).slice(0, 30) : mixCouponsByStore(current, 30);

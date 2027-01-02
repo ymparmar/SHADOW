@@ -74,8 +74,8 @@ apiRouter.get("/app/version", (_req, res) => {
   res.json({
     ok: true,
     version: config.version,
-    versionCode: 105,
-    notes: "SHADOW v8.6.11 fills the recharge tracker from operator notifications, shows plan-cycle data use, adds dated Jio Airtel and BSNL plan listings, and decodes HTML entities in external content.",
+    versionCode: 106,
+    notes: "SHADOW v8.6.12 ranks exact product matches first, shows the cheapest real price, and lets grocery searches return live Flipkart prices.",
     apkUrl: "https://github.com/ymparmar/SHADOW/releases/latest/download/SHADOW-app-debug.apk",
     releaseApi: "https://api.github.com/repos/ymparmar/SHADOW/releases/latest"
   });
@@ -280,10 +280,19 @@ apiRouter.get("/interest/lookup", dealsRateLimiter, async (req, res, next) => {
   try {
     const query = extractProductQuery(req.query.q || "");
     const deals = await searchDeals(query, { lat: req.query.lat, lon: req.query.lon });
-    const top = (deals.items || []).slice(0, 3);
-    const summary = top.length
-      ? top.map((item) => `${item.store}: ${item.title}${item.priceInr ? ` · ₹${item.priceInr}` : ""}`).join("\n")
-      : `No live priced matches for ${query}. Store search links are available.`;
+    const exact = (deals.exactItems || []).slice(0, 3);
+    const alternatives = (deals.alternatives || []).slice(0, 3);
+    const top = exact.length ? exact : (deals.items || []).slice(0, 3);
+    const summary = exact.length
+      ? [
+          deals.cheapest ? `Cheapest match: ${deals.cheapest.store} · ${deals.cheapest.title} · ₹${deals.cheapest.priceInr}` : "",
+          ...exact.map((item) => `${item.store}: ${item.title}${item.priceInr ? ` · ₹${item.priceInr}` : ""}`)
+        ].filter(Boolean).join("\n")
+      : deals.specific
+        ? `Exact item "${query}" was not found.${alternatives.length ? `\nClose alternatives:\n${alternatives.map((item) => `${item.store}: ${item.title}${item.priceInr ? ` · ₹${item.priceInr}` : ""}`).join("\n")}` : ""}`
+        : top.length
+          ? top.map((item) => `${item.store}: ${item.title}${item.priceInr ? ` · ₹${item.priceInr}` : ""}`).join("\n")
+          : `No live priced matches for ${query}. Store search links are available.`;
     res.json({
       ok: true,
       query,

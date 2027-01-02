@@ -25,7 +25,7 @@ export async function getVideos({ refresh = false, verify = true } = {}) {
   const checked = [];
   const skipped = [];
   if (!verify) {
-    checked.push(...VIDEO_CATALOG);
+    checked.push(...VIDEO_CATALOG.map((row) => ({ ...row, title: decodeEntities(row.title) })));
   } else {
     const results = await Promise.all(VIDEO_CATALOG.map(async (row) => {
       try {
@@ -39,6 +39,7 @@ export async function getVideos({ refresh = false, verify = true } = {}) {
       if (!item.live) skipped.push(item.row.youtubeId);
       else checked.push({
         ...item.row,
+        title: decodeEntities(item.row.title),
         liveTitle: decodeEntities(item.live.title),
         liveAuthor: decodeEntities(item.live.author)
       });

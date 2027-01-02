@@ -1,4 +1,5 @@
 import { $, escapeHtml, loadJson, saveJson, toast , apiOrigin } from "./core.js";
+import { classifyProductMatch } from "./product-match.js";
 import { liveUpdatedLabel } from "./freshness.js";
 import { sendTelegramAlert } from "./alerts.js";
 
@@ -53,6 +54,22 @@ function compareRow(query) {
   return STORE_COMPARE.map((row) => `
     <a class="ghost-btn small deal-compare" href="${row.url(query)}" target="_blank" rel="noopener">${escapeHtml(row.store)}</a>
   `).join("");
+}
+
+function renderDealResults(data) {
+  const exact = data.exactItems || [];
+  const alternatives = data.alternatives || [];
+  const summary = [];
+  if (data.cheapest) summary.push(`Cheapest match: ${data.cheapest.store} · ${data.cheapest.title} · ₹${data.cheapest.priceInr}`);
+  if (data.bestDiscount) summary.push(`Best discount: ${data.bestDiscount.discountPct}% off · ${data.bestDiscount.title}`);
+  if (data.storesWithPrices?.length === 1) summary.push(`Only ${data.storesWithPrices[0]} returned live prices.`);
+  const head = summary.length ? `<p class="muted">${escapeHtml(summary.join(" · "))}</p>` : "";
+  if (exact.length || alternatives.length) {
+    return head
+      + exact.map((item) => dealCard(item)).join("")
+      + (alternatives.length ? `<h3>Close alternatives</h3>${alternatives.map((item) => dealCard(item)).join("")}` : "");
+  }
+  return head + (data.items || []).map((item) => dealCard(item)).join("");
 }
 
 function dealCard(item, { watchable = true } = {}) {
@@ -187,7 +204,7 @@ async function maybeWatchlistTelegram(items) {
   const seen = new Set(loadJson(SEEN_ALERT_KEY, []));
   for (const item of items || []) {
     const hay = String(item.title || "").toLowerCase();
-    if (!keys.some((key) => hay.includes(key.split(" ").slice(0, 3).join(" ")) || key.includes(hay.slice(0, 18)))) continue;
+    if (!keys.some((key) => classifyProductMatch(item.title, key) === "exact")) continue;
     const id = item.id || item.url || item.title;
     if (seen.has(id)) continue;
     const price = item.priceInr ? `₹${item.priceInr}` : "price not published";
@@ -220,7 +237,7 @@ async function runSearch(query) {
       const data = await fetchJson(`/api/deals/food?q=${encodeURIComponent(q)}`);
       if (seq !== searchSeq) return;
       $("#dealSearchMeta").textContent = `${data.note || "Live food results"} · extracted “${data.query}”`;
-      $("#dealResults").innerHTML = (data.items || []).map((item) => dealCard(item)).join("")
+      $("#dealResults").innerHTML = renderDealResults(data)
         || '<p class="muted">No live priced food/grocery deal matched. Coupons and app search links are below.</p>';
       renderCoupons(data.coupons || [], data.couponLinks || [], data.olderCoupons || [], {
         matched: data.couponMatched,
@@ -235,7 +252,7 @@ async function runSearch(query) {
     const data = await fetchJson(`/api/deals/search?q=${encodeURIComponent(q)}${loc}`);
     if (seq !== searchSeq) return;
     $("#dealSearchMeta").textContent = `${liveUpdatedLabel(data.fetchedAt)} · ${data.note || "Live results"} · extracted “${data.query}”`;
-    $("#dealResults").innerHTML = (data.items || []).map((item) => dealCard(item)).join("")
+    $("#dealResults").innerHTML = renderDealResults(data)
       || '<p class="muted">No live priced matches came back for this query.</p>';
     renderCoupons(data.coupons || [], data.couponLinks || [], data.olderCoupons || [], {
       matched: data.couponMatched,
