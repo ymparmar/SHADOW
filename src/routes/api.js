@@ -74,8 +74,8 @@ apiRouter.get("/app/version", (_req, res) => {
   res.json({
     ok: true,
     version: config.version,
-    versionCode: 98,
-    notes: "SHADOW v8.6.4 keeps news and USD/INR rates live, with fresh headlines only and the newest real FX quote.",
+    versionCode: 99,
+    notes: "SHADOW v8.6.5 puts each news headline under its source and time, and shows the USD/INR source time in IST.",
     apkUrl: "https://github.com/ymparmar/SHADOW/releases/latest/download/SHADOW-app-debug.apk",
     releaseApi: "https://api.github.com/repos/ymparmar/SHADOW/releases/latest"
   });

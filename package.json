@@ -1,7 +1,7 @@
 {
   "name": "shadow-digital-companion",
-  "version": "8.6.4",
-  "description": "SHADOW v8.6.4 — fresh news and live USD/INR",
+  "version": "8.6.5",
+  "description": "SHADOW v8.6.5 — news card layout and IST FX time",
   "private": true,
   "type": "module",
   "scripts": {

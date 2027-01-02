@@ -1,4 +1,6 @@
-# SHADOW v8.6.4
+# SHADOW v8.6.5
+
+SHADOW v8.6.5 puts each news headline under its source and time, and shows the USD/INR source time in IST.
 
 SHADOW v8.6.4 keeps news and USD/INR rates live: fresh headlines only, and the newest real FX quote with its source date.
 

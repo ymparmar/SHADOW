@@ -118,6 +118,40 @@ for (const [width, height] of [[360, 800], [360, 844], [430, 844], [430, 932]]) 
 await page.setViewportSize({ width: 390, height: 844 });
 await page.waitForTimeout(200);
 
+async function assertNewsMetaStacked(label) {
+  const open = await page.locator("#moreSheet:not([hidden])").count();
+  if (!open) await page.click("#btnMoreNav");
+  await page.waitForSelector("#moreSheet:not([hidden])");
+  await page.click('[data-more-tab="news"]');
+  await page.waitForTimeout(1200);
+  const layout = await page.evaluate(() => {
+    const card = document.querySelector("#newsDigestList .news-card");
+    if (!card) return { missing: true };
+    const meta = card.querySelector("small");
+    const title = card.querySelector("strong");
+    if (!meta || !title) return { missing: true };
+    const metaBox = meta.getBoundingClientRect();
+    const titleBox = title.getBoundingClientRect();
+    return {
+      missing: false,
+      stacked: titleBox.top >= metaBox.bottom - 0.5,
+      metaDisplay: getComputedStyle(meta).display,
+      titleDisplay: getComputedStyle(title).display
+    };
+  });
+  assert(!layout.missing, `${label}: news card meta or headline missing`);
+  assert(layout.stacked, `${label}: headline starts on the same line as the source and time`);
+  assert(layout.metaDisplay === "block" && layout.titleDisplay === "block", `${label}: news meta and headline are not block lines`);
+}
+
+for (const [width, height] of [[360, 800], [390, 844], [430, 932]]) {
+  await page.setViewportSize({ width, height });
+  await page.waitForTimeout(200);
+  await assertNewsMetaStacked(`${width}x${height}`);
+}
+await page.setViewportSize({ width: 390, height: 844 });
+await page.waitForTimeout(200);
+
 await page.click('.nav-btn[data-tab="today"]');
 const commandFit = await page.evaluate(() => {
   const input = document.querySelector("#commandInput");

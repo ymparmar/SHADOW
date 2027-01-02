@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { STALE_MS, updatedTodayLabel, isStale } from "../public/js/freshness.js";
+import { STALE_MS, updatedTodayLabel, isStale, istDateTimeLabel, relativeAgoLabel } from "../public/js/freshness.js";
 import { isTransientOrderError, makeClientOrderId, placeIdempotentOrder } from "../src/services/orderRetry.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -43,6 +43,12 @@ test("bundled catalogs have a live refresh path", () => {
   assert.match(api, /\/cron\/refresh-learn/);
   assert.match(refresh, /refreshLearnSnapshot/);
   assert.match(refresh, /generatedAt/);
+});
+
+test("FX source time renders in IST with a relative age", () => {
+  const iso = "2027-01-02T00:02:31.000Z";
+  assert.equal(istDateTimeLabel(iso), "2 Jan, 5:32 AM IST");
+  assert.equal(relativeAgoLabel(iso, Date.parse("2027-01-02T02:32:31.000Z")), "3 h ago");
 });
 
 test("updated today label warns after 36 hours", () => {
