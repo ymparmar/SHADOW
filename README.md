@@ -1,6 +1,6 @@
-# SHADOW v8.6.11
+# SHADOW v8.6.12
 
-SHADOW v8.6.11 fills the recharge tracker from operator notifications, shows plan-cycle data use, adds dated Jio Airtel and BSNL plan listings, and decodes HTML entities in external content.
+SHADOW v8.6.12 ranks exact product matches first, shows the cheapest real price, and lets grocery searches return live Flipkart prices.
 
 SHADOW v8.6.9 keeps each shopping category to matching products and shows the real source date, or says when the source date was not published.
 

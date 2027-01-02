@@ -256,7 +256,29 @@ export async function loadLearnSnapshot() {
   return memorySnapshot;
 }
 
+function decodeSnapshotText(value) {
+  return String(value || "")
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&nbsp;/g, " ");
+}
+
 export function cleanLearnSnapshot(snapshot) {
+  if (!snapshot?.articles && !snapshot?.videos) return snapshot;
+  if (snapshot?.videos?.videos) {
+    snapshot = {
+      ...snapshot,
+      videos: {
+        ...snapshot.videos,
+        videos: snapshot.videos.videos.map((video) => ({
+          ...video,
+          title: decodeSnapshotText(video.title),
+          liveTitle: video.liveTitle ? decodeSnapshotText(video.liveTitle) : video.liveTitle
+        }))
+      }
+    };
+  }
   if (!snapshot?.articles) return snapshot;
   const articles = presentArticleCatalog(snapshot.articles);
   return {
@@ -473,7 +495,7 @@ async function refreshVideos(previous) {
   const keptIds = [];
   for (const row of VIDEO_CATALOG) {
     const live = await probeYoutube(row.youtubeId);
-    if (live.state === "live") videos.push({ ...row, liveTitle: live.title, liveAuthor: live.author });
+    if (live.state === "live") videos.push({ ...row, title: decodeSnapshotText(row.title), liveTitle: decodeSnapshotText(live.title), liveAuthor: decodeSnapshotText(live.author) });
     else if (live.state === "gone") skipped.push(row.youtubeId);
     else {
       keptIds.push(row.youtubeId);

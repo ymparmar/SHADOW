@@ -686,6 +686,11 @@ html[data-appearance="light"] .smart-panel .smart-card .ai-source-name {
 html[data-appearance="light"] .smart-panel .smart-card p {
   color: #c5d0e6;
 }
+.smart-panel .chip:not(.active) {
+  color: #e7eefc;
+  border-color: rgba(231, 238, 252, 0.35);
+  background: rgba(255, 255, 255, 0.06);
+}
 .smart-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 39; }
 .smart-card {
   border: 1px solid var(--line); border-radius: 18px; padding: 14px; margin-bottom: 10px;

@@ -1,7 +1,7 @@
 {
   "name": "shadow-digital-companion",
-  "version": "8.6.11",
-  "description": "SHADOW v8.6.11 — recharge tracker, plan-cycle usage, and decoded titles",
+  "version": "8.6.12",
+  "description": "SHADOW v8.6.12 — exact product price search",
   "private": true,
   "type": "module",
   "scripts": {
