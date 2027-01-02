@@ -261,6 +261,60 @@ export function sourceDateLabel(item) {
   return `Source date ${stamp} IST`;
 }
 
+const PHONE_ACCESSORY = /\b(case|cover|charger|cable|screen guard|tempered glass|screen protector|earbuds?|headphones?|holder|stand|pouch|skin|tempered)\b/i;
+const PHONE_BRAND = /(?:^|[^a-z0-9])(samsung|galaxy|realme|vivo|oppo|oneplus|redmi|xiaomi|poco|lava|hmd|mivi|motorola|nokia|iqoo|iphone|pixel|nothing|infinix|tecno|honor|ai\+)(?:[^a-z0-9]|$)/i;
+
+export function isPhoneAccessory(title) {
+  return PHONE_ACCESSORY.test(String(title || ""));
+}
+
+export function isActualPhone(item) {
+  const title = String(item?.title || "");
+  if (!title || isPhoneAccessory(title)) return false;
+  if (/\b(tablet|ipad|laptop|watch|stove|necklace)\b/i.test(title)) return false;
+  if (classifyDealCategory({ title }) === "mobiles") return true;
+  return PHONE_BRAND.test(title) && /\b\d+\s*gb\b/i.test(title);
+}
+
+export function hasPublishedDiscount(item) {
+  const price = Number(item?.priceInr);
+  const mrp = Number(item?.mrpInr);
+  const off = Number(item?.discountPct);
+  return (Number.isFinite(off) && off > 0) || (Number.isFinite(price) && Number.isFinite(mrp) && mrp > price && price > 0);
+}
+
+export function phoneDedupeKey(item) {
+  return String(item?.title || "").toLowerCase().replace(/[^a-z0-9+]+/g, " ").trim();
+}
+
+export function selectDiscountedPhones(items) {
+  const seen = new Set();
+  const out = [];
+  for (const item of items || []) {
+    if (!isActualPhone(item) || !hasPublishedDiscount(item)) continue;
+    const key = phoneDedupeKey(item);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    out.push({
+      ...item,
+      category: "mobiles",
+      sourceDateLabel: item.sourceDateLabel || sourceDateLabel(item)
+    });
+  }
+  return out;
+}
+
+async function loadDiscountedPhones() {
+  const hit = cached("mobile-phones");
+  if (hit) return hit;
+  const queries = ["smartphone", "5G phone"];
+  const settled = await Promise.allSettled(queries.map((query) => searchFlipkart(query)));
+  const rows = settled.flatMap((row) => (row.status === "fulfilled" ? row.value : []));
+  const phones = selectDiscountedPhones(rows);
+  setCache("mobile-phones", phones);
+  return phones;
+}
+
 function categoryOf(title) {
   return classifyDealCategory({ title });
 }
@@ -479,7 +533,19 @@ export async function trendingDeals(rawCategory = "all", mode = "shopping") {
     errors.push(`GrabOn: ${grabon.reason?.message || "unavailable"}`);
   }
 
-  const filtered = filterDealsForMode(items, mode, category);
+  if (mode !== "food" && category === "mobiles") {
+    try {
+      const phones = await loadDiscountedPhones();
+      if (phones.length) sources.push("flipkart-search");
+      items.push(...phones);
+    } catch (err) {
+      errors.push(`Flipkart phones: ${err?.message || "unavailable"}`);
+    }
+  }
+
+  const filtered = mode !== "food" && category === "mobiles"
+    ? selectDiscountedPhones(filterDealsForMode(items, mode, "all"))
+    : filterDealsForMode(items, mode, category);
   const ranked = [...filtered].sort((a, b) => (b.discountPct || 0) - (a.discountPct || 0) || ((a.priceInr || 1e12) - (b.priceInr || 1e12)));
 
   const payload = {

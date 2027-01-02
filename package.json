@@ -1,7 +1,7 @@
 {
   "name": "shadow-digital-companion",
-  "version": "8.6.9",
-  "description": "SHADOW v8.6.9 — strict deal categories and real source dates",
+  "version": "8.6.10",
+  "description": "SHADOW v8.6.10 — discounted phones in the Mobiles category",
   "private": true,
   "type": "module",
   "scripts": {
