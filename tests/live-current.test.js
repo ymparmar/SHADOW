@@ -13,7 +13,7 @@ import {
   parseCouponStamp,
   parseGrabOnCouponsHtml
 } from "../src/services/coupons.js";
-import { classifyDealCategory, cleanDealTitle, filterDealsForMode, isFoodDeal, sourceDateLabel } from "../src/services/deals.js";
+import { classifyDealCategory, cleanDealTitle, filterDealsForMode, isActualPhone, isFoodDeal, isPhoneAccessory, selectDiscountedPhones, sourceDateLabel } from "../src/services/deals.js";
 import { dedupeArticles, parseArticleRss, presentArticleCatalog, splitLiveArticles } from "../src/services/articles.js";
 import { dedupeCoupons, isFoodCoupon, isOlderCoupon } from "../src/services/coupons.js";
 import { cleanLearnSnapshot, retainPreviousCatalog } from "../src/services/learnRefresh.js";
@@ -96,6 +96,24 @@ test("shopping categories keep only products that belong to them", () => {
   assert.equal(grocery.some((title) => /Dates/i.test(title)), true);
   assert.equal(classifyDealCategory(items[9]), "all");
   assert.equal(classifyDealCategory(items[10]), "fashion");
+});
+
+test("phone classifier keeps discounted phones and drops accessories", () => {
+  assert.equal(isActualPhone({ title: "Ai+ Pulse 2 FE (Purple, 64 GB)" }), true);
+  assert.equal(isActualPhone({ title: "Samsung Galaxy F07 (Green, 64 GB)" }), true);
+  assert.equal(isActualPhone({ title: "realme P4 Lite (Sea Blue, 64 GB)" }), true);
+  assert.equal(isPhoneAccessory("Samsung Galaxy F07 Back Cover"), true);
+  assert.equal(isActualPhone({ title: "Samsung Galaxy F07 Back Cover" }), false);
+  assert.equal(isActualPhone({ title: "USB C Charger Cable for realme P4" }), false);
+  assert.equal(isActualPhone({ title: "boAt Airdopes Earbuds" }), false);
+  const picked = selectDiscountedPhones([
+    { title: "Ai+ Pulse 2 FE (Purple, 64 GB)", priceInr: 10999, mrpInr: 16999, discountPct: 35 },
+    { title: "Ai+ Pulse 2 FE (Purple, 64 GB)", priceInr: 10999, mrpInr: 16999, discountPct: 35 },
+    { title: "LAVA Bold N4 Lite (Ghost Silver, 32 GB)", priceInr: 9999 },
+    { title: "realme P4 Lite Tempered Glass", priceInr: 199, mrpInr: 499, discountPct: 60 }
+  ]);
+  assert.equal(picked.length, 1);
+  assert.equal(picked[0].sourceDateLabel, "source date not published");
 });
 
 test("deal cards use the source date and never the fetch time", () => {
