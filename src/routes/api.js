@@ -74,8 +74,8 @@ apiRouter.get("/app/version", (_req, res) => {
   res.json({
     ok: true,
     version: config.version,
-    versionCode: 107,
-    notes: "SHADOW v8.7.0 adds a private job application tracker fed by real job notifications and manual entries stored on the device.",
+    versionCode: 108,
+    notes: "SHADOW v8.7.1 tracks real Naukri, Wellfound, and Apna job updates, and keeps imports, deletions, and manual edits from duplicating or coming back.",
     apkUrl: "https://github.com/ymparmar/SHADOW/releases/latest/download/SHADOW-app-debug.apk",
     releaseApi: "https://api.github.com/repos/ymparmar/SHADOW/releases/latest"
   });

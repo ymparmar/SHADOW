@@ -1,7 +1,7 @@
 {
-  "version": "8.7.0",
-  "versionCode": 107,
-  "notes": "SHADOW v8.7.0 adds a private job application tracker fed by real job notifications and manual entries stored on the device.",
+  "version": "8.7.1",
+  "versionCode": 108,
+  "notes": "SHADOW v8.7.1 tracks real Naukri, Wellfound, and Apna job updates, and keeps imports, deletions, and manual edits from duplicating or coming back.",
   "apkUrl": "https://github.com/ymparmar/SHADOW/releases/latest/download/SHADOW-app-debug.apk",
   "releaseApi": "https://api.github.com/repos/ymparmar/SHADOW/releases/latest",
   "pages": "https://ymparmar.github.io/SHADOW/version.json"

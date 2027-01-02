@@ -1,7 +1,7 @@
 {
   "name": "shadow-digital-companion",
-  "version": "8.7.0",
-  "description": "SHADOW v8.7.0 — private job application tracker",
+  "version": "8.7.1",
+  "description": "SHADOW v8.7.1 — job tracker notification fixes",
   "private": true,
   "type": "module",
   "scripts": {
