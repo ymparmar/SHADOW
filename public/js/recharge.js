@@ -3,6 +3,13 @@ import { liveUpdatedLabel, updatedTodayLabel } from "./freshness.js";
 import { daysUntil, dueCountdownLabel } from "./bill-engine.js";
 import { sendTelegramAlert, getAlertConfig } from "./alerts.js";
 import { istDayKey } from "./ist.js";
+import {
+  cycleStartMs,
+  latestPlanFromAlerts,
+  operatorKey,
+  shouldReplacePlan,
+  usagePercent
+} from "./recharge-plan.js";
 
 const PLAN_KEY = "shadow_recharge_plan_v76";
 const SEEN_KEY = "shadow_recharge_seen_v76";
@@ -27,9 +34,45 @@ function savePlan(plan) {
   saveJson(PLAN_KEY, plan);
 }
 
+function capturedAlerts() {
+  const rows = [];
+  try {
+    const raw = window.AndroidBridge?.getSmartAlerts?.();
+    const native = raw ? JSON.parse(raw) : [];
+    if (Array.isArray(native)) rows.push(...native);
+  } catch { /* web */ }
+  try {
+    const web = loadJson("shadow_smart_alerts_web_v75", []);
+    if (Array.isArray(web)) rows.push(...web);
+  } catch { /* ignore */ }
+  return rows;
+}
+
+function syncPlanFromNotifications() {
+  const incoming = latestPlanFromAlerts(capturedAlerts());
+  const current = currentPlan();
+  if (!shouldReplacePlan(current, incoming)) return current;
+  const next = {
+    ...(current || {}),
+    ...incoming,
+    dataCapGb: incoming.dataCapGb || current?.dataCapGb || "",
+    dailyGb: incoming.dailyGb || current?.dailyGb || "",
+    validityDays: incoming.validityDays || current?.validityDays || "",
+    dueDate: incoming.dueDate || current?.dueDate || "",
+    price: incoming.price || current?.price || ""
+  };
+  if (!next.dueDate) return current;
+  savePlan(next);
+  return next;
+}
+
 function usageSnapshot() {
   try {
-    const raw = window.AndroidBridge?.getDataUsageStats?.();
+    const plan = currentPlan();
+    const start = cycleStartMs(plan);
+    const raw = start && window.AndroidBridge?.getDataUsageStatsSince
+      ? window.AndroidBridge.getDataUsageStatsSince(String(start))
+      : window.AndroidBridge?.getDataUsageStats?.();
     return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
@@ -39,15 +82,23 @@ function usageSnapshot() {
 function dailyGbFromUsage(usage) {
   const typed = Number($("#rechargeDailyGb")?.value);
   if (Number.isFinite(typed) && typed > 0) return typed;
-  if (!usage?.hasPermission) return null;
-  const avg = Number(usage.avgDailyMobileGb);
-  return Number.isFinite(avg) && avg > 0 ? avg : null;
+  const plan = currentPlan();
+  const start = cycleStartMs(plan);
+  if (!usage?.hasPermission || usage.queryOk === false || !start || usage.cycleMobileGb == null) return null;
+  const days = Math.max(1, (Date.now() - start) / (24 * 60 * 60 * 1000));
+  const avg = Number(usage.cycleMobileGb) / days;
+  return Number.isFinite(avg) && avg > 0 ? Number(avg.toFixed(2)) : null;
+}
+
+function gbLabel(value) {
+  return value == null || !Number.isFinite(Number(value)) ? "Unavailable" : `${Number(value).toFixed(2)} GB`;
 }
 
 function renderUsage() {
   const box = $("#rechargeUsageMeter");
   if (!box) return;
   const usage = usageSnapshot();
+  const plan = currentPlan();
   if (!window.AndroidBridge) {
     box.innerHTML = `<p class="muted">Live device usage needs the SHADOW Android APK. On the phone, grant Usage Access to read real mobile and Wi-Fi totals from NetworkStatsManager.</p>`;
     return;
@@ -63,28 +114,42 @@ function renderUsage() {
     });
     return;
   }
+  if (usage.queryOk === false || usage.unavailable) {
+    box.innerHTML = `<p class="muted">Android usage query failed. Mobile and Wi-Fi totals are unavailable, not zero.</p>`;
+    return;
+  }
+  const cycleKnown = Boolean(usage.cycleKnown && cycleStartMs(plan));
   box.innerHTML = `
     <div class="stat-row">
-      <div class="stat"><small>TODAY MOBILE</small><strong>${Number(usage.todayMobileGb || 0).toFixed(2)} GB</strong></div>
-      <div class="stat"><small>TODAY WI-FI</small><strong>${Number(usage.todayWifiGb || 0).toFixed(2)} GB</strong></div>
-      <div class="stat"><small>30-DAY MOBILE</small><strong>${Number(usage.cycleMobileGb || 0).toFixed(2)} GB</strong></div>
+      <div class="stat"><small>TODAY MOBILE</small><strong>${gbLabel(usage.todayMobileGb)}</strong></div>
+      <div class="stat"><small>TODAY WI-FI</small><strong>${gbLabel(usage.todayWifiGb)}</strong></div>
+      <div class="stat"><small>${cycleKnown ? "PLAN CYCLE MOBILE" : "PLAN CYCLE"}</small><strong>${cycleKnown ? gbLabel(usage.cycleMobileGb) : "Unknown"}</strong></div>
     </div>
-    <p class="muted">Average daily mobile data ${Number(usage.avgDailyMobileGb || 0).toFixed(2)} GB · ${liveUpdatedLabel(new Date(usage.fetchedAt || Date.now()).toISOString())}</p>
+    <p class="muted">${cycleKnown ? `Plan cycle started ${escapeHtml(new Date(cycleStartMs(plan)).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" }))}.` : "Plan cycle start is unknown, so SHADOW does not show a cycle percentage."} ${plan?.dailyGb ? `Daily allowance ${escapeHtml(String(plan.dailyGb))} GB.` : "Daily allowance is not saved."} ${plan?.dataCapGb ? `Total allowance ${escapeHtml(String(plan.dataCapGb))} GB.` : "Total allowance is not saved."} · ${liveUpdatedLabel(new Date(usage.fetchedAt || Date.now()).toISOString())}</p>
   `;
 }
 
 function renderCurrentPlan() {
   const box = $("#rechargeCurrentPlan");
   if (!box) return;
-  const plan = currentPlan();
+  const plan = syncPlanFromNotifications() || currentPlan();
   if (!plan) {
-    box.innerHTML = `<p class="muted">No current plan saved. Enter your real operator, price, data cap, and recharge or bill date. SHADOW starts empty.</p>`;
+    box.innerHTML = `<p class="muted">No current plan saved. SHADOW fills this from a captured operator notification when one arrives. You can also enter the plan yourself.</p>`;
     return;
   }
   const usage = usageSnapshot();
-  const usedGb = usage?.hasPermission ? Number(usage.cycleMobileGb || 0) : null;
-  const cap = Number(plan.dataCapGb);
-  const pct = usedGb != null && cap > 0 ? Math.min(999, Math.round((usedGb / cap) * 100)) : null;
+  const cycleKnown = Boolean(usage?.hasPermission && usage.queryOk !== false && usage.cycleKnown && cycleStartMs(plan));
+  const dailyPct = usage?.todayMobileGb != null && plan.dailyGb ? usagePercent(usage.todayMobileGb, plan.dailyGb) : null;
+  const cyclePct = cycleKnown && plan.dataCapGb ? usagePercent(usage.cycleMobileGb, plan.dataCapGb) : null;
+  const usageLine = !window.AndroidBridge
+    ? "Device usage needs the SHADOW Android APK"
+    : usage?.queryOk === false
+    ? "Device usage unavailable"
+    : cyclePct != null
+      ? `${cyclePct}% of total allowance used this plan cycle`
+      : dailyPct != null
+        ? `${dailyPct}% of today's daily allowance used`
+        : "Plan cycle or allowance is unknown, so no usage percentage is shown";
   box.innerHTML = `
     <div class="smart-card">
       <div class="ai-card-top">
@@ -92,8 +157,10 @@ function renderCurrentPlan() {
         <span class="ai-cat">${escapeHtml(plan.planType)}</span>
       </div>
       <h3>${escapeHtml(plan.price || "Price not set")}</h3>
-      <p>${escapeHtml(dueCountdownLabel(plan.dueDate))} · ${escapeHtml(plan.dueDate)}</p>
-      <p class="muted">${plan.dataCapGb ? `${escapeHtml(String(plan.dataCapGb))} GB cap` : "No data cap saved"}${pct != null ? ` · ${pct}% of cap used this cycle` : ""}</p>
+      <p>${plan.dueDate ? `${escapeHtml(dueCountdownLabel(plan.dueDate))} · ${escapeHtml(plan.dueDate)}` : "Validity date not captured"}</p>
+      <p class="muted">${plan.dailyGb ? `Daily allowance ${escapeHtml(String(plan.dailyGb))} GB` : "Daily allowance not saved"} · ${plan.dataCapGb ? `Total allowance ${escapeHtml(String(plan.dataCapGb))} GB` : "Total allowance not saved"}</p>
+      <p class="muted">${escapeHtml(usageLine)}${plan.operatorUsagePct != null ? ` · Operator reported ${escapeHtml(String(plan.operatorUsagePct))}% data used` : ""}</p>
+      <p class="muted">Source: ${escapeHtml(plan.sourceLabel || (plan.source === "manual" ? "Manual entry" : "Saved plan"))}</p>
     </div>
   `;
 }
@@ -123,17 +190,20 @@ function renderPlans() {
     return;
   }
   meta.textContent = row.liveStatus === "live"
-    ? `${updatedTodayLabel(lastPlans.fetchedAt)} · ${row.plans.length} live plans`
-    : `${updatedTodayLabel(lastPlans.fetchedAt)} · live fetch blocked`;
+    ? `${row.sourceDate ? `Source date ${row.sourceDate}` : updatedTodayLabel(lastPlans.fetchedAt)} · ${row.plans.length} live plans`
+    : `${updatedTodayLabel(lastPlans.fetchedAt)} · live plans unavailable`;
   if (row.liveStatus !== "live") {
     box.innerHTML = `
-      <p class="muted">Live fetch is blocked for ${escapeHtml(operator.toUpperCase())} ${escapeHtml(planType)}. SHADOW will not invent plan prices.</p>
-      <a class="primary-btn" href="${escapeHtml(row.sourceUrl || OFFICIAL[operator][planType])}" target="_blank" rel="noopener">Open official ${escapeHtml(operator)} recharge</a>
+      <p class="muted">${escapeHtml(row.note || `Live plans are unavailable for ${operator.toUpperCase()} ${planType}.`)} SHADOW will not invent plan prices.</p>
+      <a class="primary-btn" href="${escapeHtml(OFFICIAL[operator][planType])}" target="_blank" rel="noopener">Open official ${escapeHtml(operator)} recharge</a>
     `;
     return;
   }
+  const sourceNote = row.sourceKind === "third-party"
+    ? `Third-party source rechargecompare.com · source date ${row.sourceDate || "not published"}`
+    : `Official source`;
   box.innerHTML = row.plans.map(planCard).join("")
-    + `<p class="muted recharge-source">Source: <a href="${escapeHtml(row.sourceUrl)}" target="_blank" rel="noopener">${escapeHtml(row.sourceUrl)}</a></p>`;
+    + `<p class="muted recharge-source">${escapeHtml(sourceNote)} · <a href="${escapeHtml(row.sourceUrl)}" target="_blank" rel="noopener">${escapeHtml(row.sourceUrl)}</a></p>`;
 }
 
 async function loadPlans({ refresh = false } = {}) {
@@ -149,7 +219,9 @@ async function loadPlans({ refresh = false } = {}) {
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
     lastPlans = data;
+    inferPlanFromLivePlans();
     renderPlans();
+    renderCurrentPlan();
   } catch (err) {
     if (meta) meta.textContent = err.message || "Live recharge plans unavailable.";
     const box = $("#rechargePlanList");
@@ -198,14 +270,57 @@ function savePlanFromForm(event) {
     price: price ? (price.startsWith("₹") ? price : `₹${price}`) : "",
     dataCapGb: dataCapGb || "",
     dueDate,
+    dailyGb: $("#planDailyGb")?.value.trim() || "",
+    validityDays: $("#planValidityDays")?.value.trim() || "",
+    source: "manual",
+    sourceLabel: "Manual entry",
     savedAt: new Date().toISOString()
   });
+  const key = operatorKey(operatorValue);
+  if (key) {
+    operator = key;
+    const select = $("#rechargeOperator");
+    if (select) select.value = key;
+  }
   toast("Current plan saved.");
   renderCurrentPlan();
   maybePlanReminders();
 }
 
+function inferPlanFromLivePlans() {
+  const plan = currentPlan();
+  if (!plan?.price || plan.validityDays) return;
+  const price = Number(String(plan.price).replace(/[^\d.]/g, ""));
+  const key = operatorKey(plan.operator);
+  const row = lastPlans?.operators?.find((item) => item.operator === key && item.planType === (plan.planType || "prepaid"));
+  const match = row?.plans?.find((item) => Number(item.priceInr) === price && item.validityDays);
+  if (!match) return;
+  savePlan({
+    ...plan,
+    validityDays: match.validityDays,
+    dailyGb: plan.dailyGb || match.dailyGb || "",
+    dataCapGb: plan.dataCapGb || match.totalGb || "",
+    matchedPlan: match.name
+  });
+}
+
+function applyKnownOperator() {
+  const plan = currentPlan();
+  const key = operatorKey(plan?.operator);
+  if (!key) return;
+  operator = key;
+  const select = $("#rechargeOperator");
+  if (select) select.value = key;
+  if (plan?.planType) {
+    planType = plan.planType;
+    const typeSelect = $("#rechargePlanType");
+    if (typeSelect) typeSelect.value = plan.planType;
+  }
+}
+
 export function initRecharge() {
+  syncPlanFromNotifications();
+  applyKnownOperator();
   $("#rechargeOperator")?.addEventListener("change", (event) => {
     operator = event.target.value;
     loadPlans();
@@ -228,6 +343,8 @@ export function initRecharge() {
     $("#smartAlertsMain")?.toggleAttribute("hidden", tab !== "alerts");
     $("#smartRechargeMain")?.toggleAttribute("hidden", tab !== "recharge");
     if (tab === "recharge") {
+      syncPlanFromNotifications();
+      applyKnownOperator();
       renderUsage();
       renderCurrentPlan();
       loadPlans();

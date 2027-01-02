@@ -74,8 +74,8 @@ apiRouter.get("/app/version", (_req, res) => {
   res.json({
     ok: true,
     version: config.version,
-    versionCode: 104,
-    notes: "SHADOW v8.6.10 fills Mobiles with real discounted phones from the live Flipkart search and keeps accessory listings out.",
+    versionCode: 105,
+    notes: "SHADOW v8.6.11 fills the recharge tracker from operator notifications, shows plan-cycle data use, adds dated Jio Airtel and BSNL plan listings, and decodes HTML entities in external content.",
     apkUrl: "https://github.com/ymparmar/SHADOW/releases/latest/download/SHADOW-app-debug.apk",
     releaseApi: "https://api.github.com/repos/ymparmar/SHADOW/releases/latest"
   });

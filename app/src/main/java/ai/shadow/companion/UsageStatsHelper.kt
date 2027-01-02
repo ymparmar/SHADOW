@@ -21,18 +21,15 @@ object UsageStatsHelper {
         return mode == AppOpsManager.MODE_ALLOWED
     }
 
-    fun snapshot(context: Context): JSONObject {
+    fun snapshot(context: Context, cycleStartMs: Long? = null): JSONObject {
         val allowed = hasPermission(context)
         val json = JSONObject()
             .put("hasPermission", allowed)
             .put("source", "NetworkStatsManager")
         if (!allowed) {
             return json
-                .put("todayMobileBytes", 0)
-                .put("todayWifiBytes", 0)
-                .put("cycleMobileBytes", 0)
-                .put("cycleWifiBytes", 0)
-                .put("avgDailyMobileGb", 0)
+                .put("queryOk", false)
+                .put("unavailable", true)
         }
         val zone = TimeZone.getTimeZone("Asia/Kolkata")
         val now = System.currentTimeMillis()
@@ -42,32 +39,33 @@ object UsageStatsHelper {
             set(Calendar.SECOND, 0)
             set(Calendar.MILLISECOND, 0)
         }.timeInMillis
-        val startCycle = now - 30L * 24 * 60 * 60 * 1000
         val todayMobile = queryBytes(context, ConnectivityManager.TYPE_MOBILE, startToday, now)
         val todayWifi = queryBytes(context, ConnectivityManager.TYPE_WIFI, startToday, now)
-        val cycleMobile = queryBytes(context, ConnectivityManager.TYPE_MOBILE, startCycle, now)
-        val cycleWifi = queryBytes(context, ConnectivityManager.TYPE_WIFI, startCycle, now)
-        val avgDaily = cycleMobile / 30.0 / (1024.0 * 1024.0 * 1024.0)
+        val cycleStart = cycleStartMs?.takeIf { it > 0L && it < now }
+        val cycleMobile = if (cycleStart != null) queryBytes(context, ConnectivityManager.TYPE_MOBILE, cycleStart, now) else null
+        val cycleWifi = if (cycleStart != null) queryBytes(context, ConnectivityManager.TYPE_WIFI, cycleStart, now) else null
+        val queryOk = todayMobile != null && todayWifi != null && (cycleStart == null || (cycleMobile != null && cycleWifi != null))
+        json.put("queryOk", queryOk).put("unavailable", !queryOk).put("fetchedAt", now)
+        if (todayMobile != null) json.put("todayMobileBytes", todayMobile).put("todayMobileGb", bytesToGb(todayMobile))
+        if (todayWifi != null) json.put("todayWifiBytes", todayWifi).put("todayWifiGb", bytesToGb(todayWifi))
+        if (cycleStart != null) {
+            json.put("cycleStartMs", cycleStart)
+            json.put("cycleKnown", true)
+            if (cycleMobile != null) json.put("cycleMobileBytes", cycleMobile).put("cycleMobileGb", bytesToGb(cycleMobile))
+            if (cycleWifi != null) json.put("cycleWifiBytes", cycleWifi).put("cycleWifiGb", bytesToGb(cycleWifi))
+        } else {
+            json.put("cycleKnown", false)
+        }
         return json
-            .put("todayMobileBytes", todayMobile)
-            .put("todayWifiBytes", todayWifi)
-            .put("cycleMobileBytes", cycleMobile)
-            .put("cycleWifiBytes", cycleWifi)
-            .put("todayMobileGb", bytesToGb(todayMobile))
-            .put("todayWifiGb", bytesToGb(todayWifi))
-            .put("cycleMobileGb", bytesToGb(cycleMobile))
-            .put("cycleWifiGb", bytesToGb(cycleWifi))
-            .put("avgDailyMobileGb", avgDaily)
-            .put("fetchedAt", now)
     }
 
-    private fun queryBytes(context: Context, networkType: Int, start: Long, end: Long): Long {
+    private fun queryBytes(context: Context, networkType: Int, start: Long, end: Long): Long? {
         return try {
-            val manager = context.getSystemService(NetworkStatsManager::class.java) ?: return 0L
+            val manager = context.getSystemService(NetworkStatsManager::class.java) ?: return null
             val bucket: NetworkStats.Bucket = manager.querySummaryForDevice(networkType, null, start, end)
             (bucket.rxBytes + bucket.txBytes).coerceAtLeast(0L)
         } catch (_: Exception) {
-            0L
+            null
         }
     }
 

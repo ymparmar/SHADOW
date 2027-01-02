@@ -1,4 +1,9 @@
 import { VIDEO_CATALOG, VIDEO_CATEGORIES, videoStats } from "../data/videosCatalog.js";
+import { decodeXml } from "./aiFeed.js";
+
+function decodeEntities(value) {
+  return decodeXml(String(value || "")).replace(/&nbsp;/gi, " ");
+}
 
 const UA = "SHADOW-Learn/7.9 (personal reading app)";
 const CACHE_MS = 6 * 60 * 60_000;
@@ -32,7 +37,11 @@ export async function getVideos({ refresh = false, verify = true } = {}) {
     }));
     for (const item of results) {
       if (!item.live) skipped.push(item.row.youtubeId);
-      else checked.push({ ...item.row, liveTitle: item.live.title, liveAuthor: item.live.author });
+      else checked.push({
+        ...item.row,
+        liveTitle: decodeEntities(item.live.title),
+        liveAuthor: decodeEntities(item.live.author)
+      });
     }
   }
   const payload = {

@@ -180,6 +180,79 @@ export function parseAirtelPostpaidHtml(html, sourceUrl) {
   return dedupePlans(plans);
 }
 
+export const THIRD_PARTY_PLAN_URLS = {
+  jio: "https://www.rechargecompare.com/jio/",
+  airtel: "https://www.rechargecompare.com/airtel/",
+  bsnl: "https://www.rechargecompare.com/bsnl/",
+  vi: "https://www.rechargecompare.com/vi/"
+};
+
+function comparePlan({ operator, planType, price, validityDays, dataLabel, sourceUrl, sourceDate }) {
+  const data = parseDataGb(String(dataLabel || "").replace(/([0-9.]+)\s*gb\s*\/\s*day/i, "$1 GB/day"), validityDays);
+  const noData = !dataLabel || /^no data/i.test(dataLabel);
+  return enrichPlan({
+    id: `${operator}-${planType}-${price}-${validityDays}-${String(dataLabel || "na").replace(/\s+/g, "")}`,
+    operator,
+    planType,
+    name: `${operator.toUpperCase()} ₹${price} · ${validityDays} days`,
+    priceInr: price,
+    validityDays,
+    validityLabel: `${validityDays} days`,
+    dataLabel: noData ? "No data published" : dataLabel,
+    totalGb: noData ? null : data.totalGb,
+    dailyGb: noData ? null : data.dailyGb,
+    unlimited: noData ? false : data.unlimited,
+    sourceUrl,
+    sourceDate,
+    sourceKind: "third-party"
+  });
+}
+
+export function parseRechargeComparePlans(html, operator, planType, sourceUrl) {
+  const source = String(html || "");
+  const sourceDate = source.match(/<time datetime="(\d{4}-\d{2}-\d{2})"/)?.[1] || null;
+  const plans = [];
+  for (const article of source.matchAll(/<article[\s\S]*?<\/article>/gi)) {
+    const block = article[0];
+    const price = Number((block.match(/aria-label="[^"]*₹\s*([0-9,]+)/) || block.match(/>₹\s*([0-9,]+)</) || [])[1]?.replace(/,/g, ""));
+    const validityDays = Number((block.match(/Validity<\/span><strong>([0-9]+)\s*days?/i) || [])[1]);
+    const dataStrong = block.match(/Data<\/span><strong>([\s\S]*?)<\/strong>/i)?.[1] || "";
+    const dataLabel = decodeHtml(dataStrong.replace(/<[^>]+>/g, " ").replace(/\s+/g, " "));
+    if (!Number.isFinite(price) || price <= 0 || !Number.isFinite(validityDays) || validityDays <= 0) continue;
+    plans.push(comparePlan({ operator, planType, price, validityDays, dataLabel, sourceUrl, sourceDate }));
+  }
+  if (!plans.length) {
+    const blocks = [...source.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/gi)];
+    for (const block of blocks) {
+      let data;
+      try {
+        data = JSON.parse(block[1]);
+      } catch {
+        continue;
+      }
+      if (data?.["@type"] !== "ItemList" || !Array.isArray(data.itemListElement)) continue;
+      for (const item of data.itemListElement) {
+        const name = decodeHtml(item?.name || "");
+        const match = name.match(/₹\s*([0-9,]+)\s*,\s*([0-9]+)\s*days?\s*,\s*(.+)$/i);
+        if (!match) continue;
+        const price = Number(String(match[1]).replace(/,/g, ""));
+        const validityDays = Number(match[2]);
+        if (!Number.isFinite(price) || price <= 0 || !Number.isFinite(validityDays) || validityDays <= 0) continue;
+        plans.push(comparePlan({
+          operator,
+          planType,
+          price,
+          validityDays,
+          dataLabel: match[3].trim(),
+          sourceUrl,
+          sourceDate
+        }));
+      }
+    }
+  }
+  return { plans: dedupePlans(plans), sourceDate };
+}
+
 function dedupePlans(plans) {
   const seen = new Set();
   return plans.filter((plan) => {
@@ -263,16 +336,26 @@ async function loadOperator(operator, planType) {
       if (!plans.length) throw new Error("No live Airtel postpaid plans parsed");
       return { operator, planType, liveStatus: "live", sourceUrl, plans, note: "Live Airtel postpaid plans parsed from the official page." };
     }
-    await fetchText(sourceUrl).catch(() => "");
+    const officialHtml = await fetchText(sourceUrl).catch(() => "");
+    if (planType === "prepaid") {
+      const third = await loadThirdPartyPlans(operator, planType);
+      if (third) return third;
+    }
     return {
       operator,
       planType,
       liveStatus: "unavailable",
       sourceUrl,
       plans: [],
-      note: "Live fetch is blocked or the official page did not publish parseable plan prices. Use the official recharge link."
+      note: officialHtml
+        ? "The official page did not publish parseable plan prices, and no reliable dated public listing was available. Use the official recharge link."
+        : "Live fetch is blocked or the official page did not publish parseable plan prices. Use the official recharge link."
     };
   } catch (err) {
+    if (planType === "prepaid") {
+      const third = await loadThirdPartyPlans(operator, planType).catch(() => null);
+      if (third) return third;
+    }
     return {
       operator,
       planType,
@@ -282,6 +365,24 @@ async function loadOperator(operator, planType) {
       note: `Live fetch is blocked for this operator (${err.message}). Use the official recharge link.`
     };
   }
+}
+
+async function loadThirdPartyPlans(operator, planType) {
+  const sourceUrl = THIRD_PARTY_PLAN_URLS[operator];
+  if (!sourceUrl || planType !== "prepaid") return null;
+  const html = await fetchText(sourceUrl);
+  const parsed = parseRechargeComparePlans(html, operator, planType, sourceUrl);
+  if (!parsed.plans.length || !parsed.sourceDate) return null;
+  return {
+    operator,
+    planType,
+    liveStatus: "live",
+    sourceUrl,
+    sourceDate: parsed.sourceDate,
+    sourceKind: "third-party",
+    plans: parsed.plans,
+    note: `Third-party prepaid listing from rechargecompare.com. Source date ${parsed.sourceDate}. Official operator page did not publish parseable prices.`
+  };
 }
 
 export async function getRechargePlans({

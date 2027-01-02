@@ -443,6 +443,12 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
+        fun getDataUsageStatsSince(cycleStartMs: String?): String {
+            val start = cycleStartMs?.toLongOrNull()
+            return UsageStatsHelper.snapshot(this@MainActivity, start).toString()
+        }
+
+        @JavascriptInterface
         fun getCalendarEvents(): String {
             return CalendarHelper.snapshot(this@MainActivity).toString()
         }
