@@ -319,8 +319,11 @@ async function loadOperator(operator, planType) {
   }
   try {
     if (operator === "vi" && planType === "prepaid") {
-      const html = await fetchText(sourceUrl);
-      const plans = parseViPrepaidLdJson(html, sourceUrl);
+      let plans = [];
+      for (let attempt = 0; attempt < 2 && !plans.length; attempt += 1) {
+        const html = await fetchText(sourceUrl).catch(() => "");
+        plans = parseViPrepaidLdJson(html, sourceUrl);
+      }
       if (!plans.length) throw new Error("No live Vi prepaid plans parsed");
       return { operator, planType, liveStatus: "live", sourceUrl, plans, note: "Live Vi prepaid plans parsed from the official page." };
     }
