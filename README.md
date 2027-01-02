@@ -1,6 +1,6 @@
-# SHADOW v8.7.0
+# SHADOW v8.7.1
 
-SHADOW v8.7.0 adds a private job application tracker fed by real job notifications and manual entries stored on the device.
+SHADOW v8.7.1 tracks real Naukri, Wellfound, and Apna job updates, and keeps imports, deletions, and manual edits from duplicating or coming back.
 
 SHADOW v8.6.9 keeps each shopping category to matching products and shows the real source date, or says when the source date was not published.
 

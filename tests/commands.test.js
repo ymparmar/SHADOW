@@ -106,6 +106,7 @@ test("OTP notices are dropped and codes are redacted", () => {
   assert.equal(classifyNotice({ title: "Naukri", body: "Congratulations, we are extending a job offer to you" }).kind, "job");
   assert.equal(classifyNotice({ title: "Naukri", body: "Job alert: 12 new jobs for you" }).keep, false);
   assert.equal(classifyNotice({ title: "LinkedIn", body: "You appeared in 8 recent searches" }).keep, false);
+  assert.equal(classifyNotice({ title: "Wellfound", body: "Application to Example Company successfully submitted Your application has been submitted! AI Engineer Example Company Salary Rs 12 LPA" }).kind, "job");
 });
 
 test("digest summarises only saved important items", () => {

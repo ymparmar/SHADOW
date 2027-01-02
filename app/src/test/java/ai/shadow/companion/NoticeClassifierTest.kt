@@ -29,5 +29,22 @@ class NoticeClassifierTest {
         assertFalse(NoticeClassifier.classify("Naukri", "Job alert: 12 new jobs for you", "com.naukri.android", 0).keep)
         assertFalse(NoticeClassifier.classify("LinkedIn", "You appeared in 8 recent searches", "com.linkedin.android", 0).keep)
         assertFalse(NoticeClassifier.classify("Gmail", "Your OTP is 448291 for the job portal", "com.google.android.gm", 0).keep)
+        assertEquals("job", NoticeClassifier.classify("Naukri", "You applied for 4 jobs on 01 Jan Your applications were sent, Good luck! Applied on January 01, 2027 Opening For Bank Officer ... Aspire Consultancy Services", "com.naukri.android", 0).kind)
+        assertEquals("job", NoticeClassifier.classify("Wellfound", "Application to Example Company successfully submitted Your application has been submitted! AI Engineer Example Company · Ahmedabad Salary Rs 12 LPA", "com.wellfound.android", 0).kind)
+        assertEquals("job", NoticeClassifier.classify("Apna", "HR wants to connect with you for Back Office Executive application The HR team at Example Company viewed your profile and is interested in connecting with you for the Back Office Executive position.", "com.apna.jobs", 0).kind)
+        assertFalse(NoticeClassifier.classify("Naukri", "Reviews & Salaries of Example Company, and Other Companies you Applied to. Read reviews, salaries, and interview questions", "com.naukri.android", 0).keep)
+        assertFalse(NoticeClassifier.classify("LinkedIn", "How to Answer Tell Me About a Time You Failed in an Interview", "com.linkedin.android", 0).keep)
+        assertEquals("money", NoticeClassifier.classify("GPay", "You paid Rs 200 to Cafe", "com.google.android.apps.nbu.paisa.user", 0).kind)
+    }
+
+    @Test
+    fun parsesLiveJobFields() {
+        val incomplete = JobNoticeParser.parse("Apna", "Complete your application for Factory Supervisor job. Positions filling fast at Example Company")
+        assertEquals("incomplete", incomplete?.status)
+        assertEquals("Factory Supervisor", incomplete?.role)
+        assertEquals("Example Company", incomplete?.company)
+        val wellfound = JobNoticeParser.parse("Wellfound", "Application to Example Company successfully submitted Your application has been submitted! AI Engineer Example Company · Ahmedabad")
+        assertEquals("AI Engineer", wellfound?.role)
+        assertEquals("Example Company", wellfound?.company)
     }
 }

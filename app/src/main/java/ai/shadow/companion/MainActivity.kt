@@ -557,6 +557,17 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
+        fun getJobMeta(): String {
+            return JobTrackerStore.dumpMeta(this@MainActivity)
+        }
+
+        @JavascriptInterface
+        fun saveJobMeta(raw: String): String {
+            JobTrackerStore.saveMeta(this@MainActivity, raw)
+            return "saved"
+        }
+
+        @JavascriptInterface
         fun getImportantDigest(): String {
             return ImportantInboxStore.digest(this@MainActivity).toString()
         }

@@ -1,23 +1,44 @@
 import { $, escapeHtml, loadJson, saveJson, toast } from "./core.js";
-import { classifyJobNotice, parseInterviewWhen, upsertJobApplication } from "./job-intel.js";
+import { classifyJobNotice, consolidateJobApplications, noticeFingerprint, parseInterviewWhen, upsertJobApplication } from "./job-intel.js";
 import { inboxItems, saveReminder } from "./daily.js";
 import { applyTab } from "./nav.js";
 
 const JOB_KEY = "shadow_job_apps_v87";
+const META_KEY = "shadow_job_meta_v871";
 const STATUSES = ["applied", "incomplete", "recruiter", "shortlisted", "assessment", "interview", "offer", "rejected", "update"];
 
 function istLabel(at) {
   return new Date(at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
 }
 
+function readMeta() {
+  try {
+    const native = window.AndroidBridge?.getJobMeta?.();
+    const parsed = native ? JSON.parse(native) : null;
+    if (parsed && typeof parsed === "object") return { imported: parsed.imported || [], dismissed: parsed.dismissed || [] };
+  } catch { /* browser */ }
+  const local = loadJson(META_KEY, { imported: [], dismissed: [] });
+  return { imported: local.imported || [], dismissed: local.dismissed || [] };
+}
+
+function writeMeta(meta) {
+  const next = {
+    imported: [...new Set(meta.imported || [])].slice(-400),
+    dismissed: [...new Set(meta.dismissed || [])].slice(-400)
+  };
+  saveJson(META_KEY, next);
+  try { window.AndroidBridge?.saveJobMeta?.(JSON.stringify(next)); } catch { /* browser */ }
+  return next;
+}
+
 export function listApplications() {
   try {
     const native = window.AndroidBridge?.getJobTracker?.();
     const rows = native ? JSON.parse(native) : null;
-    if (Array.isArray(rows)) return rows;
+    if (Array.isArray(rows)) return consolidateJobApplications(rows);
   } catch { /* browser */ }
   const local = loadJson(JOB_KEY, []);
-  return Array.isArray(local) ? local : [];
+  return consolidateJobApplications(Array.isArray(local) ? local : []);
 }
 
 function withInterviewTimes(rows) {
@@ -32,21 +53,30 @@ function withInterviewTimes(rows) {
 }
 
 function persist(rows) {
-  saveJson(JOB_KEY, rows);
-  try { window.AndroidBridge?.saveJobTracker?.(JSON.stringify(rows)); } catch { /* browser */ }
+  const next = consolidateJobApplications(rows);
+  saveJson(JOB_KEY, next);
+  try { window.AndroidBridge?.saveJobTracker?.(JSON.stringify(next)); } catch { /* browser */ }
+  return next;
 }
 
 export function importSavedJobNotices() {
   let rows = listApplications();
+  const meta = readMeta();
+  const imported = new Set(meta.imported);
+  const dismissed = new Set(meta.dismissed);
   for (const item of inboxItems()) {
-    const job = item.kind === "job" ? item : classifyJobNotice(item);
-    if (!job?.keep && item.kind !== "job") continue;
-    const notice = job.keep ? job : classifyJobNotice(item);
-    if (!notice) continue;
-    rows = upsertJobApplication(rows, { ...notice, id: item.id, source: "saved notification" }, Number(item.at) || Date.now());
+    const fingerprint = noticeFingerprint(item);
+    if (imported.has(fingerprint) || dismissed.has(fingerprint)) continue;
+    const notice = classifyJobNotice(item);
+    if (!notice) {
+      if (item.kind === "job") imported.add(fingerprint);
+      continue;
+    }
+    rows = upsertJobApplication(rows, { ...notice, id: item.id, title: item.title || notice.title, body: item.body || notice.body, source: "saved notification" }, Number(item.at) || Date.now(), { dismissed: [...dismissed] });
+    imported.add(fingerprint);
   }
-  persist(rows);
-  return rows;
+  writeMeta({ imported: [...imported], dismissed: [...dismissed] });
+  return persist(rows);
 }
 
 function renderJobs() {
@@ -63,7 +93,7 @@ function renderJobs() {
     meta.textContent = rows.length ? `${rows.length} application${rows.length === 1 ? "" : "s"} saved on this phone.` : "No applications yet. New job notifications will appear here.";
   }
   box.innerHTML = rows.map((row) => `
-    <article class="smart-card" data-job-id="${escapeHtml(row.id)}">
+    <article class="smart-card job-card" data-job-id="${escapeHtml(row.id)}">
       <div class="ai-card-top">
         <span class="ai-source-name">${escapeHtml(row.company || "Unknown")}</span>
         <span class="ai-cat">${escapeHtml(row.status || "update")}</span>
@@ -104,7 +134,18 @@ export function addApplication({ company, role, status = "applied" }) {
   return next[0];
 }
 
+function rememberDismissed(row) {
+  const meta = readMeta();
+  for (const item of row.timeline || []) {
+    if (item.fingerprint) meta.dismissed.push(item.fingerprint);
+    if (item.id) meta.dismissed.push(`id:${item.id}`);
+    if (item.title || item.body) meta.dismissed.push(`text:${String(item.title || "").trim()}|${String(item.body || "").trim()}`);
+  }
+  writeMeta(meta);
+}
+
 export function initJobs() {
+  persist(listApplications());
   importSavedJobNotices();
   renderJobs();
   $("#jobForm")?.addEventListener("submit", (event) => {
@@ -117,16 +158,28 @@ export function initJobs() {
       toast("Enter a company or role. Leave a field blank if it is unknown.");
       return;
     }
-    let rows = listApplications();
     if (editId) {
-      rows = rows.map((row) => row.id === editId ? {
-        ...row,
-        company: company || "Unknown",
-        role: role || "Unknown",
-        status,
-        key: company && role ? `${company.toLowerCase()}|${role.toLowerCase()}` : "",
-        updatedAt: Date.now()
-      } : row);
+      const rows = listApplications().map((row) => {
+        if (row.id !== editId) return row;
+        const nextCompany = company || "Unknown";
+        const nextRole = role || "Unknown";
+        return {
+          ...row,
+          company: nextCompany,
+          role: nextRole,
+          status,
+          manual: true,
+          key: company && role ? `${company.toLowerCase()}|${role.toLowerCase()}` : "",
+          updatedAt: Date.now(),
+          timeline: [{
+            id: `edit_${Date.now()}`,
+            status,
+            title: "Edited manually",
+            body: `${nextCompany} · ${nextRole} · ${status}`,
+            at: Date.now()
+          }, ...(row.timeline || [])].slice(0, 40)
+        };
+      });
       persist(rows);
     } else {
       addApplication({ company, role, status });
@@ -150,7 +203,9 @@ export function initJobs() {
       return;
     }
     if (del) {
-      persist(rows.filter((row) => row.id !== del.dataset.jobDelete));
+      const row = rows.find((item) => item.id === del.dataset.jobDelete);
+      if (row) rememberDismissed(row);
+      persist(rows.filter((item) => item.id !== del.dataset.jobDelete));
       renderJobs();
       toast("Application deleted.");
       return;

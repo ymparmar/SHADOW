@@ -1,4 +1,4 @@
-import { classifyJobNotice } from "./job-intel.js";
+import { classifyJobNotice, looksLikeJobContext } from "./job-intel.js";
 
 const OTP = /\b(otp|one[\s-]?time password|verification code|login code|do not share|don't share)\b/i;
 const PROMO = /\b(sale|% ?off|cashback|offer|win a|lucky draw|unsubscribe|promo|discount|limited time|upgrade now)\b/i;
@@ -31,7 +31,7 @@ export function classifyNotice({ title = "", body = "", packageName = "", sender
   if (PROMO.test(text)) return { keep: false, kind: "promo", reason: "promo" };
   const safeTitle = redactSecrets(title).slice(0, 120);
   const safeBody = redactSecrets(body).slice(0, 280);
-  if (MONEY.test(text)) return kept("money", safeTitle, safeBody, "Bank or UPI movement");
+  if (MONEY.test(text) && !looksLikeJobContext(text)) return kept("money", safeTitle, safeBody, "Bank or UPI movement");
   if (BILL.test(text)) return kept("bill", safeTitle, safeBody, "Bill or due date");
   if (DELIVERY.test(text)) return kept("delivery", safeTitle, safeBody, "Delivery update");
   if (CALENDAR.test(text) || /calendar/i.test(packageName)) return kept("calendar", safeTitle, safeBody, "Calendar");
