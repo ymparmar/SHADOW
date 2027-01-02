@@ -220,12 +220,49 @@ function matchesQuery(title, query) {
   return tokens.every((token) => hay.includes(token));
 }
 
-function categoryOf(title) {
-  const hay = title.toLowerCase();
-  for (const [category, words] of Object.entries(CATEGORY_KEYWORDS)) {
-    if (words.some((word) => hay.includes(word))) return category;
+function hasTerm(hay, terms) {
+  return terms.some((term) => new RegExp(`\\b${term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(hay));
+}
+
+export function classifyDealCategory(item) {
+  const hay = String(item?.title || "").toLowerCase();
+  const mobileDeny = /\b(stove|burner|necklace|jewel|jewels|hub|usb|charger|galaxy gift)\b/;
+  const mobileAllow = ["iphone", "smartphone", "mobile phone", "pixel", "oneplus", "redmi", "realme", "vivo", "oppo", "iqoo", "nothing phone"];
+  if (!mobileDeny.test(hay) && (hasTerm(hay, mobileAllow) || /\bgalaxy\s*[samfz]\d/i.test(hay) || (/\b(phone|mobile)\b/.test(hay) && !/\b(case|cover|holder|stand)\b/.test(hay)))) {
+    return "mobiles";
   }
+  const electronicsDeny = /\b(backpack|trolley|bag|desk|chair|stove|necklace|cabinet|unit|table|stand|light)\b/;
+  const electronicsAllow = ["laptop", "television", "tv", "earbud", "earbuds", "headphone", "headphones", "earphone", "speaker", "ssd", "monitor", "tablet", "power bank", "router", "hdmi", "bluetooth speaker"];
+  if (!electronicsDeny.test(hay) && hasTerm(hay, electronicsAllow)) return "electronics";
+  const fashionDeny = /\b(garbage|trash|dustbin|shoe rack|shoe cabinets?|lunch box|suitcase|trolley|bean bag|dresser|mirror|flask|bottle)\b/;
+  const fashionAllow = ["shirt", "tshirt", "t-shirt", "shoe", "shoes", "sneaker", "sneakers", "sandal", "sandals", "dress", "jean", "jeans", "kurta", "saree", "sweatshirt", "hoodie", "jacket", "kurti", "watch"];
+  if (!fashionDeny.test(hay) && hasTerm(hay, fashionAllow)) return "fashion";
+  const groceryDeny = /\b(perfume|kettle|chair|sandal|shoe|furniture|stove|necklace|suitcase|table|mattress|cup|saucer|shaker|sponge|scrubber|eraser)\b/;
+  const groceryAllow = ["atta", "rice", "dal", "sugar", "masala", "grocery", "dates", "khajoor", "khajur", "kombucha", "snack", "snacks", "oil", "flour", "salt", "spice", "rasgulla", "gulab jamun", "shampoo", "soap", "tissue", "diaper"];
+  if (!groceryDeny.test(hay) && hasTerm(hay, groceryAllow)) return "grocery";
+  const homeDeny = /\b(toy|preschool|necklace|perfume)\b/;
+  const homeAllow = ["kitchen", "bed", "sofa", "furniture", "lamp", "curtain", "mattress", "cooker", "mixer", "vacuum", "kettle", "chair", "table", "storage"];
+  if (!homeDeny.test(hay) && hasTerm(hay, homeAllow)) return "home";
   return "all";
+}
+
+export function sourceDateLabel(item) {
+  const raw = String(item?.updatedLabel || item?.sourceDate || "").trim();
+  if (!raw) return "source date not published";
+  const cleaned = raw.replace(/(\d+)(st|nd|rd|th)\b/gi, "$1");
+  const ms = Date.parse(cleaned);
+  if (!Number.isFinite(ms)) return `Source date ${raw}`;
+  const stamp = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Kolkata",
+    day: "numeric",
+    month: "short",
+    year: "numeric"
+  }).format(new Date(ms));
+  return `Source date ${stamp} IST`;
+}
+
+function categoryOf(title) {
+  return classifyDealCategory({ title });
 }
 
 function istStamp(date = new Date()) {
@@ -300,7 +337,8 @@ async function loadDealMagnetFeed() {
       source: "dealsmagnet-rss",
       livePrice: parsed.priceInr != null,
       updatedLabel: parsed.updatedLabel,
-      category: categoryOf(item.title)
+      sourceDateLabel: sourceDateLabel({ updatedLabel: parsed.updatedLabel }),
+      category: classifyDealCategory({ title: cleanDealTitle(item.title) })
     };
   });
   setCache("dm-feed", items);
@@ -402,9 +440,13 @@ export function isFoodDeal(item) {
 export function filterDealsForMode(items, mode = "shopping", category = "all") {
   const rows = Array.isArray(items) ? items : [];
   if (mode === "food") return rows.filter((item) => isFoodDeal(item));
-  const shopping = rows.filter((item) => !isFoodDeal(item));
+  const shopping = rows.filter((item) => !isFoodDeal(item)).map((item) => ({
+    ...item,
+    category: classifyDealCategory(item),
+    sourceDateLabel: item.sourceDateLabel || sourceDateLabel(item)
+  }));
   if (!category || category === "all") return shopping;
-  return shopping.filter((item) => item.category === category || categoryOf(item.title) === category);
+  return shopping.filter((item) => item.category === category);
 }
 
 export async function trendingDeals(rawCategory = "all", mode = "shopping") {
@@ -431,7 +473,7 @@ export async function trendingDeals(rawCategory = "all", mode = "shopping") {
     sources.push("grabon-deals");
     items.push(...grabon.value.map((item) => {
       const title = cleanDealTitle(item.title);
-      return { ...item, title, category: categoryOf(title) };
+      return { ...item, title, category: classifyDealCategory({ title }), sourceDateLabel: sourceDateLabel(item) };
     }));
   } else {
     errors.push(`GrabOn: ${grabon.reason?.message || "unavailable"}`);
@@ -450,7 +492,7 @@ export async function trendingDeals(rawCategory = "all", mode = "shopping") {
     items: ranked.slice(0, 40),
     note: ranked.length
       ? "Live Indian deal feed. Prices and discounts appear only when the source published them."
-      : "Live deal feeds were unavailable. No placeholder prices are shown."
+      : `No live ${category === "all" ? "" : `${category} `}deals in this category right now. No placeholder prices are shown.`
   };
   setCache(cacheKey, payload);
   return payload;

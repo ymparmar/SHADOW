@@ -1,4 +1,6 @@
-# SHADOW v8.6.8
+# SHADOW v8.6.9
+
+SHADOW v8.6.9 keeps each shopping category to matching products and shows the real source date, or says when the source date was not published.
 
 SHADOW v8.6.8 says when a search has no matching offers, keeps unfiltered coupon lists mixed, and stores a deduplicated learn snapshot.
 

@@ -1,7 +1,7 @@
 {
   "name": "shadow-digital-companion",
-  "version": "8.6.8",
-  "description": "SHADOW v8.6.8 — honest search misses, fair coupon mix, clean learn snapshot",
+  "version": "8.6.9",
+  "description": "SHADOW v8.6.9 — strict deal categories and real source dates",
   "private": true,
   "type": "module",
   "scripts": {
