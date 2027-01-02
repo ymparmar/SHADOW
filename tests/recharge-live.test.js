@@ -24,6 +24,10 @@ test("live recharge endpoint returns real parsed plans or official unavailable l
     if (row.liveStatus !== "live") {
       assert.equal(row.plans.length, 0);
       assert.match(row.sourceUrl, /^https:\/\//);
+    } else if (row.sourceKind === "third-party") {
+      assert.match(row.sourceDate, /^\d{4}-\d{2}-\d{2}$/);
+      assert.match(row.note, /Third-party/);
+      assert.ok(row.plans.length > 0);
     }
   }
 });

@@ -9,7 +9,7 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <title>SHADOW v8.6.10</title>
+  <title>SHADOW v8.6.11</title>
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
@@ -19,7 +19,7 @@
         <button class="icon-btn" id="btnToggleThreads" title="Conversations" aria-label="Toggle conversations" data-icon="menu"></button>
         <img class="brand-mark" src="icons/icon-192.png" alt="SHADOW">
         <div>
-          <div class="brand">SHADOW <span class="ver">v8.6.10</span></div>
+          <div class="brand">SHADOW <span class="ver">v8.6.11</span></div>
           <div class="brand-sub" id="brandSub">PERSONAL OS</div>
         </div>
       </div>
@@ -1484,7 +1484,9 @@
               <option value="postpaid">Postpaid</option>
             </select>
             <input id="planPrice" maxlength="24" placeholder="Plan price ₹">
-            <input id="planDataCap" maxlength="12" placeholder="Data cap GB">
+            <input id="planDataCap" maxlength="12" placeholder="Total data GB">
+            <input id="planDailyGb" maxlength="12" placeholder="Daily data GB">
+            <input id="planValidityDays" maxlength="6" placeholder="Validity days">
             <input id="planDueDate" type="date" required>
             <button class="primary-btn" type="submit">Save current plan</button>
           </form>

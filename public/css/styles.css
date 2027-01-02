@@ -676,6 +676,16 @@ label.field, .field-label { display: block; font-size: 11px; color: var(--dim); 
   background: linear-gradient(180deg, rgba(7, 11, 22, 0.98), rgba(4, 5, 10, 0.98));
 }
 .smart-panel[hidden], .smart-backdrop[hidden] { display: none !important; }
+html[data-appearance="light"] .smart-panel > .row h2,
+html[data-appearance="light"] .smart-panel > .row .kicker,
+html[data-appearance="light"] .smart-panel .smart-card,
+html[data-appearance="light"] .smart-panel .smart-card h3,
+html[data-appearance="light"] .smart-panel .smart-card .ai-source-name {
+  color: #f4f7ff;
+}
+html[data-appearance="light"] .smart-panel .smart-card p {
+  color: #c5d0e6;
+}
 .smart-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 39; }
 .smart-card {
   border: 1px solid var(--line); border-radius: 18px; padding: 14px; margin-bottom: 10px;

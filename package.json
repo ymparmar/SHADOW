@@ -1,7 +1,7 @@
 {
   "name": "shadow-digital-companion",
-  "version": "8.6.10",
-  "description": "SHADOW v8.6.10 — discounted phones in the Mobiles category",
+  "version": "8.6.11",
+  "description": "SHADOW v8.6.11 — recharge tracker, plan-cycle usage, and decoded titles",
   "private": true,
   "type": "module",
   "scripts": {
