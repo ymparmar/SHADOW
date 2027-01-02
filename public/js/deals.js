@@ -107,11 +107,15 @@ function renderWatchlist() {
     || '<p class="muted">No watched deals yet. Save a live result to track it here.</p>';
 }
 
-function renderCoupons(coupons = [], links = []) {
+function renderCoupons(coupons = [], links = [], older = []) {
   const box = $("#dealCoupons");
   if (!box) return;
-  box.innerHTML = (coupons || []).map(couponCard).join("")
-    || '<p class="muted">No current coupons right now. Use the store coupon pages below. SHADOW does not invent codes.</p>';
+  const olderBlock = (older || []).length
+    ? `<details class="older-offers"><summary>Older offers (${older.length})</summary>${older.map(couponCard).join("")}</details>`
+    : "";
+  box.innerHTML = ((coupons || []).map(couponCard).join("")
+    || '<p class="muted">No recently updated coupons right now. Use the store coupon pages below. SHADOW does not invent codes.</p>')
+    + olderBlock;
   const linkBox = $("#dealCouponLinks");
   if (linkBox) {
     linkBox.innerHTML = (links || []).map((row) => `
@@ -212,7 +216,7 @@ async function runSearch(query) {
       $("#dealSearchMeta").textContent = `${data.note || "Live food results"} · extracted “${data.query}”`;
       $("#dealResults").innerHTML = (data.items || []).map((item) => dealCard(item)).join("")
         || '<p class="muted">No live priced food/grocery deal matched. Coupons and app search links are below.</p>';
-      renderCoupons(data.coupons || [], data.couponLinks || []);
+      renderCoupons(data.coupons || [], data.couponLinks || [], data.olderCoupons || []);
       renderFallbacks(data.fallbacks || [], data.query || q);
       return;
     }
@@ -222,7 +226,7 @@ async function runSearch(query) {
     $("#dealSearchMeta").textContent = `${liveUpdatedLabel(data.fetchedAt)} · ${data.note || "Live results"} · extracted “${data.query}”`;
     $("#dealResults").innerHTML = (data.items || []).map((item) => dealCard({ ...item, fetchedAtIst: data.fetchedAtIst })).join("")
       || '<p class="muted">No live priced matches came back for this query.</p>';
-    renderCoupons(data.coupons || [], data.couponLinks || []);
+    renderCoupons(data.coupons || [], data.couponLinks || [], data.olderCoupons || []);
     renderFallbacks(data.fallbacks || [], data.query || q, data.nearbyMapsUrl);
     if (data.errors?.length) toast(data.errors[0]);
   } catch (err) {

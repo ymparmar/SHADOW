@@ -151,18 +151,62 @@ function istDayLabel(iso) {
 }
 
 export function couponDateLabel(item) {
-  if (item?.expiresAt) return `Valid till ${istDayLabel(item.expiresAt)} IST`;
-  if (item?.updatedAt) return `Updated ${istDayLabel(item.updatedAt)} IST`;
-  return "";
+  const updated = item?.updatedAt ? `Updated ${istDayLabel(item.updatedAt)} IST` : "";
+  const expiry = item?.expiresAt ? `source expiry ${istDayLabel(item.expiresAt)} IST` : "";
+  return [updated, expiry].filter(Boolean).join(" · ");
+}
+
+export function couponAgeMs(item, now = Date.now()) {
+  const updated = Date.parse(item?.updatedAt || "");
+  if (!Number.isFinite(updated)) return Number.POSITIVE_INFINITY;
+  return now - updated;
+}
+
+export function isExpiredCoupon(item, now = Date.now()) {
+  const expiry = Date.parse(item?.expiresAt || "");
+  return Number.isFinite(expiry) && expiry < now;
 }
 
 export function isCurrentCoupon(item, now = Date.now()) {
-  if (!isUsableCouponTitle(item?.title)) return false;
-  const expiry = Date.parse(item?.expiresAt || "");
-  if (Number.isFinite(expiry)) return expiry >= now;
-  const updated = Date.parse(item?.updatedAt || "");
-  if (!Number.isFinite(updated)) return false;
-  return now - updated <= COUPON_FRESH_MS;
+  if (!isUsableCouponTitle(item?.title) || isExpiredCoupon(item, now)) return false;
+  return couponAgeMs(item, now) <= COUPON_FRESH_MS;
+}
+
+export function isOlderCoupon(item, now = Date.now()) {
+  if (!isUsableCouponTitle(item?.title) || isExpiredCoupon(item, now)) return false;
+  const age = couponAgeMs(item, now);
+  return Number.isFinite(age) && age > COUPON_FRESH_MS;
+}
+
+const FOOD_COUPON_DENY = /\b(tobacco|cigarette|cigar|rolling paper|alcohol|beer|wine|whisky|whiskey|vodka|electronics|mobile|laptop|smartphone|fashion|apparel|clothing|footwear|shoes)\b/i;
+const AMAZON_GROCERY = /\b(amazon fresh|fresh|grocery|pantry|everyday needs|atta|rice|dal|milk|snack)\b/i;
+
+export function isFoodCoupon(item) {
+  const store = String(item?.store || "");
+  const title = String(item?.title || "");
+  const hay = `${title} ${store}`;
+  if (FOOD_COUPON_DENY.test(hay)) return false;
+  if (/amazon/i.test(store) || /amazon/i.test(title)) return AMAZON_GROCERY.test(title) && !FOOD_COUPON_DENY.test(title);
+  return true;
+}
+
+export function couponDedupeKey(item) {
+  const title = String(item?.title || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const store = String(item?.store || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+  const code = String(item?.code || "").toLowerCase().trim();
+  return `${store}|${title}|${code}`;
+}
+
+export function dedupeCoupons(items) {
+  const seen = new Set();
+  const out = [];
+  for (const item of items || []) {
+    const key = couponDedupeKey(item);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(item);
+  }
+  return out;
 }
 
 export function mixCouponsByStore(items, limit = 30) {
@@ -221,7 +265,9 @@ export async function fetchCoupons(query = "", mode = "shopping") {
     }
   }
 
-  const current = items.filter((item) => isCurrentCoupon(item) && matchesQuery(`${item.title} ${item.store}`, query));
+  const scoped = dedupeCoupons(items).filter((item) => matchesQuery(`${item.title} ${item.store}`, query) && (mode !== "food" || isFoodCoupon(item)));
+  const current = scoped.filter((item) => isCurrentCoupon(item));
+  const older = scoped.filter((item) => isOlderCoupon(item)).sort((a, b) => Date.parse(b.updatedAt || 0) - Date.parse(a.updatedAt || 0));
   const mixed = query ? current.sort((a, b) => Date.parse(b.updatedAt || 0) - Date.parse(a.updatedAt || 0)).slice(0, 30) : mixCouponsByStore(current, 30);
   const payload = {
     ok: mixed.length > 0,
@@ -229,14 +275,15 @@ export async function fetchCoupons(query = "", mode = "shopping") {
     sources,
     errors,
     items: mixed,
+    olderItems: older.slice(0, 20),
     storeLinks: pagesToFetch.map((page) => ({
       store: page.store,
       url: page.url,
       label: `Open live ${page.store} coupons`
     })),
     note: mixed.length
-      ? "Current coupons and bank offers from public GrabOn pages. Codes appear only when the source published them."
-      : "No current coupons right now. Use the labeled store coupon pages — SHADOW does not invent codes."
+      ? "Recently updated coupons from public GrabOn pages. A generic month-end expiry is not treated as proof the offer is still current."
+      : "No recently updated coupons right now. Use the labeled store coupon pages — SHADOW does not invent codes."
   };
   cache.set(key, { at: Date.now(), value: payload });
   return payload;

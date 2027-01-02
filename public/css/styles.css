@@ -600,8 +600,9 @@ label.field, .field-label { display: block; font-size: 11px; color: var(--dim); 
   align-items: center;
   justify-content: center;
   text-decoration: none;
-  color: inherit;
 }
+.deal-card .ghost-btn, .deal-compare-row a, #dealFallbacks a { color: var(--text); }
+.deal-card .primary-btn { color: var(--on-accent); background: var(--accent); }
 .setup-list { margin-bottom: 10px; }
 .deal-search { display: flex; gap: 8px; }
 .deal-search input { flex: 1; }

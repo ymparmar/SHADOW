@@ -1,4 +1,6 @@
-# SHADOW v8.6.6
+# SHADOW v8.6.7
+
+SHADOW v8.6.7 keeps food coupons to grocery, prefers recently updated offers, and removes duplicate articles.
 
 SHADOW v8.6.6 shows only current coupons and food deals, and sorts live articles newest first with IST dates.
 

@@ -8,8 +8,9 @@ import {
   parseCouponStamp,
   parseGrabOnCouponsHtml
 } from "../src/services/coupons.js";
-import { filterDealsForMode, isFoodDeal } from "../src/services/deals.js";
-import { parseArticleRss, presentArticleCatalog, splitLiveArticles } from "../src/services/articles.js";
+import { cleanDealTitle, filterDealsForMode, isFoodDeal } from "../src/services/deals.js";
+import { dedupeArticles, parseArticleRss, presentArticleCatalog, splitLiveArticles } from "../src/services/articles.js";
+import { dedupeCoupons, isFoodCoupon, isOlderCoupon } from "../src/services/coupons.js";
 import { retainPreviousCatalog } from "../src/services/learnRefresh.js";
 
 const NOW = Date.parse("2027-01-02T03:00:00Z");
@@ -27,7 +28,8 @@ test("coupon parser drops template junk and keeps source dates", () => {
   assert.equal(items.length, 1);
   assert.equal(items[0].updatedAt, "2026-12-20T04:30:00.000Z");
   assert.ok(items[0].expiresAt);
-  assert.match(items[0].dateLabel, /Valid till/);
+  assert.match(items[0].dateLabel, /Updated/);
+  assert.match(items[0].dateLabel, /source expiry/);
   assert.equal(isUsableCouponTitle("' + cpn.CouponName + '"), false);
 });
 
@@ -40,7 +42,7 @@ test("expired and undated stale coupons are not current", () => {
     title: "Still valid",
     updatedAt: parseCouponStamp("2026-07-18 21:27:13"),
     expiresAt: parseCouponExpiry("Jan 31, 2027")
-  }, NOW), true);
+  }, NOW), false);
   assert.equal(isCurrentCoupon({
     title: "Recent Amazon deal",
     updatedAt: parseCouponStamp("2026-12-31 16:19:09")
@@ -88,6 +90,57 @@ test("Federal Reserve CDATA pubDate parses and live articles sort newest first",
   ], NOW);
   assert.deepEqual(split.live.map((item) => item.title), ["HN new", "Quanta old"]);
   assert.equal(split.archive.some((item) => item.title === "Undated"), true);
+});
+
+test("food coupons block tobacco, electronics, fashion, and non-grocery Amazon offers", () => {
+  assert.equal(isFoodCoupon({ store: "Blinkit", title: "Grab Up To 11% OFF On Rolling Paper & Tobacco" }), false);
+  assert.equal(isFoodCoupon({ store: "Amazon", title: "Sale: Up To 80% OFF On Electronics, Mobile & Accessories" }), false);
+  assert.equal(isFoodCoupon({ store: "Amazon", title: "Get Up To 70% OFF On EveryDay Needs" }), true);
+  assert.equal(isFoodCoupon({ store: "Swiggy", title: "Flat Rs 175 OFF On Food Orders" }), true);
+  const unique = dedupeCoupons([
+    { store: "Amazon", title: "Get Up To 70% OFF On EveryDay Needs | All Users", code: "" },
+    { store: "Amazon", title: "Get Up To 70% OFF On EveryDay Needs | All Users", code: "" }
+  ]);
+  assert.equal(unique.length, 1);
+});
+
+test("a future month-end expiry does not keep a coupon current after 45 days", () => {
+  const stale = {
+    title: "Get Up To 50% OFF",
+    updatedAt: parseCouponStamp("2026-07-18 21:27:13"),
+    expiresAt: parseCouponExpiry("Jan 31, 2027")
+  };
+  assert.equal(isCurrentCoupon(stale, NOW), false);
+  assert.equal(isOlderCoupon(stale, NOW), true);
+});
+
+test("deal titles drop scraped sort labels", () => {
+  assert.equal(
+    cleanDealTitle("Swiggy Instamart Loot : Haldiram Chips Starts AT Rs.11/- | Sort - Discount High to Low"),
+    "Swiggy Instamart Loot : Haldiram Chips Starts AT Rs.11/-"
+  );
+});
+
+test("articles dedupe by canonical URL and normalized title", () => {
+  const rows = dedupeArticles([
+    { title: "Meteor shower to light up sky", url: "https://www.bbc.co.uk/news/a?at_medium=RSS&at_campaign=rss" },
+    { title: "Meteor shower to light up sky", url: "https://www.bbc.co.uk/news/b" },
+    { title: "Fed rule", url: "https://www.federalreserve.gov/newsevents/pressreleases/other20261201a.htm" },
+    { title: "Fed rule", url: "https://www.federalreserve.gov/newsevents/pressreleases/other20261201a.htm" }
+  ]);
+  assert.equal(rows.length, 2);
+  const presented = presentArticleCatalog({
+    live: [
+      { title: "Same story", url: "https://example.com/live", publishedAt: "2027-01-01T04:00:00.000Z" },
+      { title: "Same story", url: "https://example.com/live-copy", publishedAt: "2027-01-01T03:00:00.000Z" }
+    ],
+    archive: [
+      { title: "Old fed", url: "https://www.federalreserve.gov/a.htm", publishedAt: "2026-11-01T00:00:00.000Z" },
+      { title: "Old fed", url: "https://www.federalreserve.gov/a.htm", publishedAt: "2026-11-01T00:00:00.000Z" }
+    ]
+  }, NOW);
+  assert.equal(presented.live.length, 1);
+  assert.equal(presented.archive.length, 1);
 });
 
 test("snapshot presentation resorts live articles and does not keep missing dates in live", () => {

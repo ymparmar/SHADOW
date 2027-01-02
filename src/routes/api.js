@@ -74,8 +74,8 @@ apiRouter.get("/app/version", (_req, res) => {
   res.json({
     ok: true,
     version: config.version,
-    versionCode: 100,
-    notes: "SHADOW v8.6.6 shows only current coupons and food deals, and sorts live articles newest first with IST dates.",
+    versionCode: 101,
+    notes: "SHADOW v8.6.7 keeps food coupons to grocery, prefers recently updated offers, and removes duplicate articles.",
     apkUrl: "https://github.com/ymparmar/SHADOW/releases/latest/download/SHADOW-app-debug.apk",
     releaseApi: "https://api.github.com/repos/ymparmar/SHADOW/releases/latest"
   });

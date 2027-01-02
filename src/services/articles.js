@@ -96,10 +96,43 @@ export async function getArticles({ refresh = false } = {}) {
 
 export const ARTICLE_FRESH_MS = 30 * 24 * 60 * 60 * 1000;
 
+export function canonicalArticleUrl(url) {
+  try {
+    const parsed = new URL(String(url || ""));
+    parsed.hash = "";
+    for (const key of [...parsed.searchParams.keys()]) {
+      if (/^(utm_|at_|fbclid|gclid|mc_)/i.test(key)) parsed.searchParams.delete(key);
+    }
+    parsed.hostname = parsed.hostname.replace(/^www\./, "").toLowerCase();
+    return parsed.toString().replace(/\/$/, "");
+  } catch {
+    return String(url || "").trim();
+  }
+}
+
+export function normalizeArticleTitle(title) {
+  return String(title || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+export function dedupeArticles(items) {
+  const seenUrl = new Set();
+  const seenTitle = new Set();
+  const out = [];
+  for (const item of items || []) {
+    const url = canonicalArticleUrl(item?.url);
+    const title = normalizeArticleTitle(item?.title);
+    if ((url && seenUrl.has(url)) || (title && seenTitle.has(title))) continue;
+    if (url) seenUrl.add(url);
+    if (title) seenTitle.add(title);
+    out.push(item);
+  }
+  return out;
+}
+
 export function splitLiveArticles(items, now = Date.now()) {
   const live = [];
   const archive = [];
-  for (const item of items || []) {
+  for (const item of dedupeArticles(items)) {
     const published = Date.parse(item?.publishedAt || "");
     if (Number.isFinite(published) && now - published <= ARTICLE_FRESH_MS && published - now < 2 * 60 * 60 * 1000) live.push(item);
     else archive.push(item);
@@ -107,7 +140,12 @@ export function splitLiveArticles(items, now = Date.now()) {
   const byDate = (a, b) => Date.parse(b.publishedAt || 0) - Date.parse(a.publishedAt || 0);
   live.sort(byDate);
   archive.sort(byDate);
-  return { live, archive };
+  const liveTitles = new Set(live.map((item) => normalizeArticleTitle(item.title)));
+  const liveUrls = new Set(live.map((item) => canonicalArticleUrl(item.url)));
+  return {
+    live: dedupeArticles(live),
+    archive: dedupeArticles(archive).filter((item) => !liveTitles.has(normalizeArticleTitle(item.title)) && !liveUrls.has(canonicalArticleUrl(item.url)))
+  };
 }
 
 export function presentArticleCatalog(articles, now = Date.now()) {
