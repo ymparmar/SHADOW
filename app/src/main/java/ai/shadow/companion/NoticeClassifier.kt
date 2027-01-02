@@ -17,6 +17,8 @@ object NoticeClassifier {
     private val calendar = Regex("\\b(meeting|calendar|appointment|event starts)\\b", RegexOption.IGNORE_CASE)
     private val work = Regex("\\b(meeting|invoice|deadline|interview|action required|please review|standup)\\b", RegexOption.IGNORE_CASE)
     private val mail = Regex("gmail|outlook|google\\.android\\.gm|office\\.outlook", RegexOption.IGNORE_CASE)
+    private val jobNoise = Regex("\\b(job alert|jobs? for you|recommended jobs?|jobs? you may like|new jobs? match|you appeared in|recent searches|people viewed|hiring now|apply now to|top companies are hiring|job recommendations?)\\b", RegexOption.IGNORE_CASE)
+    private val jobKeep = Regex("\\b(application (?:for|submitted|received|incomplete|sent)|applied successfully|submitted successfully|shortlisted|assessment|interview|job offer|offer letter|extending a (?:job )?offer|not moving forward|unfortunately|rejected|rejection|recruiter|आवेदन|इंटरव्यू|साक्षात्कार|शॉर्टलिस्ट|नौकरी का ऑफर|अस्वीकार)\\b", RegexOption.IGNORE_CASE)
 
     fun looksLikeOtp(text: String): Boolean = otp.containsMatchIn(text)
 
@@ -28,6 +30,9 @@ object NoticeClassifier {
         val text = "$title $body".trim()
         if (text.isBlank()) return Result(false, "empty", "", "", "empty")
         if (looksLikeOtp(text)) return Result(false, "otp", "", "", "otp")
+        if (!jobNoise.containsMatchIn(text) && jobKeep.containsMatchIn(text)) {
+            return Result(true, "job", redact(title).take(120), redact(body).take(280), "Job application update")
+        }
         if (promo.containsMatchIn(text)) return Result(false, "promo", "", "", "promo")
         val safeTitle = redact(title).take(120)
         val safeBody = redact(body).take(280)

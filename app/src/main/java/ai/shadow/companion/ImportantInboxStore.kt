@@ -25,7 +25,11 @@ object ImportantInboxStore {
             .put("packageName", packageName)
             .put("at", at)
         store(context, row)
-        PiTelegram.deliver(context, "inbox", classified.title, classified.body, important = true)
+        if (classified.kind == "job") {
+            JobTrackerStore.ingest(context, classified.title, classified.body, at)
+        } else {
+            PiTelegram.deliver(context, "inbox", classified.title, classified.body, important = true)
+        }
         return row
     }
 

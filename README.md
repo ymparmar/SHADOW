@@ -1,6 +1,6 @@
-# SHADOW v8.6.12
+# SHADOW v8.7.0
 
-SHADOW v8.6.12 ranks exact product matches first, shows the cheapest real price, and lets grocery searches return live Flipkart prices.
+SHADOW v8.7.0 adds a private job application tracker fed by real job notifications and manual entries stored on the device.
 
 SHADOW v8.6.9 keeps each shopping category to matching products and shows the real source date, or says when the source date was not published.
 

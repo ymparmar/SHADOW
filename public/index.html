@@ -9,7 +9,7 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <title>SHADOW v8.6.12</title>
+  <title>SHADOW v8.7.0</title>
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
@@ -19,7 +19,7 @@
         <button class="icon-btn" id="btnToggleThreads" title="Conversations" aria-label="Toggle conversations" data-icon="menu"></button>
         <img class="brand-mark" src="icons/icon-192.png" alt="SHADOW">
         <div>
-          <div class="brand">SHADOW <span class="ver">v8.6.12</span></div>
+          <div class="brand">SHADOW <span class="ver">v8.7.0</span></div>
           <div class="brand-sub" id="brandSub">PERSONAL OS</div>
         </div>
       </div>
@@ -600,6 +600,35 @@
         <div id="importantList"></div>
       </section>
 
+      <section class="tab-panel" id="tab-jobs" data-tab="jobs">
+        <div class="page-head">
+          <div>
+            <div class="kicker">ON THIS DEVICE</div>
+            <h2>Jobs</h2>
+          </div>
+        </div>
+        <p class="muted" id="jobMeta">Job applications stay on this device.</p>
+        <form class="smart-form" id="jobForm">
+          <input type="hidden" id="jobEditId">
+          <input id="jobCompany" maxlength="80" placeholder="Company, if known">
+          <input id="jobRole" maxlength="80" placeholder="Role, if known">
+          <select id="jobStatus" aria-label="Application status">
+            <option value="applied">Applied</option>
+            <option value="incomplete">Incomplete</option>
+            <option value="recruiter">Recruiter</option>
+            <option value="shortlisted">Shortlisted</option>
+            <option value="assessment">Assessment</option>
+            <option value="interview">Interview</option>
+            <option value="offer">Offer</option>
+            <option value="rejected">Rejected</option>
+            <option value="update">Update</option>
+          </select>
+          <button class="primary-btn" type="submit">Save application</button>
+        </form>
+        <button type="button" class="ghost-btn" id="btnJobImport">Import saved job notifications</button>
+        <div id="jobList"></div>
+      </section>
+
       <section class="tab-panel" id="tab-reminders" data-tab="reminders">
         <div class="page-head">
           <div>
@@ -1133,6 +1162,7 @@
         <button type="button" data-more-tab="news" data-icon="flame">News</button>
         <button type="button" data-more-tab="calendar" data-icon="sun">Calendar</button>
         <button type="button" data-more-tab="important" data-icon="bell">Important</button>
+        <button type="button" data-more-tab="jobs" data-icon="book-open">Jobs</button>
         <button type="button" data-more-tab="reminders" data-icon="sun">Reminders</button>
         <button type="button" data-more-tab="notes" data-icon="book-open">Notes</button>
         <button type="button" data-more-tab="deals" data-icon="wrench">Deals</button>

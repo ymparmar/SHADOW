@@ -1,7 +1,7 @@
 {
   "name": "shadow-digital-companion",
-  "version": "8.6.12",
-  "description": "SHADOW v8.6.12 — exact product price search",
+  "version": "8.7.0",
+  "description": "SHADOW v8.7.0 — private job application tracker",
   "private": true,
   "type": "module",
   "scripts": {

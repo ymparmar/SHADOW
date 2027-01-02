@@ -21,6 +21,7 @@ import { initArticles } from "./articles.js";
 import { initVideos } from "./videos.js";
 import { initLearn } from "./learn.js";
 import { initDaily } from "./daily.js";
+import { initJobs } from "./jobs.js";
 import { initTheme } from "./theme.js";
 import { hydrateIcons } from "./icons.js";
 import { applyTab, closeMoreSheet, initNavHistory } from "./nav.js";
@@ -96,6 +97,7 @@ export function initSuperApp() {
   initVideos();
   initLearn();
   initDaily();
+  initJobs();
   window.ShadowCaptureSavedLink = captureSharedLink;
   initProfile();
   initPulse();

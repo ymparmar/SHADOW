@@ -20,6 +20,9 @@ test("daily commands map to in-app actions", () => {
   assert.equal(parseCommand("read a book").intent, "books");
   assert.equal(parseCommand("recharge plans").intent, "recharge");
   assert.equal(parseCommand("what did I miss").intent, "digest");
+  assert.equal(parseCommand("open job tracker").intent, "jobs");
+  assert.equal(parseCommand("list my applications").intent, "jobs-list");
+  assert.equal(parseCommand("add application Back Office Executive at Example Company").intent, "jobs-add");
   assert.equal(parseCommand("meri neend kaisi rahi is hafte").intent, "pi-life");
   assert.equal(parseCommand("aaj ke steps").intent, "pi-life");
   const expense = parseCommand("add expense 200 food");
@@ -98,6 +101,11 @@ test("OTP notices are dropped and codes are redacted", () => {
   assert.equal(classifyNotice({ title: "GPay", body: "You paid Rs 200 to Cafe" }).kind, "money");
   assert.equal(classifyNotice({ title: "Shop", body: "Flat 40% off sale today" }).keep, false);
   assert.equal(classifyNotice({ title: "Amazon", body: "Out for delivery" }).kind, "delivery");
+  assert.equal(classifyNotice({ title: "Gmail", body: "Application for Back Office Executive role in Example Company has been submitted successfully" }).kind, "job");
+  assert.equal(classifyNotice({ title: "LinkedIn", body: "Interview invitation for Analyst at Example Company" }).kind, "job");
+  assert.equal(classifyNotice({ title: "Naukri", body: "Congratulations, we are extending a job offer to you" }).kind, "job");
+  assert.equal(classifyNotice({ title: "Naukri", body: "Job alert: 12 new jobs for you" }).keep, false);
+  assert.equal(classifyNotice({ title: "LinkedIn", body: "You appeared in 8 recent searches" }).keep, false);
 });
 
 test("digest summarises only saved important items", () => {

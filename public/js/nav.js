@@ -1,6 +1,6 @@
 import { $, $$ } from "./core.js";
 
-export const MORE_TABS = ["saved", "deals", "freeze", "money", "me", "pi", "profile", "news", "calendar", "games", "important", "reminders", "notes"];
+export const MORE_TABS = ["saved", "deals", "freeze", "money", "me", "pi", "profile", "news", "calendar", "games", "important", "jobs", "reminders", "notes"];
 const LEARN_TABS = ["learn", "books", "listen", "articles", "videos", "ai"];
 
 export function closeMoreSheet() {
