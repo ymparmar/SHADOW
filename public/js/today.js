@@ -31,6 +31,23 @@ const API_ORIGIN = apiOrigin();
 const TOPICS = ["india", "tech", "business", "sports", "cricket", "science", "health", "entertainment"];
 
 let newsPayload = null;
+const NEWS_FRESH_MS = 48 * 60 * 60 * 1000;
+
+function keepFreshNews(payload) {
+  if (!payload) return payload;
+  const items = (payload.items || [])
+    .filter((item) => {
+      const published = Date.parse(item?.publishedAt || "");
+      return Number.isFinite(published) && Date.now() - published <= NEWS_FRESH_MS;
+    })
+    .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
+  return {
+    ...payload,
+    items,
+    ok: items.length > 0,
+    note: items.length ? payload.note : "No fresh headlines right now."
+  };
+}
 let calendarPayload = null;
 
 function topics() {
@@ -74,7 +91,7 @@ function currentBriefing() {
     pulse: moneyToday(),
     bills: loadJson("shadow_smart_bills_v75", []).filter((bill) => !bill.handled),
     learn: learnSnapshot(),
-    news: newsPayload || loadJson(NEWS_CACHE_KEY, null),
+    news: keepFreshNews(newsPayload || loadJson(NEWS_CACHE_KEY, null)),
     calendar: calendarPayload || calendarSnapshot(),
     hasBridge: Boolean(window.AndroidBridge),
     digest: currentDigest()
@@ -169,7 +186,7 @@ export function renderToday() {
   });
   const saved = featuredSaved();
   const reading = currentlyReading();
-  const headline = (newsPayload || loadJson(NEWS_CACHE_KEY, null))?.items?.[0];
+  const headline = keepFreshNews(newsPayload || loadJson(NEWS_CACHE_KEY, null))?.items?.[0];
   const cards = {
     money: {
       kicker: "AAJ KA PAISA",
@@ -188,7 +205,7 @@ export function renderToday() {
     },
     news: {
       kicker: "TOP NEWS",
-      title: headline ? headline.title : "Live news has not arrived yet",
+      title: headline ? headline.title : "No fresh headlines right now",
       detail: newsPayload?.fetchedAt ? liveUpdatedLabel(newsPayload.fetchedAt) : "Waiting for the live digest"
     },
     learn: {
@@ -214,15 +231,16 @@ function renderNews() {
     meta.textContent = "Fetching live news…";
     return;
   }
-  meta.textContent = newsPayload.ok
-    ? `${updatedTodayLabel(newsPayload.fetchedAt)} · ${newsPayload.items.length} headlines`
-    : (newsPayload.note || "Live news unavailable");
-  box.innerHTML = (newsPayload.items || []).map((item) => `
+  const freshNews = keepFreshNews(newsPayload);
+  meta.textContent = freshNews.ok
+    ? `${updatedTodayLabel(freshNews.fetchedAt)} · ${freshNews.items.length} headlines`
+    : (freshNews.note || "No fresh headlines right now.");
+  box.innerHTML = (freshNews.items || []).map((item) => `
     <a class="news-card" href="${escapeHtml(item.url)}" target="_blank" rel="noopener">
-      <small>${escapeHtml(item.source)} · ${escapeHtml(item.topic)}</small>
+      <small>${escapeHtml(item.source)} · ${escapeHtml(item.topic)}${item.publishedAt ? ` · ${escapeHtml(new Date(item.publishedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }))}` : ""}</small>
       <strong>${escapeHtml(item.title)}</strong>
     </a>
-  `).join("") || `<div class="empty-state"><strong>Live news abhi nahi mili.</strong><p>SHADOW placeholder headlines nahi dikhata. Refresh try karo.</p></div>`;
+  `).join("") || `<div class="empty-state"><strong>No fresh headlines right now.</strong><p>SHADOW does not show old or placeholder headlines. Refresh to check the live feeds again.</p></div>`;
 }
 
 function renderCalendar() {
@@ -264,10 +282,10 @@ async function loadNews({ refresh = false } = {}) {
     const res = await fetch(`${API_ORIGIN}/api/news/digest?${params}`, { headers: { Accept: "application/json" } });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
-    newsPayload = data;
-    if (data?.items) saveJson(NEWS_CACHE_KEY, data);
+    newsPayload = keepFreshNews(data);
+    if (newsPayload?.items) saveJson(NEWS_CACHE_KEY, newsPayload);
   } catch (err) {
-    newsPayload = loadJson(NEWS_CACHE_KEY, null) || { ok: false, items: [], note: err.message || "Live news unavailable", fetchedAt: new Date().toISOString() };
+    newsPayload = keepFreshNews(loadJson(NEWS_CACHE_KEY, null)) || { ok: false, items: [], note: err.message || "No fresh headlines right now.", fetchedAt: new Date().toISOString() };
   }
   renderNews();
   renderToday();
@@ -584,7 +602,7 @@ function bindParallax() {
 }
 
 export function initToday() {
-  newsPayload = loadJson(NEWS_CACHE_KEY, null);
+  newsPayload = keepFreshNews(loadJson(NEWS_CACHE_KEY, null));
   renderTopicChips();
   renderCalendar();
   renderToday();

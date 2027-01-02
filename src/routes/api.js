@@ -3,7 +3,7 @@ import { COMPANION_MODES, config, MEMORY_CATEGORIES, resolveCompanionMode } from
 import { store } from "../store.js";
 import { generateReply, isAiConnected, sanitizeByokKey, sanitizeModelName, streamReply } from "../services/ai.js";
 import { createRateLimiter, isValidId } from "../middleware/security.js";
-import { fetchUsdInr, getCryptoKlines, getCryptoPrices } from "../services/crypto.js";
+import { fetchUsdInrQuote, getCryptoKlines, getCryptoPrices } from "../services/crypto.js";
 import { getMarketSentiment } from "../services/sentiment.js";
 import { getSpotBalances, placeLiveOrder } from "../services/exchange.js";
 import {
@@ -74,8 +74,8 @@ apiRouter.get("/app/version", (_req, res) => {
   res.json({
     ok: true,
     version: config.version,
-    versionCode: 97,
-    notes: "SHADOW v8.6.3 keeps the Chat mode buttons fully visible on phone screens.",
+    versionCode: 98,
+    notes: "SHADOW v8.6.4 keeps news and USD/INR rates live, with fresh headlines only and the newest real FX quote.",
     apkUrl: "https://github.com/ymparmar/SHADOW/releases/latest/download/SHADOW-app-debug.apk",
     releaseApi: "https://api.github.com/repos/ymparmar/SHADOW/releases/latest"
   });
@@ -86,7 +86,8 @@ apiRouter.get("/news/digest", newsRateLimiter, async (req, res, next) => {
     const payload = await getNewsDigest({
       topics: String(req.query.topics || "india"),
       limit: Number(req.query.limit || 24),
-      refresh: String(req.query.refresh || "") === "1"
+      refresh: String(req.query.refresh || "") === "1",
+      maxAgeHours: req.query.maxAgeHours
     });
     res.json(payload);
   } catch (err) {
@@ -306,10 +307,31 @@ apiRouter.get("/crypto/sentiment", priceRateLimiter, async (_req, res, next) => 
 
 apiRouter.get("/fx/usd-inr", priceRateLimiter, async (_req, res, next) => {
   try {
-    const rate = await fetchUsdInr();
-    res.json({ ok: true, from: "USD", to: "INR", rate, usdInr: rate, updatedAt: new Date().toISOString() });
+    const quote = await fetchUsdInrQuote({ refresh: String(_req.query.refresh || "") === "1" });
+    res.json({
+      ok: true,
+      from: "USD",
+      to: "INR",
+      rate: quote.rate,
+      usdInr: quote.rate,
+      source: quote.source,
+      sourceUpdatedAt: quote.sourceUpdatedAt,
+      updatedAt: quote.sourceUpdatedAt,
+      fetchedAt: quote.fetchedAt,
+      stale: Boolean(quote.stale),
+      cached: Boolean(quote.cached),
+      note: quote.note || `USD/INR from ${quote.source} at ${quote.sourceUpdatedAt}.`
+    });
   } catch (err) {
-    next(Object.assign(new Error("USD to INR rate is temporarily unavailable."), { status: 502, cause: err }));
+    res.status(502).json({
+      ok: false,
+      from: "USD",
+      to: "INR",
+      rate: null,
+      usdInr: null,
+      error: "rate unavailable",
+      note: "rate unavailable"
+    });
   }
 });
 

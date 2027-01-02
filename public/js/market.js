@@ -16,29 +16,56 @@ async function fetchJson(url) {
   return res.json();
 }
 
-async function usdInr() {
+const FX_CACHE_KEY = "shadow_fx_usd_inr_v864";
+
+async function usdInrQuote() {
   try {
     const data = await fetchJson(apiUrl("/api/fx/usd-inr"));
-    const rate = Number(data?.rate || data?.usdInr || data?.rates?.INR);
-    if (Number.isFinite(rate) && rate > 0) return rate;
+    const rate = Number(data?.rate || data?.usdInr);
+    if (data?.ok !== false && Number.isFinite(rate) && rate > 0 && data?.sourceUpdatedAt) {
+      const quote = {
+        rate,
+        source: data.source || "backend",
+        sourceUpdatedAt: data.sourceUpdatedAt,
+        stale: Boolean(data.stale),
+        note: data.note || ""
+      };
+      saveJson(FX_CACHE_KEY, quote);
+      return quote;
+    }
   } catch { /* backend FX unavailable */ }
-  return 83.5;
+  const cached = loadJson(FX_CACHE_KEY, null);
+  if (cached?.rate && cached?.sourceUpdatedAt) {
+    return {
+      ...cached,
+      stale: true,
+      note: `Last real USD/INR rate from ${cached.source || "cache"} on ${cached.sourceUpdatedAt}.`
+    };
+  }
+  return { rate: null, source: null, sourceUpdatedAt: null, stale: false, note: "rate unavailable" };
 }
 
-function pack(source, usdInrRate, rows) {
+function pack(source, quote, rows) {
+  const usdInrRate = Number(quote?.rate);
+  const hasFx = Number.isFinite(usdInrRate) && usdInrRate > 0;
   return {
     ok: true,
     source,
-    usdInr: usdInrRate,
+    usdInr: hasFx ? usdInrRate : null,
+    usdInrSource: quote?.source || null,
+    usdInrUpdatedAt: quote?.sourceUpdatedAt || null,
+    usdInrStale: Boolean(quote?.stale),
+    usdInrNote: quote?.note || (hasFx ? "" : "rate unavailable"),
     updatedAt: new Date().toISOString(),
     coins: COINS.map((symbol) => {
       const row = rows[symbol] || {};
       const priceUsd = Number(row.priceUsd || 0);
+      const directInr = Number(row.priceInr);
       return {
         symbol,
         base: symbol.replace("USDT", ""),
         priceUsd,
-        priceInr: Number(row.priceInr || priceUsd * usdInrRate),
+        priceInr: Number.isFinite(directInr) && directInr > 0 ? directInr : hasFx ? priceUsd * usdInrRate : null,
         changePct: Number(row.changePct || 0)
       };
     })
@@ -95,15 +122,15 @@ export async function fetchLivePrices() {
     return data;
   } catch { /* static host or backend down */ }
 
-  const rate = await usdInr();
+  const quote = await usdInrQuote();
   try {
-    const data = await fromBinance(rate);
+    const data = await fromBinance(quote);
     saveJson(CACHE_KEY, data);
     return data;
   } catch { /* gecko */ }
 
   try {
-    const data = await fromGecko(rate);
+    const data = await fromGecko(quote);
     saveJson(CACHE_KEY, data);
     return data;
   } catch {
