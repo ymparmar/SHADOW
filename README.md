@@ -1,4 +1,6 @@
-# SHADOW v8.6.7
+# SHADOW v8.6.8
+
+SHADOW v8.6.8 says when a search has no matching offers, keeps unfiltered coupon lists mixed, and stores a deduplicated learn snapshot.
 
 SHADOW v8.6.7 keeps food coupons to grocery, prefers recently updated offers, and removes duplicate articles.
 

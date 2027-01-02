@@ -70,17 +70,10 @@ export async function searchFood(rawQuery) {
     loadDealMagnetFood(query)
   ]);
 
-  let couponPayload = { items: [], storeLinks: [], note: "" };
+  let couponPayload = { items: [], otherItems: [], storeLinks: [], note: "" };
   if (coupons.status === "fulfilled") {
     sources.push("grabon-food-coupons");
     couponPayload = coupons.value;
-    if (!couponPayload.items.length) {
-      const allFood = await fetchCoupons("", "food");
-      couponPayload = {
-        ...allFood,
-        note: `No coupon title matched "${query}". Showing live Swiggy, Zomato, Blinkit, Zepto, Instamart, BigBasket, EatSure, and Domino's offers from the public feed.`
-      };
-    }
   } else {
     errors.push(`Coupons: ${coupons.reason?.message || "unavailable"}`);
   }
@@ -100,7 +93,10 @@ export async function searchFood(rawQuery) {
     sources,
     errors,
     items: items.slice(0, 30),
+    matched: (couponPayload.items || []).length > 0 || items.length > 0,
+    couponMatched: (couponPayload.items || []).length > 0,
     coupons: (couponPayload.items || []).slice(0, 30),
+    otherCoupons: (couponPayload.items || []).length ? [] : (couponPayload.otherItems || []).slice(0, 30),
     olderCoupons: couponPayload.olderItems || [],
     fallbacks: FOOD_SEARCH_LINKS.map((row) => ({
       store: row.store,
@@ -111,6 +107,6 @@ export async function searchFood(rawQuery) {
     couponLinks: couponPayload.storeLinks || [],
     note: (couponPayload.items || []).length || items.length
       ? "Current food and grocery coupons/deals from public feeds. App search links are labeled separately and never invent prices."
-      : "No current food coupons right now. Use the labeled app search links — SHADOW does not invent codes."
+      : `No current offers matching "${query}".`
   };
 }

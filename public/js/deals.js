@@ -107,14 +107,20 @@ function renderWatchlist() {
     || '<p class="muted">No watched deals yet. Save a live result to track it here.</p>';
 }
 
-function renderCoupons(coupons = [], links = [], older = []) {
+function renderCoupons(coupons = [], links = [], older = [], extra = {}) {
   const box = $("#dealCoupons");
   if (!box) return;
   const olderBlock = (older || []).length
     ? `<details class="older-offers"><summary>Older offers (${older.length})</summary>${older.map(couponCard).join("")}</details>`
     : "";
-  box.innerHTML = ((coupons || []).map(couponCard).join("")
-    || '<p class="muted">No recently updated coupons right now. Use the store coupon pages below. SHADOW does not invent codes.</p>')
+  const miss = extra.matched === false && extra.query
+    ? `<p class="muted">No current offers matching "${escapeHtml(extra.query)}".</p>`
+    : "";
+  const other = (extra.otherCoupons || []).length
+    ? `<h3>${extra.mode === "food" ? "Other current food offers" : "Other current shopping offers"}</h3>${extra.otherCoupons.map(couponCard).join("")}`
+    : "";
+  const matched = (coupons || []).map(couponCard).join("");
+  box.innerHTML = (miss + (matched || (miss ? "" : '<p class="muted">No recently updated coupons right now. Use the store coupon pages below. SHADOW does not invent codes.</p>')) + other)
     + olderBlock;
   const linkBox = $("#dealCouponLinks");
   if (linkBox) {
@@ -216,7 +222,12 @@ async function runSearch(query) {
       $("#dealSearchMeta").textContent = `${data.note || "Live food results"} · extracted “${data.query}”`;
       $("#dealResults").innerHTML = (data.items || []).map((item) => dealCard(item)).join("")
         || '<p class="muted">No live priced food/grocery deal matched. Coupons and app search links are below.</p>';
-      renderCoupons(data.coupons || [], data.couponLinks || [], data.olderCoupons || []);
+      renderCoupons(data.coupons || [], data.couponLinks || [], data.olderCoupons || [], {
+        matched: data.couponMatched,
+        query: data.query,
+        otherCoupons: data.otherCoupons || [],
+        mode: "food"
+      });
       renderFallbacks(data.fallbacks || [], data.query || q);
       return;
     }
@@ -226,7 +237,12 @@ async function runSearch(query) {
     $("#dealSearchMeta").textContent = `${liveUpdatedLabel(data.fetchedAt)} · ${data.note || "Live results"} · extracted “${data.query}”`;
     $("#dealResults").innerHTML = (data.items || []).map((item) => dealCard({ ...item, fetchedAtIst: data.fetchedAtIst })).join("")
       || '<p class="muted">No live priced matches came back for this query.</p>';
-    renderCoupons(data.coupons || [], data.couponLinks || [], data.olderCoupons || []);
+    renderCoupons(data.coupons || [], data.couponLinks || [], data.olderCoupons || [], {
+      matched: data.couponMatched,
+      query: data.query,
+      otherCoupons: data.otherCoupons || [],
+      mode: "shopping"
+    });
     renderFallbacks(data.fallbacks || [], data.query || q, data.nearbyMapsUrl);
     if (data.errors?.length) toast(data.errors[0]);
   } catch (err) {

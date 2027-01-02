@@ -209,7 +209,9 @@ export function dedupeCoupons(items) {
   return out;
 }
 
-export function mixCouponsByStore(items, limit = 30) {
+export const COUPON_STORE_CAP = 4;
+
+export function mixCouponsByStore(items, limit = 30, perStore = COUPON_STORE_CAP) {
   const groups = new Map();
   for (const item of items) {
     const key = item.store || "Store";
@@ -218,6 +220,7 @@ export function mixCouponsByStore(items, limit = 30) {
   }
   for (const rows of groups.values()) {
     rows.sort((a, b) => Date.parse(b.updatedAt || 0) - Date.parse(a.updatedAt || 0));
+    rows.splice(perStore);
   }
   const mixed = [];
   let added = true;
@@ -269,21 +272,30 @@ export async function fetchCoupons(query = "", mode = "shopping") {
   const current = scoped.filter((item) => isCurrentCoupon(item));
   const older = scoped.filter((item) => isOlderCoupon(item)).sort((a, b) => Date.parse(b.updatedAt || 0) - Date.parse(a.updatedAt || 0));
   const mixed = query ? current.sort((a, b) => Date.parse(b.updatedAt || 0) - Date.parse(a.updatedAt || 0)).slice(0, 30) : mixCouponsByStore(current, 30);
+  let otherItems = [];
+  if (query && !mixed.length) {
+    const fallback = await fetchCoupons("", mode);
+    otherItems = fallback.items || [];
+  }
   const payload = {
     ok: mixed.length > 0,
+    matched: !query || mixed.length > 0,
     query,
     sources,
     errors,
     items: mixed,
+    otherItems,
     olderItems: older.slice(0, 20),
     storeLinks: pagesToFetch.map((page) => ({
       store: page.store,
       url: page.url,
       label: `Open live ${page.store} coupons`
     })),
-    note: mixed.length
-      ? "Recently updated coupons from public GrabOn pages. A generic month-end expiry is not treated as proof the offer is still current."
-      : "No recently updated coupons right now. Use the labeled store coupon pages — SHADOW does not invent codes."
+    note: query && !mixed.length
+      ? `No current offers matching "${query}".`
+      : mixed.length
+        ? "Recently updated coupons from public GrabOn pages. A generic month-end expiry is not treated as proof the offer is still current."
+        : "No recently updated coupons right now. Use the labeled store coupon pages — SHADOW does not invent codes."
   };
   cache.set(key, { at: Date.now(), value: payload });
   return payload;

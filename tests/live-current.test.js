@@ -11,7 +11,7 @@ import {
 import { cleanDealTitle, filterDealsForMode, isFoodDeal } from "../src/services/deals.js";
 import { dedupeArticles, parseArticleRss, presentArticleCatalog, splitLiveArticles } from "../src/services/articles.js";
 import { dedupeCoupons, isFoodCoupon, isOlderCoupon } from "../src/services/coupons.js";
-import { retainPreviousCatalog } from "../src/services/learnRefresh.js";
+import { cleanLearnSnapshot, retainPreviousCatalog } from "../src/services/learnRefresh.js";
 
 const NOW = Date.parse("2027-01-02T03:00:00Z");
 
@@ -58,6 +58,13 @@ test("unfiltered coupon lists mix stores and stay newest first", () => {
   assert.equal(mixed.some((item) => item.store === "Flipkart"), true);
   assert.equal(mixed.some((item) => item.store === "Amazon"), true);
   assert.ok(Date.parse(mixed[0].updatedAt) >= Date.parse(mixed[1].updatedAt));
+  const capped = mixCouponsByStore(Array.from({ length: 8 }, (_, index) => ({
+    store: "BigBasket",
+    title: `Basket ${index}`,
+    updatedAt: `2026-12-${String(10 + index).padStart(2, "0")}T00:00:00.000Z`
+  })).concat([{ store: "Zepto", title: "Zepto meal", updatedAt: "2026-12-18T00:00:00.000Z" }]), 30);
+  assert.equal(capped.filter((item) => item.store === "BigBasket").length, 4);
+  assert.equal(capped.some((item) => item.store === "Zepto"), true);
 });
 
 test("food mode rejects furniture and keeps grocery", () => {
@@ -141,6 +148,23 @@ test("articles dedupe by canonical URL and normalized title", () => {
   }, NOW);
   assert.equal(presented.live.length, 1);
   assert.equal(presented.archive.length, 1);
+});
+
+test("learn snapshot cleaning drops duplicate live and archive articles", () => {
+  const cleaned = cleanLearnSnapshot({
+    articles: {
+      live: [
+        { title: "Same story", url: "https://example.com/live", publishedAt: "2027-01-01T04:00:00.000Z" },
+        { title: "Same story", url: "https://example.com/live", publishedAt: "2027-01-01T04:00:00.000Z" }
+      ],
+      archive: [
+        { title: "Old fed", url: "https://www.federalreserve.gov/a.htm", publishedAt: "2026-11-01T00:00:00.000Z" },
+        { title: "Old fed", url: "https://www.federalreserve.gov/a.htm", publishedAt: "2026-11-01T00:00:00.000Z" }
+      ]
+    }
+  });
+  assert.equal(cleaned.articles.live.length, 1);
+  assert.equal(cleaned.articles.archive.length, 1);
 });
 
 test("snapshot presentation resorts live articles and does not keep missing dates in live", () => {
